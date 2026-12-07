@@ -24,16 +24,16 @@ const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
 
 test('QUALITY_TIER_SETTINGS defines expected DPR, spark budgets, and feature flags', () => {
   assert.deepEqual(QUALITY_TIER_SETTINGS.high, {
-    maxDpr: 2,
-    sparkCount: 3000,
+    maxDpr: 1.5,
+    sparkCount: 2000,
     enableNormalMaps: true,
     enableRimGlow: true,
     labelVi: 'Cao (HD-2D + Ánh sáng Normal)',
   });
 
   assert.deepEqual(QUALITY_TIER_SETTINGS.medium, {
-    maxDpr: 1.5,
-    sparkCount: 1200,
+    maxDpr: 1.25,
+    sparkCount: 900,
     enableNormalMaps: true,
     enableRimGlow: false,
     labelVi: 'Trung Bình (Tối ưu Mobile)',
@@ -41,7 +41,7 @@ test('QUALITY_TIER_SETTINGS defines expected DPR, spark budgets, and feature fla
 
   assert.deepEqual(QUALITY_TIER_SETTINGS.lite, {
     maxDpr: 1,
-    sparkCount: 400,
+    sparkCount: 350,
     enableNormalMaps: false,
     enableRimGlow: false,
     labelVi: 'Nhẹ (Tiết Kiệm Pin)',
@@ -209,18 +209,19 @@ test('VAULT_25D_THEMES and getVault25DTheme cover all 9 Celestial Vaults with va
 
 test('createGpuSparkAttributes allocates aligned typed arrays and supports ballistic bursts', () => {
   const highSparks = createGpuSparkAttributes(QUALITY_TIER_SETTINGS.high.sparkCount);
-  assert.equal(highSparks.count, FORGE_SPARK_BUFFER_SIZE);
+  assert.equal(highSparks.count, 2000);
+  assert.ok(highSparks.count <= FORGE_SPARK_BUFFER_SIZE);
   assert.equal(highSparks.gravity, SPARK_GRAVITY);
   assert.ok(highSparks.positions instanceof Float32Array);
   assert.ok(highSparks.velocities instanceof Float32Array);
   assert.ok(highSparks.lifetimes instanceof Float32Array);
   assert.ok(highSparks.colors instanceof Float32Array);
   assert.ok(highSparks.sizes instanceof Float32Array);
-  assert.equal(highSparks.positions.length, 3000 * 3);
-  assert.equal(highSparks.velocities.length, 3000 * 3);
-  assert.equal(highSparks.lifetimes.length, 3000 * 2);
-  assert.equal(highSparks.colors.length, 3000 * 3);
-  assert.equal(highSparks.sizes.length, 3000);
+  assert.equal(highSparks.positions.length, 2000 * 3);
+  assert.equal(highSparks.velocities.length, 2000 * 3);
+  assert.equal(highSparks.lifetimes.length, 2000 * 2);
+  assert.equal(highSparks.colors.length, 2000 * 3);
+  assert.equal(highSparks.sizes.length, 2000);
 
   // Idle sparks are expired and invisible
   assert.equal(highSparks.lifetimes[0], -100);
@@ -235,7 +236,7 @@ test('createGpuSparkAttributes allocates aligned typed arrays and supports balli
 
   // Spawn SELF vs PEER bursts on a lite pool and verify ring wrap + ballistic arc
   const liteSparks = createGpuSparkAttributes(QUALITY_TIER_SETTINGS.lite.sparkCount);
-  assert.equal(liteSparks.count, 400);
+  assert.equal(liteSparks.count, 350);
 
   const selfBurst = spawnGpuSparkBurst(liteSparks, {
     origin: 'SELF',

@@ -95,77 +95,53 @@ export const SKY_DOME_FRAGMENT_SHADER = `
   }
 
   void main() {
-    vec3 dir = normalize(vUnitDir);
-
-    // 1. BASE METALLIC DARK IRON CLOUDS (Drifting with uTime even when uCrackProgress = 0.0)
-    vec3 cloudSample1 = voronoi3D(dir * 2.6 + vec3(uTime * 0.055, -uTime * 0.02, uTime * 0.04));
-    vec3 cloudSample2 = voronoi3D(dir * 5.2 - vec3(uTime * 0.08, uTime * 0.03, -uTime * 0.05));
-    float cloudVeins = smoothstep(0.15, 0.75, cloudSample1.x * 0.65 + cloudSample2.x * 0.35);
-    float metallicSheen = pow(max(0.0, 1.0 - (cloudSample1.y - cloudSample1.x)), 3.0) * 0.35;
-
-    vec3 darkObsidianSky = vec3(0.035, 0.048, 0.082);
-    vec3 ironCloudRidge = vec3(0.11, 0.155, 0.255);
-    vec3 steelHighlight = vec3(0.22, 0.31, 0.46);
-
-    vec3 skyColor = mix(darkObsidianSky, ironCloudRidge, cloudVeins);
-    skyColor += steelHighlight * metallicSheen;
-
-    // Subtle horizon atmospheric rim
-    float horizonFade = smoothstep(0.0, 0.35, max(0.0, dir.y));
-    skyColor *= (0.55 + 0.45 * horizonFade);
-
-    // 2. 3D VORONOI CELLULAR CRACKS (Triggered when uCrackProgress > 0.3)
-    if (uCrackProgress > 0.3) {
-      // In local hemisphere space (theta = 0..PI/2), the zenith pole is at dir.y = 1.0 (length(dir.xz) = 0.0)
-      vec2 zenithOffset = dir.xz - vec2(0.0, 0.12);
-      float distFromZenith = clamp(length(zenithOffset) * 1.35, 0.0, 1.0);
-
-      // Crack reach expands from zenith (0.0) outward to the dome edges as uCrackProgress rises from 0.3 -> 0.85
-      float crackPhase = clamp((uCrackProgress - 0.3) / 0.55, 0.0, 1.0);
-      float maxReach = mix(0.28, 1.25, crackPhase);
-      float radialMask = smoothstep(maxReach, max(0.0, maxReach - 0.28), distFromZenith);
-
-      // Multi-scale 3D Voronoi cellular fractures
-      vec3 vPrimary = voronoi3D(dir * 5.2);
-      vec3 vSecondary = voronoi3D(dir * 11.0 + vec3(1.7));
-
-      float edgePrimary = vPrimary.y - vPrimary.x;
-      float edgeSecondary = vSecondary.y - vSecondary.x;
-
-      // Cracks widen dramatically when uCrackProgress > 0.8
-      float cataclysm = clamp((uCrackProgress - 0.8) / 0.2, 0.0, 1.0);
-      float primaryWidth = mix(0.032, 0.155, pow(crackPhase, 1.25)) + cataclysm * 0.07;
-      float secondaryWidth = mix(0.015, 0.085, crackPhase * crackPhase) + cataclysm * 0.04;
-
-      float primaryCrack = smoothstep(primaryWidth, primaryWidth * 0.12, edgePrimary) * radialMask;
-      float secondaryCrack = smoothstep(secondaryWidth, secondaryWidth * 0.15, edgeSecondary) * radialMask * crackPhase;
-      float crackIntensity = clamp(primaryCrack + secondaryCrack * 0.75, 0.0, 1.0);
-
-      // Heated cellular rim halo around the fractures
-      float crackHalo = exp(-edgePrimary * mix(20.0, 8.0, crackPhase)) * radialMask * (0.5 + 0.5 * crackPhase);
-
-      // Colors: Golden/Orange (#FFA000 / #FFD23F) for 0.3..0.8, blazing Magma + Cyan Lightning (#00F0FF / #FFF9D6) for > 0.8
-      vec3 deepMagmaOrange = vec3(1.0, 0.32, 0.05);
-      vec3 brightDivineGold = vec3(1.0, 0.84, 0.25);
-      vec3 whiteHotCore = vec3(1.0, 0.98, 0.88);
-      vec3 lightningCyan = vec3(0.0, 0.95, 1.0);
-
-      vec3 fissureColor = mix(deepMagmaOrange, brightDivineGold, crackIntensity);
-      fissureColor = mix(fissureColor, whiteHotCore, pow(crackIntensity, 2.5));
-
-      if (cataclysm > 0.0) {
-        // High-voltage lightning arcs surging through the widened Voronoi cells
-        float lightningArc = step(0.62, sin(vPrimary.z * 32.0 + uTime * 22.0)) * cataclysm;
-        fissureColor = mix(fissureColor, lightningCyan, lightningArc * 0.72);
-        fissureColor += whiteHotCore * cataclysm * 0.55;
-      }
-
-      // Apply glowing cracks & heated magma halo onto the metallic sky dome
-      skyColor += deepMagmaOrange * crackHalo * (0.85 + cataclysm * 1.1);
-      skyColor = mix(skyColor, fissureColor * (1.5 + cataclysm * 1.2), crackIntensity);
+    // Intact sky dome: discard cheaply so our painted 2.5D Celestial Moon, Aurora & Ink Clouds shine cleanly
+    if (uCrackProgress <= 0.08) {
+      discard;
     }
 
-    gl_FragColor = vec4(skyColor, 0.96);
+    vec3 dir = normalize(vUnitDir);
+    vec2 zenithOffset = dir.xz - vec2(0.0, 0.12);
+    float distFromZenith = clamp(length(zenithOffset) * 1.35, 0.0, 1.0);
+
+    // Crack reach expands from zenith outward to the dome edges as uCrackProgress rises from 0.08 -> 0.85
+    float crackPhase = clamp((uCrackProgress - 0.08) / 0.77, 0.0, 1.0);
+    float maxReach = mix(0.24, 1.25, crackPhase);
+    float radialMask = smoothstep(maxReach, max(0.0, maxReach - 0.28), distFromZenith);
+    if (radialMask <= 0.01) {
+      discard;
+    }
+
+    // Single fast 3D Voronoi pass for crisp glowing fractures (saves ~60% fragment work vs dual pass)
+    vec3 vPrimary = voronoi3D(dir * 5.2);
+    float edgePrimary = vPrimary.y - vPrimary.x;
+
+    float cataclysm = clamp((uCrackProgress - 0.8) / 0.2, 0.0, 1.0);
+    float primaryWidth = mix(0.025, 0.145, pow(crackPhase, 1.2)) + cataclysm * 0.065;
+
+    float primaryCrack = smoothstep(primaryWidth, primaryWidth * 0.12, edgePrimary) * radialMask;
+    float crackHalo = exp(-edgePrimary * mix(22.0, 9.0, crackPhase)) * radialMask * (0.35 + 0.65 * crackPhase);
+
+    vec3 deepMagmaOrange = vec3(1.0, 0.34, 0.06);
+    vec3 brightDivineGold = vec3(1.0, 0.84, 0.28);
+    vec3 whiteHotCore = vec3(1.0, 0.98, 0.9);
+    vec3 lightningCyan = vec3(0.0, 0.95, 1.0);
+
+    vec3 fissureColor = mix(deepMagmaOrange, brightDivineGold, primaryCrack);
+    fissureColor = mix(fissureColor, whiteHotCore, pow(primaryCrack, 2.4));
+
+    if (cataclysm > 0.0) {
+      float lightningArc = step(0.62, sin(vPrimary.z * 32.0 + uTime * 22.0)) * cataclysm;
+      fissureColor = mix(fissureColor, lightningCyan, lightningArc * 0.72);
+    }
+
+    vec3 outColor = deepMagmaOrange * crackHalo * (0.85 + cataclysm * 0.9) + fissureColor * primaryCrack * (1.35 + cataclysm * 0.95);
+    float outAlpha = clamp(primaryCrack * 0.95 + crackHalo * 0.45, 0.0, 1.0);
+    if (outAlpha <= 0.02) {
+      discard;
+    }
+
+    gl_FragColor = vec4(outColor, outAlpha);
   }
 `;
 

@@ -155,20 +155,23 @@ const SKY_BACKDROP_FRAGMENT_SHADER = `
   void main() {
     vec3 dir = normalize(vWorldDir);
     float elev = clamp(dir.y * 0.5 + 0.5, 0.0, 1.0);
-    vec3 col = mix(uPrimaryColor, uSecondaryColor, smoothstep(0.18, 0.85, elev));
+    vec3 col = mix(uPrimaryColor, uSecondaryColor, smoothstep(0.14, 0.86, elev));
 
-    // Subtle cosmic aurora band across upper vault
-    float aurora = sin(dir.x * 5.0 + uTime * 0.25) * cos(dir.z * 4.0 - uTime * 0.18);
-    float auroraMask = smoothstep(0.05, 0.6, dir.y) * smoothstep(0.2, 0.9, aurora * 0.5 + 0.5);
-    col += uCrackColor * auroraMask * (0.08 + uCrackProgress * 0.28 + uFlash * 0.22);
+    // Subtle cosmic aurora wash
+    float aurora = sin(dir.x * 4.2 + uTime * 0.18) * cos(dir.z * 3.5 - uTime * 0.14);
+    float auroraMask = smoothstep(0.08, 0.65, dir.y) * smoothstep(0.25, 0.92, aurora * 0.5 + 0.5);
+    col += uCrackColor * auroraMask * (0.06 + uCrackProgress * 0.22 + uFlash * 0.16);
 
-    // Crisp starfield
-    vec3 starCell = floor(dir * 135.0);
-    float starRand = hash31(starCell);
-    if (starRand > 0.992 && dir.y > -0.05) {
-      float twinkle = 0.55 + 0.45 * sin(uTime * 3.5 + starRand * 120.0);
-      float revealBoost = 0.75 + uCrackProgress * 1.1;
-      col += vec3(0.88, 0.94, 1.0) * twinkle * revealBoost;
+    // Crisp pinpoint stars high in night sky (never cluttering the mountains)
+    vec3 grid = dir * 165.0;
+    vec3 cell = floor(grid);
+    vec3 local = fract(grid) - 0.5;
+    float starRand = hash31(cell);
+    if (starRand > 0.986 && dir.y > 0.14) {
+      float d = length(local);
+      float dotAlpha = smoothstep(0.11, 0.015, d);
+      float twinkle = 0.5 + 0.5 * sin(uTime * 2.4 + starRand * 120.0);
+      col += vec3(0.85, 0.94, 1.0) * dotAlpha * twinkle * 0.55;
     }
 
     gl_FragColor = vec4(col, 1.0);
@@ -211,13 +214,13 @@ const GPU_SPARK_VERTEX_SHADER = `
     vec4 mvPos = modelViewMatrix * vec4(pos, 1.0);
     gl_Position = projectionMatrix * mvPos;
 
-    float fadeIn = smoothstep(0.0, 0.06, life);
-    float fadeOut = 1.0 - smoothstep(0.35, 1.0, life);
+    float fadeIn = smoothstep(0.0, 0.05, life);
+    float fadeOut = 1.0 - smoothstep(0.32, 1.0, life);
     vAlpha = fadeIn * fadeOut;
     vColor = aColor;
 
-    float dist = max(1.5, -mvPos.z);
-    gl_PointSize = clamp(aSize * uPixelRatio * (5.2 / dist) * (0.42 + 0.58 * fadeOut), 2.0, 44.0);
+    float dist = max(1.8, -mvPos.z);
+    gl_PointSize = clamp(aSize * uPixelRatio * (1.85 / dist) * (0.45 + 0.55 * fadeOut), 1.5, 10.5);
   }
 `;
 
@@ -231,13 +234,13 @@ const GPU_SPARK_FRAGMENT_SHADER = `
     float d = length(uv);
     if (d > 0.5) discard;
 
-    float core = exp(-d * 11.0);
-    float halo = smoothstep(0.5, 0.08, d);
-    vec3 col = mix(vColor, vec3(1.0, 0.98, 0.9), core * 0.75);
-    float alpha = clamp(vAlpha * (core * 1.2 + halo * 0.55), 0.0, 1.0);
-    if (alpha <= 0.015) discard;
+    float core = exp(-d * 18.0);
+    float halo = smoothstep(0.48, 0.06, d);
+    vec3 col = mix(vColor, vec3(1.0, 0.98, 0.9), core * 0.85);
+    float alpha = clamp(vAlpha * (core * 1.25 + halo * 0.45), 0.0, 1.0);
+    if (alpha <= 0.02) discard;
 
-    gl_FragColor = vec4(col * (1.1 + core * 0.6), alpha);
+    gl_FragColor = vec4(col * (1.15 + core * 0.7), alpha);
   }
 `;
 
@@ -864,31 +867,93 @@ export const CelestialForgeStage25D = forwardRef<
     const skyDome = createShatterableSkyDome();
     skyDome.group.position.set(0, 1.2, -9.5);
     skyDome.group.scale.setScalar(1.55);
-    skyDome.domeMesh.renderOrder = -2;
+    skyDome.domeMesh.renderOrder = 3;
     scene.add(skyDome.group);
+
+    // Painted Tiên Hiệp Celestial Sky Art Layers (Aurora, Jade Moon, Floating Temple & Ink Clouds)
+    const auroraGeo = new THREE.PlaneGeometry(42, 18);
+    const auroraTex = loadTexture('assets/art/sky_aurora_nebula.webp', true);
+    const auroraMat = new THREE.MeshBasicMaterial({
+      map: auroraTex,
+      transparent: true,
+      opacity: 0.62,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      fog: false,
+    });
+    const auroraMesh = new THREE.Mesh(auroraGeo, auroraMat);
+    auroraMesh.position.set(0, 7.6, -29);
+    auroraMesh.renderOrder = -3;
+    scene.add(auroraMesh);
+
+    const moonGeo = new THREE.PlaneGeometry(5.6, 5.6);
+    const moonTex = loadTexture('assets/art/sky_celestial_moon.webp', true);
+    const moonMat = new THREE.MeshBasicMaterial({
+      map: moonTex,
+      transparent: true,
+      opacity: 0.92,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      fog: false,
+    });
+    const moonMesh = new THREE.Mesh(moonGeo, moonMat);
+    moonMesh.position.set(6.4, 6.7, -27);
+    moonMesh.renderOrder = -2;
+    scene.add(moonMesh);
+
+    const templeGeo = new THREE.PlaneGeometry(11.5, 6.8);
+    const templeTex = loadTexture('assets/art/bg_floating_temple.webp', true);
+    const templeMat = new THREE.MeshBasicMaterial({
+      map: templeTex,
+      transparent: true,
+      opacity: 0.65,
+      depthWrite: false,
+    });
+    const templeMesh = new THREE.Mesh(templeGeo, templeMat);
+    templeMesh.position.set(-7.2, 5.2, -23);
+    templeMesh.renderOrder = -1;
+    scene.add(templeMesh);
+
+    const cloudsGeo = new THREE.PlaneGeometry(40, 14);
+    const cloudsTex = loadTexture('assets/art/sky_drifting_clouds.webp', true);
+    const cloudsMat = new THREE.MeshBasicMaterial({
+      map: cloudsTex,
+      transparent: true,
+      opacity: 0.24,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const cloudsMesh = new THREE.Mesh(cloudsGeo, cloudsMat);
+    cloudsMesh.position.set(0, 3.6, -15);
+    cloudsMesh.renderOrder = 0;
+    scene.add(cloudsMesh);
 
     // =========================================================================
     // LAYER 2 & 3: 2.5D PARALLAX PLANES, ALTAR PLINTH, CENTRAL ANVIL & 3 LIGHTS
     // =========================================================================
-    const hemiLight = new THREE.HemisphereLight(0x283858, 0x090c14, 0.7);
+    const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 1.65);
     scene.add(hemiLight);
 
-    // Light 1: DirectionalLight from Sky Dome (tinted by vault theme + stance)
-    const skyDirLight = new THREE.DirectionalLight(initialTheme.directionalHex, 1.55);
+    // Light 1: Sky DirectionalLight + Front Hero Fill Light so Hero face/robes are bright & crisp
+    const skyDirLight = new THREE.DirectionalLight(initialTheme.directionalHex, 1.35);
     skyDirLight.position.set(1.5, 9.5, 4.5);
     scene.add(skyDirLight);
 
+    const heroFrontLight = new THREE.DirectionalLight(0xfff4e0, 1.45);
+    heroFrontLight.position.set(0.35, 2.2, 6.5);
+    scene.add(heroFrontLight);
+
     // Light 2: Warm flickering Furnace PointLight
-    const furnacePointLight = new THREE.PointLight(0xff6b24, 3.4, 15, 1.5);
-    furnacePointLight.position.set(-2.05, 1.1, 0.85);
+    const furnacePointLight = new THREE.PointLight(0xff7733, 3.2, 14, 1.4);
+    furnacePointLight.position.set(-2.05, 1.15, 0.95);
     scene.add(furnacePointLight);
 
     // Light 3: Anvil Impact PointLight (flashes 0.15s on strike in active stance color)
-    const anvilImpactLight = new THREE.PointLight(0x00f0ff, 0.45, 13, 1.4);
-    anvilImpactLight.position.set(0.48, 0.95, 1.05);
+    const anvilImpactLight = new THREE.PointLight(0x00f0ff, 0.75, 12, 1.3);
+    anvilImpactLight.position.set(0.46, 1.1, 1.2);
     scene.add(anvilImpactLight);
 
-    // Distant Mountains (z = -18)
+    // Distant Mountains (z = -18) - crisp MeshBasicMaterial preserving painted ink tones
     const mountainsGeo = new THREE.PlaneGeometry(36, 18);
     const mountainsTex = loadTexture('assets/art/bg_distant_mountains_clean.webp', true, (t) => {
       const img = t.image as HTMLImageElement | undefined;
@@ -896,12 +961,10 @@ export const CelestialForgeStage25D = forwardRef<
         mountainsMesh.scale.set(1, (36 * (img.height / img.width)) / 18, 1);
       }
     });
-    const mountainsMat = new THREE.MeshStandardMaterial({
+    const mountainsMat = new THREE.MeshBasicMaterial({
       map: mountainsTex,
       transparent: true,
       alphaTest: 0.05,
-      roughness: 0.92,
-      metalness: 0.08,
       depthWrite: false,
     });
     const mountainsMesh = new THREE.Mesh(mountainsGeo, mountainsMat);
@@ -912,12 +975,10 @@ export const CelestialForgeStage25D = forwardRef<
     // Grand Amphitheater Terraces (z = -8)
     const amphiGeo = new THREE.PlaneGeometry(22, 12.28);
     const amphiTex = loadTexture('assets/art/grand_amphitheater_terraces.webp', true);
-    const amphiMat = new THREE.MeshStandardMaterial({
+    const amphiMat = new THREE.MeshBasicMaterial({
       map: amphiTex,
       transparent: true,
       alphaTest: 0.05,
-      roughness: 0.85,
-      metalness: 0.12,
     });
     const amphiMesh = new THREE.Mesh(amphiGeo, amphiMat);
     amphiMesh.position.set(0, 1.15, -8);
@@ -936,12 +997,10 @@ export const CelestialForgeStage25D = forwardRef<
         altarMesh.scale.set(1, (4.8 * (img.height / img.width)) / 2.4, 1);
       }
     });
-    const altarMat = new THREE.MeshStandardMaterial({
+    const altarMat = new THREE.MeshBasicMaterial({
       map: altarTex,
       transparent: true,
       alphaTest: 0.05,
-      roughness: 0.72,
-      metalness: 0.2,
     });
     const altarMesh = new THREE.Mesh(altarGeo, altarMat);
     altarMesh.position.set(0, -0.58, -0.06);
@@ -965,25 +1024,30 @@ export const CelestialForgeStage25D = forwardRef<
     runePoolMesh.renderOrder = 4;
     altarGroup.add(runePoolMesh);
 
-    // Furnace Brazier flanking left
+    // Twin Bronze Furnace Braziers flanking stairs
     const brazierGeo = new THREE.PlaneGeometry(1.15, 1.35);
     const brazierTex = loadTexture('assets/art/props/prop_furnace_bronze_brazier.webp', true, (t) => {
       const img = t.image as HTMLImageElement | undefined;
       if (img && img.width > 0 && img.height > 0) {
-        brazierMesh.scale.set(1, (1.15 * (img.height / img.width)) / 1.35, 1);
+        const sy = (1.15 * (img.height / img.width)) / 1.35;
+        brazierMesh.scale.set(1, sy, 1);
+        brazierRightMesh.scale.set(1, sy, 1);
       }
     });
-    const brazierMat = new THREE.MeshStandardMaterial({
+    const brazierMat = new THREE.MeshBasicMaterial({
       map: brazierTex,
       transparent: true,
       alphaTest: 0.05,
-      roughness: 0.48,
-      metalness: 0.55,
     });
     const brazierMesh = new THREE.Mesh(brazierGeo, brazierMat);
     brazierMesh.position.set(-2.05, 0.48, 0.12);
     brazierMesh.renderOrder = 5;
     scene.add(brazierMesh);
+
+    const brazierRightMesh = new THREE.Mesh(brazierGeo, brazierMat);
+    brazierRightMesh.position.set(2.05, 0.48, 0.12);
+    brazierRightMesh.renderOrder = 5;
+    scene.add(brazierRightMesh);
 
     // Central Anvil (MeshStandardMaterial lit by dynamic PointLights)
     const anvilTextures = {
@@ -1172,11 +1236,13 @@ export const CelestialForgeStage25D = forwardRef<
           ? new THREE.MeshStandardMaterial({
               map: colorTex,
               normalMap: normalTex,
-              normalScale: new THREE.Vector2(1.15, 1.15),
+              normalScale: new THREE.Vector2(0.32, 0.32),
               transparent: true,
               alphaTest: 0.05,
-              roughness: 0.52,
-              metalness: 0.25,
+              roughness: 0.72,
+              metalness: 0.08,
+              emissive: new THREE.Color(0x181c28),
+              emissiveIntensity: 0.22,
               side: THREE.DoubleSide,
             })
           : new THREE.MeshBasicMaterial({
@@ -1329,48 +1395,51 @@ export const CelestialForgeStage25D = forwardRef<
       return tex;
     };
 
-    // Auto-Forge Golem 3D Construct (Khôi Lỗi Thợ Rèn)
+    // Auto-Forge Golem Rune Seal Sprite (Khôi Lỗi Thợ Rèn - Painted Seal, Zero Primitive Polyhedrons)
     const golemGroup = new THREE.Group();
-    golemGroup.position.set(1.28, 0.85, 0.42);
+    golemGroup.position.set(1.28, 0.92, 0.42);
     golemGroup.visible = autoForgeGolemActiveRef.current;
     scene.add(golemGroup);
 
-    const golemCoreGeo = new THREE.OctahedronGeometry(0.18, 0);
-    const golemCoreMat = new THREE.MeshStandardMaterial({
-      color: 0x38bdf8,
-      emissive: 0x0284c7,
-      emissiveIntensity: 1.8,
-      metalness: 0.75,
-      roughness: 0.2,
+    const golemCoreGeo = new THREE.PlaneGeometry(0.46, 0.46);
+    const golemCoreTex = loadTexture('assets/art/props/prop_altar_daoist_marker.webp', true);
+    const golemCoreMat = new THREE.MeshBasicMaterial({
+      map: golemCoreTex,
+      color: 0x7dd3fc,
+      transparent: true,
+      opacity: 0.92,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide,
     });
     const golemCoreMesh = new THREE.Mesh(golemCoreGeo, golemCoreMat);
     golemGroup.add(golemCoreMesh);
 
-    const golemRingGeo = new THREE.TorusGeometry(0.28, 0.018, 8, 32);
+    const golemRingGeo = new THREE.RingGeometry(0.24, 0.29, 32);
     const golemRingMat = new THREE.MeshBasicMaterial({
       color: 0xfbbf24,
       transparent: true,
-      opacity: 0.85,
+      opacity: 0.75,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
+      side: THREE.DoubleSide,
     });
     const golemRingMesh = new THREE.Mesh(golemRingGeo, golemRingMat);
     golemGroup.add(golemRingMesh);
 
     const golemHammerGroup = new THREE.Group();
-    const golemShaftGeo = new THREE.CylinderGeometry(0.014, 0.014, 0.34, 8);
-    golemShaftGeo.translate(0, 0.17, 0);
-    const golemShaftMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24 });
-    const golemShaftMesh = new THREE.Mesh(golemShaftGeo, golemShaftMat);
-    const golemHeadGeo = new THREE.BoxGeometry(0.16, 0.09, 0.09);
-    const golemHeadMat = new THREE.MeshStandardMaterial({
-      color: 0xe0f2fe,
-      emissive: 0x38bdf8,
-      emissiveIntensity: 1.4,
+    const golemHammerGeo = new THREE.PlaneGeometry(0.32, 0.32);
+    const golemHammerTex = loadTexture('assets/art/items/item_hammer.webp', true);
+    const golemHammerMat = new THREE.MeshBasicMaterial({
+      map: golemHammerTex,
+      color: 0xbae6fd,
+      transparent: true,
+      opacity: 0.95,
+      side: THREE.DoubleSide,
     });
-    const golemHeadMesh = new THREE.Mesh(golemHeadGeo, golemHeadMat);
-    golemHeadMesh.position.set(0, 0.34, 0);
-    golemHammerGroup.add(golemShaftMesh, golemHeadMesh);
+    const golemHammerMesh = new THREE.Mesh(golemHammerGeo, golemHammerMat);
+    golemHammerMesh.position.set(-0.08, 0.14, 0.02);
+    golemHammerGroup.add(golemHammerMesh);
     golemHammerGroup.position.set(-0.14, 0.02, 0.05);
     golemGroup.add(golemHammerGroup);
 
@@ -1443,11 +1512,11 @@ export const CelestialForgeStage25D = forwardRef<
       });
       const outerMat = new THREE.MeshBasicMaterial({
         color: 0x00f0ff,
-        wireframe: true,
         transparent: true,
-        opacity: 0.72,
+        opacity: 0.28,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
+        side: THREE.DoubleSide,
       });
       const coreMesh = new THREE.Mesh(pillarCoreGeo, coreMat);
       const outerMesh = new THREE.Mesh(pillarOuterGeo, outerMat);
@@ -1511,11 +1580,12 @@ export const CelestialForgeStage25D = forwardRef<
     const touchRipples: TouchRipple2D[] = [];
     let textIdCounter = 1;
 
+    const projVecTmp = new THREE.Vector3();
     const projectWorldToScreen = (worldPos: THREE.Vector3, out: { x: number; y: number }): boolean => {
-      const projected = worldPos.clone().project(camera);
-      if (projected.z > 1) return false;
-      out.x = (projected.x * 0.5 + 0.5) * viewW;
-      out.y = (-projected.y * 0.5 + 0.5) * viewH;
+      projVecTmp.copy(worldPos).project(camera);
+      if (projVecTmp.z > 1) return false;
+      out.x = (projVecTmp.x * 0.5 + 0.5) * viewW;
+      out.y = (-projVecTmp.y * 0.5 + 0.5) * viewH;
       return true;
     };
 
@@ -1548,7 +1618,7 @@ export const CelestialForgeStage25D = forwardRef<
 
     const ANVIL_WORLD_POS = new THREE.Vector3(0.46, 0.52, 0.28);
     const SKY_ZENITH_WORLD_POS = new THREE.Vector3(0, 7.6, -8.5);
-    const HERO_PLAQUE_WORLD_POS = new THREE.Vector3(-0.32, 2.38, 0.3);
+    const HERO_PLAQUE_WORLD_POS = new THREE.Vector3(-0.34, 2.78, 0.3);
 
     const uploadSparkBurst = (
       origin: 'SELF' | 'PEER',
@@ -1927,10 +1997,15 @@ export const CelestialForgeStage25D = forwardRef<
       );
 
       const targetFov = BASE_FOV - zoomPulse * 2.4;
-      if (Math.abs(camera.fov - targetFov) > 0.02) {
+      if (Math.abs(camera.fov - targetFov) > 0.05) {
         camera.fov = targetFov;
         camera.updateProjectionMatrix();
       }
+
+      // Gently drift painted ink clouds & animate moon/aurora presence
+      cloudsMesh.position.x = Math.sin(simTimeSec * 0.08) * 1.4;
+      auroraMat.opacity = 0.56 + Math.sin(simTimeSec * 0.6) * 0.08 + skyFlashIntensity * 0.16;
+      moonMat.opacity = crackProgress >= 0.72 ? 0.45 : 0.92;
 
       // 3. Dynamic 3-Light Rig & Central Anvil / Rune Pool
       targetDirColor.set(activeTheme.directionalHex).lerp(
@@ -2025,9 +2100,10 @@ export const CelestialForgeStage25D = forwardRef<
         if (cutoutJoints.material instanceof THREE.MeshStandardMaterial) {
           if (currentSettings.enableRimGlow && (pose.phase === 'IMPACT' || pose.isHitstop)) {
             cutoutJoints.material.emissive.set(stancePalette.rimHex);
-            cutoutJoints.material.emissiveIntensity = Math.min(0.85, pose.rimIntensity * 0.35);
+            cutoutJoints.material.emissiveIntensity = Math.min(0.65, pose.rimIntensity * 0.28);
           } else {
-            cutoutJoints.material.emissiveIntensity = 0;
+            cutoutJoints.material.emissive.setHex(0x181c28);
+            cutoutJoints.material.emissiveIntensity = 0.22;
           }
         }
       } else {
@@ -2056,10 +2132,9 @@ export const CelestialForgeStage25D = forwardRef<
         if (golemStrikeTimer > 0.35) golemStrikeTimer = -1;
       }
       if (golemVisible) {
-        golemGroup.position.y = 0.85 + Math.sin(simTimeSec * 3.8) * 0.08;
-        golemCoreMesh.rotation.y = simTimeSec * 1.4;
-        golemRingMesh.rotation.x = simTimeSec * 1.8;
-        golemRingMesh.rotation.y = simTimeSec * 1.1;
+        golemGroup.position.y = 0.92 + Math.sin(simTimeSec * 3.8) * 0.06;
+        golemCoreMesh.rotation.z = simTimeSec * 0.9;
+        golemRingMesh.rotation.z = -simTimeSec * 1.3;
 
         const gProg = golemStrikeTimer >= 0 ? Math.min(1, golemStrikeTimer / 0.35) : -1;
         const gSwing =
@@ -2069,7 +2144,7 @@ export const CelestialForgeStage25D = forwardRef<
               : 0.8 * (1 - (gProg - 0.35) / 0.65)
             : -0.25 + Math.sin(simTimeSec * 3.0) * 0.08;
         golemHammerGroup.rotation.z = gSwing;
-        golemCoreMat.emissiveIntensity = gProg >= 0 ? 3.2 : 1.6;
+        golemCoreMat.opacity = gProg >= 0 ? 1.0 : 0.82;
       }
 
       // 6. Single-Draw-Call InstancedMesh Update for up to 24 Remote Peers
@@ -2159,7 +2234,7 @@ export const CelestialForgeStage25D = forwardRef<
         }
         const fade = Math.pow(1 - p.ageSec / p.durationSec, 1.5);
         p.coreMat.opacity = 0.95 * fade;
-        p.outerMat.opacity = 0.72 * fade;
+        p.outerMat.opacity = 0.28 * fade;
         p.group.rotation.y += dt * 14.0;
       }
 

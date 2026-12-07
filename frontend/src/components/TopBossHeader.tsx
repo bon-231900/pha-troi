@@ -424,7 +424,7 @@ export const TopBossHeader: React.FC<TopBossHeaderProps> = ({
           </div>
 
           {/* World Raid v3.1 4-Meter HUD Row */}
-          <div className="relative z-10 flex items-center justify-between text-[9px] sm:text-[10px] font-tech text-slate-300 mt-1.5 gap-1.5 sm:gap-2 pt-1 border-t border-slate-800/80 tabular-nums overflow-hidden">
+          <div className="relative z-10 flex flex-wrap items-center justify-between text-[9px] sm:text-[10px] font-tech text-slate-300 mt-1.5 gap-x-2 gap-y-1 pt-1 border-t border-slate-800/80 tabular-nums">
             {/* Meter 1: Phá Giáp */}
             <div className="flex items-center gap-1 shrink-0" title="Thanh Phá Giáp Thiên Đạo: Bầu trời tự động hồi giáp mỗi giây!">
               <img
@@ -484,7 +484,7 @@ export const TopBossHeader: React.FC<TopBossHeaderProps> = ({
                 <span className="whitespace-nowrap">
                   Độ Bền Đe: <b className={`${serverAnvilHp < 2500 ? 'text-red-400 font-extrabold animate-pulse' : serverAnvilHp < 5000 ? 'text-amber-300' : 'text-emerald-300'}`}>{Math.round((serverAnvilHp / serverAnvilMaxHp) * 100)}%</b>
                 </span>
-                <div className="w-10 h-1.5 rounded-full bg-slate-900 border border-slate-700 overflow-hidden hidden sm:block">
+                <div className="w-10 h-1.5 rounded-full bg-slate-900 border border-slate-700 overflow-hidden hidden xl:block">
                   <div
                     className={`h-full transition-all duration-300 ${serverAnvilHp < 2500 ? 'bg-red-500' : serverAnvilHp < 5000 ? 'bg-amber-400' : 'bg-emerald-400'}`}
                     style={{ width: `${Math.min(100, Math.max(0, (serverAnvilHp / serverAnvilMaxHp) * 100))}%` }}

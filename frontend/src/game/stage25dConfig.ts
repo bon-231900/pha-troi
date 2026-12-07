@@ -28,22 +28,22 @@ export interface QualityTierSettings {
 /** Preset quality budgets keyed by {@link QualityTier}. */
 export const QUALITY_TIER_SETTINGS: Record<QualityTier, QualityTierSettings> = {
   high: {
-    maxDpr: 2,
-    sparkCount: FORGE_SPARK_BUFFER_SIZE,
+    maxDpr: 1.5,
+    sparkCount: 2000,
     enableNormalMaps: true,
     enableRimGlow: true,
     labelVi: 'Cao (HD-2D + Ánh sáng Normal)',
   },
   medium: {
-    maxDpr: 1.5,
-    sparkCount: 1200,
+    maxDpr: 1.25,
+    sparkCount: 900,
     enableNormalMaps: true,
     enableRimGlow: false,
     labelVi: 'Trung Bình (Tối ưu Mobile)',
   },
   lite: {
     maxDpr: 1,
-    sparkCount: 400,
+    sparkCount: 350,
     enableNormalMaps: false,
     enableRimGlow: false,
     labelVi: 'Nhẹ (Tiết Kiệm Pin)',

@@ -46,17 +46,17 @@ export const TitleScreenModal: React.FC<TitleScreenModalProps> = ({
       }`}
     >
       {/* 1. Full-bleed 2K Native Crisp Celestial Splash Art (2560x1428) */}
-      <div className="absolute inset-0 -z-10 overflow-hidden bg-slate-950">
+      <div className="absolute inset-0 z-0 overflow-hidden bg-slate-950 pointer-events-none">
         <img
           src={splashBgSrc}
           alt="Toàn Dân Phá Trời - The Celestial Forge"
-          className="w-full h-full object-cover object-center transform scale-100 filter drop-shadow-2xl"
+          className="w-full h-full object-cover object-center transform scale-100"
           loading="eager"
           decoding="async"
         />
         {/* Subtle cinematic vignette gradients preserving art vibrancy */}
-        <div className="absolute inset-0 bg-gradient-to-r from-slate-950/85 via-slate-950/35 to-transparent pointer-events-none" />
-        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-transparent to-slate-950/50 pointer-events-none" />
+        <div className="absolute inset-0 bg-gradient-to-r from-slate-950/75 via-slate-950/25 to-transparent pointer-events-none" />
+        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-slate-950/35 pointer-events-none" />
       </div>
 
       {/* 2. Top Navigation Bar (matching reference layout) */}
@@ -97,7 +97,7 @@ export const TitleScreenModal: React.FC<TitleScreenModalProps> = ({
         </nav>
 
         {/* Top-right Status */}
-        <div className="flex items-center gap-2 text-xs font-tech text-amber-300/80 tracking-wider">
+        <div className="hidden lg:flex items-center gap-2 text-xs font-tech text-amber-300/80 tracking-wider shrink-0">
           <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
           <span>MÁY CHỦ TOÀN CẦU ON</span>
         </div>

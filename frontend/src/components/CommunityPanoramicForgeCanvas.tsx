@@ -1801,12 +1801,16 @@ export const CommunityPanoramicForgeCanvas = forwardRef<
         // ---------------------------------------------------------------------
         const daisTopY = amphiY + amphiH * (375 / 768);
         const aW = isPortrait ? Math.min(270, viewW * 0.58) : Math.min(300, viewW * 0.22);
-        const aH = aW * (assets.mainAltar.img.height / assets.mainAltar.img.width);
+        const altarAspect =
+          assets.mainAltar.loaded && assets.mainAltar.img.naturalWidth > 0
+            ? assets.mainAltar.img.naturalHeight / assets.mainAltar.img.naturalWidth
+            : 0.5;
+        const aH = aW * altarAspect;
         const aX = centerX - aW * 0.5 - currentMouseX * 24;
         const aY = daisTopY - aH * 0.65;
         groundY = aY + aH * 0.58;
 
-        if (assets.mainAltar.loaded) {
+        if (assets.mainAltar.loaded && Number.isFinite(groundY)) {
           const aImg = assets.mainAltar.img;
 
           // Shadow
@@ -1849,7 +1853,7 @@ export const CommunityPanoramicForgeCanvas = forwardRef<
           cutoutBundle.atlasLoaded &&
           cutoutBundle.atlasImg.naturalWidth > 0;
 
-        if (canUseCutout || assets.heroSheet.loaded) {
+        if ((canUseCutout || assets.heroSheet.loaded) && Number.isFinite(groundY)) {
           const stageFootY = groundY - currentMouseY * 18;
           const heroFootX = centerX - 14 - currentMouseX * 24;
 
@@ -1944,7 +1948,7 @@ export const CommunityPanoramicForgeCanvas = forwardRef<
           const stanceMeta = HERO_STANCE_PALETTES[activeStanceRef.current] || HERO_STANCE_PALETTES.Q;
           const heroName = playerNameRef.current.trim() || 'Thợ Rèn Chính';
           const labelText = `${heroName} · [${stanceMeta.nameVn}]`;
-          const tagY = stageFootY - 140;
+          const tagY = stageFootY - 168;
           drawXianxiaPlaque(ctx, centerX - currentMouseX * 24, tagY, labelText, activeStanceRef.current, true, true);
         }
 
