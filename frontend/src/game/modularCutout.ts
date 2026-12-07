@@ -260,7 +260,10 @@ export function computeModularHeroPose(params: {
     }
   }
 
-  const armAngleRad = basePose.hammerAngleRad * 0.9;
+  // Calibrate relative to cutout arm's resting orientation (+0.78 rad baseline cancels -0.78 idle offset)
+  // so at idle the arm rests cleanly in front without covering the hero's face, then swings onto the anvil.
+  const rawArmDelta = basePose.hammerAngleRad + 0.78;
+  const armAngleRad = Number((rawArmDelta * 0.45).toFixed(4));
   const critScaleDelta = critActive && basePose.phase === 'IMPACT' ? 0.04 : 0;
   const rimCritBoost = critActive ? (basePose.phase === 'IMPACT' ? 1.4 : 1.2) : 1.0;
 

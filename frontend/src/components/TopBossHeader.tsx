@@ -315,9 +315,9 @@ export const TopBossHeader: React.FC<TopBossHeaderProps> = ({
       {/* ------------------------------------------------------------- */}
       {/* DESKTOP FULL HEADER (>= 768px): 3 Independent Floating Capsules */}
       {/* ------------------------------------------------------------- */}
-      <div className="hidden md:flex items-center justify-between gap-3 w-full">
+      <div className="hidden md:flex flex-wrap xl:flex-nowrap items-start justify-between gap-2.5 xl:gap-3 w-full">
         {/* 1. Left Floating Capsule: Toggle Thế Trận & Online Counter */}
-        <div className="pointer-events-auto flex items-center gap-2">
+        <div className="pointer-events-auto flex items-center gap-2 shrink-0 order-1">
           {onToggleLeftPanel && (
             <button
               type="button"
@@ -375,7 +375,7 @@ export const TopBossHeader: React.FC<TopBossHeaderProps> = ({
         {/* 2. Center Capsule: VÒM TRỜI THIẾT VÂN & WORLD RAID METERS */}
         <div
           aria-label="Thanh máu Vòm Trời & Trạng Thái World Raid"
-          className="pointer-events-auto flex-1 min-w-0 max-w-2xl lg:max-w-3xl mx-auto px-3 sm:px-4 py-1.5 sm:py-2 rounded-2xl bg-[#060914]/92 border border-amber-500/40 shadow-[0_8px_30px_rgba(0,0,0,0.9)] backdrop-blur-md relative overflow-hidden"
+          className="pointer-events-auto order-3 xl:order-2 basis-full xl:basis-auto xl:flex-1 min-w-0 max-w-2xl lg:max-w-3xl mx-auto px-3 sm:px-4 py-1.5 sm:py-2 rounded-2xl bg-[#060914]/92 border border-amber-500/40 shadow-[0_8px_30px_rgba(0,0,0,0.9)] backdrop-blur-md relative overflow-hidden"
         >
           <div className="absolute inset-0 bg-gradient-to-b from-amber-500/10 via-transparent to-black/40 pointer-events-none" />
 
@@ -569,7 +569,7 @@ export const TopBossHeader: React.FC<TopBossHeaderProps> = ({
         </div>
 
         {/* 3. Right Floating Capsule: Google Save + Tạm Dừng [ESC] + Toggle Lò Rèn */}
-        <div className="pointer-events-auto flex items-center gap-2">
+        <div className="pointer-events-auto flex items-center gap-2 shrink-0 order-2 xl:order-3">
           {/* Google Cloud Save Button or User Profile */}
           {googleProfile ? (
             <div className="flex items-center gap-1.5 bg-[#070B16]/90 backdrop-blur-md border border-emerald-500/40 px-2.5 py-1.5 rounded-xl text-xs font-tech text-slate-200 shadow-md">
