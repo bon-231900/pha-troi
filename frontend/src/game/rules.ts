@@ -4984,3 +4984,256 @@ export function createSkyVaultCrackTree(): SkyCrackBranch[] {
 
   return branches;
 }
+
+// ============================================================================
+// GIAI ĐOẠN 1: ACTIVE-IDLE HYBRID (PHÁ MẢNH CÁ NHÂN, AUTO-FORGE & TỌA THIỀN)
+// ============================================================================
+export const AUTO_FORGE_UNLOCK_LEVELS = {
+  KEEP_HEAT: 5,
+  AUTO_HAMMER: 15,
+  AUTO_SKILLS: 30,
+} as const;
+
+export const OFFLINE_MIN_ELAPSED_MS = 5 * 60 * 1000; // 5 phút
+export const OFFLINE_MAX_ELAPSED_MS = 12 * 3600 * 1000; // 12 giờ tối đa
+const PERSONAL_FRACTURE_MAX_SHARDS_PER_HIT = 5;
+
+export interface AutoForgeSettings {
+  autoKeepHeat: boolean;
+  autoHammer: boolean;
+  autoCastSkills: boolean;
+}
+
+export const DEFAULT_AUTO_FORGE_SETTINGS: AutoForgeSettings = {
+  autoKeepHeat: true,
+  autoHammer: true,
+  autoCastSkills: true,
+};
+
+/** Normalize persisted Auto-Forge toggles with safe boolean defaults. */
+export function sanitizeAutoForgeSettings(raw?: unknown): AutoForgeSettings {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return { ...DEFAULT_AUTO_FORGE_SETTINGS };
+  }
+  const obj = raw as Record<string, unknown>;
+  return {
+    autoKeepHeat: typeof obj.autoKeepHeat === 'boolean' ? obj.autoKeepHeat : true,
+    autoHammer: typeof obj.autoHammer === 'boolean' ? obj.autoHammer : true,
+    autoCastSkills: typeof obj.autoCastSkills === 'boolean' ? obj.autoCastSkills : true,
+  };
+}
+
+/** Return total summed forge upgrade levels across all upgrade tracks. */
+export function getTotalForgeLevel(upgrades: ForgeUpgrade[]): number {
+  if (!Array.isArray(upgrades)) return 1;
+  return Math.max(1, upgrades.reduce((sum, u) => sum + (Number.isFinite(u.level) ? u.level : 0), 0));
+}
+
+/** Compute the HP of the player's current Personal Sky Shard (~40-70 hits per shard). */
+export function getPersonalFractureMaxHp(
+  vaultFloorId: number,
+  personalFractureCount: number,
+  basePower: number
+): number {
+  const safeFloor = Math.max(1, Math.min(9, Math.floor(vaultFloorId || 1)));
+  const safeCount = Math.max(0, Math.floor(personalFractureCount || 0));
+  const floorBase = Math.max(120, Math.round(180 * Math.pow(1.45, safeFloor - 1)));
+  const cycleScale = Math.pow(1.22, Math.min(20, safeCount)) * (1 + Math.max(0, safeCount - 20) * 0.08);
+  const powerFloor = Math.max(1, basePower) * 42;
+  return Math.max(120, Math.round(Math.max(floorBase * cycleScale, powerFloor)));
+}
+
+export interface PersonalFractureAdvanceResult {
+  nextProgress: number;
+  nextFractureCount: number;
+  currentMaxHp: number;
+  shardsBroken: number;
+  rewards: {
+    linhThach: number;
+    ironDust: number;
+    tinhHoa: number;
+  };
+}
+
+/** Advance personal fracture progress on hit and grant chest rewards on shard break. */
+export function advancePersonalFracture(params: {
+  currentProgress: number;
+  damageDealt: number;
+  vaultFloorId: number;
+  personalFractureCount: number;
+  basePower: number;
+}): PersonalFractureAdvanceResult {
+  const safeFloor = Math.max(1, Math.min(9, Math.floor(params.vaultFloorId || 1)));
+  let progress = Math.max(0, params.currentProgress) + Math.max(0, Math.round(params.damageDealt));
+  let count = Math.max(0, Math.floor(params.personalFractureCount || 0));
+  let shardsBroken = 0;
+  let linhThach = 0;
+  let ironDust = 0;
+  let tinhHoa = 0;
+
+  let threshold = getPersonalFractureMaxHp(safeFloor, count, params.basePower);
+  while (progress >= threshold && shardsBroken < PERSONAL_FRACTURE_MAX_SHARDS_PER_HIT) {
+    progress -= threshold;
+    shardsBroken += 1;
+    linhThach += Math.round(80 * (1 + (safeFloor - 1) * 0.35) + count * 15);
+    ironDust += Math.round(12 + safeFloor * 4 + count * 2);
+    tinhHoa += 1;
+    count += 1;
+    threshold = getPersonalFractureMaxHp(safeFloor, count, params.basePower);
+  }
+
+  if (shardsBroken >= PERSONAL_FRACTURE_MAX_SHARDS_PER_HIT && progress >= threshold) {
+    progress = threshold - 1;
+  }
+
+  return {
+    nextProgress: Math.round(progress),
+    nextFractureCount: count,
+    currentMaxHp: threshold,
+    shardsBroken,
+    rewards: { linhThach, ironDust, tinhHoa },
+  };
+}
+
+export interface AutoForgeSnapshot {
+  keepHeatUnlocked: boolean;
+  autoHammerUnlocked: boolean;
+  autoSkillsUnlocked: boolean;
+  keepHeatActive: boolean;
+  autoHammerActive: boolean;
+  autoSkillsActive: boolean;
+  strikesPerSec: number;
+  damagePerStrike: number;
+  dps: number;
+  linhThachPerSec: number;
+  armorBreakPerStrike: number;
+}
+
+/** Derive deterministic Auto-Forge capabilities and idle DPS from total forge level & gear. */
+export function getAutoForgeSnapshot(
+  totalForgeLevel: number,
+  basePower: number,
+  afkLinhThachPerMin: number,
+  settings: AutoForgeSettings,
+  isFrozenSky: boolean = false
+): AutoForgeSnapshot {
+  const safeLevel = Math.max(1, Math.floor(totalForgeLevel || 1));
+  const safePower = Math.max(1, basePower || 1);
+  const keepHeatUnlocked = safeLevel >= AUTO_FORGE_UNLOCK_LEVELS.KEEP_HEAT;
+  const autoHammerUnlocked = safeLevel >= AUTO_FORGE_UNLOCK_LEVELS.AUTO_HAMMER;
+  const autoSkillsUnlocked = safeLevel >= AUTO_FORGE_UNLOCK_LEVELS.AUTO_SKILLS;
+
+  const keepHeatActive = keepHeatUnlocked && settings.autoKeepHeat;
+  const autoHammerActive = autoHammerUnlocked && settings.autoHammer;
+  const autoSkillsActive = autoSkillsUnlocked && settings.autoCastSkills;
+
+  const strikesPerSec = !autoHammerActive
+    ? 0
+    : safeLevel >= 65
+      ? 3
+      : safeLevel >= 35
+        ? 2
+        : 1;
+
+  const hammerScale = 0.45 + Math.min(0.55, Math.max(0, safeLevel - AUTO_FORGE_UNLOCK_LEVELS.AUTO_HAMMER) * 0.01);
+  const rawStrikeDmg = Math.max(1, Math.round(safePower * hammerScale));
+  const damagePerStrike = autoHammerActive
+    ? Math.max(1, Math.round(rawStrikeDmg * (isFrozenSky ? 0.5 : 1.0)))
+    : 0;
+  const dps = Math.round(strikesPerSec * damagePerStrike);
+
+  const bonusLtPerSec = Math.max(0, afkLinhThachPerMin) / 60;
+  const autoLtPerStrike = autoHammerActive ? (safeLevel >= 40 ? 3 : 2) : 0;
+  const linhThachPerSec = Number((strikesPerSec * autoLtPerStrike + bonusLtPerSec).toFixed(2));
+  const armorBreakPerStrike = autoHammerActive ? 1 : 0;
+
+  return {
+    keepHeatUnlocked,
+    autoHammerUnlocked,
+    autoSkillsUnlocked,
+    keepHeatActive,
+    autoHammerActive,
+    autoSkillsActive,
+    strikesPerSec,
+    damagePerStrike,
+    dps,
+    linhThachPerSec,
+    armorBreakPerStrike,
+  };
+}
+
+export interface OfflineProgressionResult {
+  eligible: boolean;
+  cappedMinutes: number;
+  linhThachEarned: number;
+  ironDustEarned: number;
+  tinhHoaEarned: number;
+  totalDamageDealt: number;
+  shardsBroken: number;
+}
+
+/** Calculate offline meditation rewards (5m min threshold, 12h cap, 75% auto-forge rate). */
+export function calculateOfflineProgression(params: {
+  elapsedMs: number;
+  totalForgeLevel: number;
+  basePower: number;
+  afkLinhThachPerMin: number;
+  vaultFloorId: number;
+  settings: AutoForgeSettings;
+}): OfflineProgressionResult {
+  const safeElapsed = Math.max(0, params.elapsedMs || 0);
+  if (safeElapsed < OFFLINE_MIN_ELAPSED_MS) {
+    return {
+      eligible: false,
+      cappedMinutes: 0,
+      linhThachEarned: 0,
+      ironDustEarned: 0,
+      tinhHoaEarned: 0,
+      totalDamageDealt: 0,
+      shardsBroken: 0,
+    };
+  }
+
+  const cappedMs = Math.min(OFFLINE_MAX_ELAPSED_MS, safeElapsed);
+  const cappedMinutes = Math.floor(cappedMs / 60_000);
+  const effectiveSeconds = Math.floor(cappedMs / 1000);
+  const snapshot = getAutoForgeSnapshot(
+    params.totalForgeLevel,
+    params.basePower,
+    params.afkLinhThachPerMin,
+    params.settings,
+    false
+  );
+
+  const OFFLINE_EFFICIENCY = 0.75;
+
+  if (snapshot.autoHammerActive) {
+    const totalDamageDealt = Math.max(1, Math.round(snapshot.dps * effectiveSeconds * OFFLINE_EFFICIENCY));
+    const ltFromAuto = Math.round(snapshot.linhThachPerSec * effectiveSeconds * OFFLINE_EFFICIENCY);
+    const maxShardHp = getPersonalFractureMaxHp(params.vaultFloorId, 0, params.basePower);
+    const shardsBroken = Math.min(12, Math.floor(totalDamageDealt / Math.max(1, maxShardHp)));
+    const ironDustEarned = Math.max(1, Math.floor(cappedMinutes / 3) + shardsBroken * 10);
+    return {
+      eligible: true,
+      cappedMinutes,
+      linhThachEarned: Math.max(cappedMinutes * 2, ltFromAuto + shardsBroken * 60),
+      ironDustEarned,
+      tinhHoaEarned: Math.min(6, Math.floor(shardsBroken / 2)),
+      totalDamageDealt,
+      shardsBroken,
+    };
+  }
+
+  // Meditation fallback before Khôi Lỗi unlocks at Lv.15
+  const ltPerMin = Math.max(4, params.afkLinhThachPerMin * 0.8 + params.totalForgeLevel * 1.5);
+  return {
+    eligible: true,
+    cappedMinutes,
+    linhThachEarned: Math.max(10, Math.round(cappedMinutes * ltPerMin)),
+    ironDustEarned: Math.floor(cappedMinutes / 8),
+    tinhHoaEarned: 0,
+    totalDamageDealt: 0,
+    shardsBroken: 0,
+  };
+}
+

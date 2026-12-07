@@ -9,6 +9,8 @@ import {
   StanceSkillNode,
   getSkinOrDefault,
   ensureAllEquippedSlots,
+  AutoForgeSettings,
+  DEFAULT_AUTO_FORGE_SETTINGS,
 } from './rules';
 
 export interface CharacterSlotProgress {
@@ -35,6 +37,9 @@ export interface CharacterSlotProgress {
   equippedSkinId?: string;
   tutorialCompleted?: boolean;
   tutorialStep?: number;
+  personalFractureProgress?: number;
+  personalFractureCount?: number;
+  autoForgeSettings?: AutoForgeSettings;
   lastActiveTimestamp: number;
 }
 
@@ -281,6 +286,9 @@ export function createCharacterInSlot(
       equippedSkinId: finalSkinId,
       tutorialCompleted: false,
       tutorialStep: 1,
+      personalFractureProgress: 0,
+      personalFractureCount: 0,
+      autoForgeSettings: { ...DEFAULT_AUTO_FORGE_SETTINGS },
       lastActiveTimestamp: Date.now(),
     },
   };

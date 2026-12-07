@@ -51,6 +51,14 @@ export interface TopBossHeaderProps {
   onGoogleLogout?: () => void;
   playerClass?: PlayerClassMeta;
   onSwitchCharacter?: () => void;
+  // Giai đoạn 1 Active-Idle: Mảnh Vòm Cá Nhân & Khôi Lỗi Auto-Forge
+  personalFractureProgress?: number;
+  personalFractureMaxHp?: number;
+  personalFractureCount?: number;
+  autoForgeDps?: number;
+  autoHammerUnlocked?: boolean;
+  autoHammerActive?: boolean;
+  onToggleAutoHammer?: () => void;
 }
 
 export const TopBossHeader: React.FC<TopBossHeaderProps> = ({
@@ -98,6 +106,13 @@ export const TopBossHeader: React.FC<TopBossHeaderProps> = ({
   onGoogleLogout,
   playerClass: _playerClass,
   onSwitchCharacter: _onSwitchCharacter,
+  personalFractureProgress = 0,
+  personalFractureMaxHp = 180,
+  personalFractureCount = 0,
+  autoForgeDps = 0,
+  autoHammerUnlocked = false,
+  autoHammerActive = false,
+  onToggleAutoHammer,
 }) => {
   const safeMax = Math.max(1, bossMaxHp);
   const safeHp = Math.max(0, Math.min(safeMax, bossHp));
@@ -501,6 +516,47 @@ export const TopBossHeader: React.FC<TopBossHeaderProps> = ({
                 </button>
               ) : null}
             </div>
+          </div>
+
+          {/* Giai đoạn 1 Active-Idle: Thanh Phá Mảnh Cá Nhân & Khôi Lỗi Auto-Forge */}
+          <div className="relative z-10 mt-1.5 pt-1 border-t border-slate-800/70 flex items-center justify-between gap-2 text-[9px] sm:text-[10px] font-tech">
+            <div
+              className="flex-1 min-w-0 flex items-center gap-2"
+              title="Thanh Phá Mảnh Vòm Trời Cá Nhân: Mỗi lần làm nứt vỡ hoàn toàn nhận ngay Linh Thạch, Bụi Thiết & Tinh Hoa!"
+            >
+              <span className="text-amber-300 font-bold whitespace-nowrap shrink-0">
+                💎 Mảnh #{personalFractureCount + 1}
+              </span>
+              <div className="flex-1 h-2 rounded-full bg-slate-950/90 border border-amber-500/35 overflow-hidden relative">
+                <div
+                  className="h-full bg-gradient-to-r from-cyan-400 via-amber-400 to-rose-400 transition-all duration-200"
+                  style={{
+                    width: `${Math.min(
+                      100,
+                      Math.max(0, (personalFractureProgress / Math.max(1, personalFractureMaxHp)) * 100)
+                    )}%`,
+                  }}
+                />
+              </div>
+              <span className="text-slate-300 tabular-nums whitespace-nowrap shrink-0 font-mono text-[9px]">
+                {formatInteger(personalFractureProgress)}/{formatInteger(personalFractureMaxHp)}
+              </span>
+            </div>
+
+            {autoHammerUnlocked && (
+              <button
+                type="button"
+                onClick={onToggleAutoHammer}
+                className={`px-2 py-0.5 rounded-md border text-[8.5px] sm:text-[9px] font-bold whitespace-nowrap shrink-0 cursor-pointer transition-all ${
+                  autoHammerActive
+                    ? 'bg-emerald-950/80 border-emerald-400/60 text-emerald-300 shadow-[0_0_8px_rgba(16,185,129,0.3)]'
+                    : 'bg-slate-900/90 border-slate-700 text-slate-400 hover:text-slate-200'
+                }`}
+                title="Bật/Tắt Khôi Lỗi Tự Động Rèn Đe"
+              >
+                {autoHammerActive ? `🤖 Khôi Lỗi ${formatInteger(autoForgeDps)} DPS` : '🤖 Khôi Lỗi: Tắt'}
+              </button>
+            )}
           </div>
 
           {/* Phase Check Alert (Tứ Trụ Khai Thiên) */}

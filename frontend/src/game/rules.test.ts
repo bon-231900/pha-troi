@@ -51,6 +51,16 @@ import {
   INITIAL_EQUIPPED_SLOTS,
   ensureAllEquippedSlots,
   calculateArsenalBonuses,
+  AUTO_FORGE_UNLOCK_LEVELS,
+  OFFLINE_MIN_ELAPSED_MS,
+  OFFLINE_MAX_ELAPSED_MS,
+  DEFAULT_AUTO_FORGE_SETTINGS,
+  sanitizeAutoForgeSettings,
+  getTotalForgeLevel,
+  getPersonalFractureMaxHp,
+  advancePersonalFracture,
+  getAutoForgeSnapshot,
+  calculateOfflineProgression,
   type PlayerClassId,
   type EquipmentItem,
 } from './rules';
@@ -643,4 +653,132 @@ test('Thiên Lôi 2/6 set bonus adds +5% critChancePct alongside +12% synergyCha
     twoPieces.activeSetPerks.includes('Thiên Lôi 2/6: +12% Nạp Cực Nhịp (SPI) & +5% Tỷ Lệ Bạo Kích'),
     true
   );
+});
+
+test('sanitizeAutoForgeSettings defaults cleanly and preserves boolean overrides', () => {
+  assert.deepEqual(sanitizeAutoForgeSettings(undefined), DEFAULT_AUTO_FORGE_SETTINGS);
+  assert.deepEqual(sanitizeAutoForgeSettings('invalid'), DEFAULT_AUTO_FORGE_SETTINGS);
+  assert.deepEqual(
+    sanitizeAutoForgeSettings({ autoKeepHeat: false, autoHammer: true, autoCastSkills: false }),
+    { autoKeepHeat: false, autoHammer: true, autoCastSkills: false }
+  );
+});
+
+test('getPersonalFractureMaxHp scales with floor, fracture count, and basePower', () => {
+  const hpFloor1First = getPersonalFractureMaxHp(1, 0, 1);
+  const hpFloor1Third = getPersonalFractureMaxHp(1, 2, 1);
+  const hpFloor3First = getPersonalFractureMaxHp(3, 0, 1);
+  const hpHighPower = getPersonalFractureMaxHp(1, 0, 50);
+
+  assert.ok(hpFloor1First >= 120);
+  assert.ok(hpFloor1Third > hpFloor1First);
+  assert.ok(hpFloor3First > hpFloor1First);
+  assert.ok(hpHighPower > hpFloor1First);
+});
+
+test('advancePersonalFracture accumulates damage, handles multi-shard overflow, and awards resources', () => {
+  const maxHp0 = getPersonalFractureMaxHp(1, 0, 10);
+  const partial = advancePersonalFracture({
+    currentProgress: 0,
+    damageDealt: Math.max(1, Math.floor(maxHp0 * 0.5)),
+    vaultFloorId: 1,
+    personalFractureCount: 0,
+    basePower: 10,
+  });
+  assert.equal(partial.shardsBroken, 0);
+  assert.equal(partial.nextFractureCount, 0);
+  assert.equal(partial.rewards.linhThach, 0);
+  assert.equal(partial.rewards.ironDust, 0);
+
+  const breakTwo = advancePersonalFracture({
+    currentProgress: 0,
+    damageDealt: maxHp0 * 3,
+    vaultFloorId: 1,
+    personalFractureCount: 0,
+    basePower: 10,
+  });
+  assert.ok(breakTwo.shardsBroken >= 2);
+  assert.equal(breakTwo.nextFractureCount, breakTwo.shardsBroken);
+  assert.ok(breakTwo.nextProgress >= 0 && breakTwo.nextProgress < breakTwo.currentMaxHp);
+  assert.ok(breakTwo.rewards.linhThach > 0);
+  assert.ok(breakTwo.rewards.ironDust > 0);
+});
+
+test('getAutoForgeSnapshot unlocks 3 tiers at Lv.5 / Lv.15 / Lv.30 and respects toggle settings', () => {
+  const locked = getAutoForgeSnapshot(0, 10, 0, DEFAULT_AUTO_FORGE_SETTINGS, false);
+  assert.equal(locked.keepHeatUnlocked, false);
+  assert.equal(locked.autoHammerUnlocked, false);
+  assert.equal(locked.autoSkillsUnlocked, false);
+  assert.equal(locked.dps, 0);
+
+  const tier1 = getAutoForgeSnapshot(AUTO_FORGE_UNLOCK_LEVELS.KEEP_HEAT, 10, 0, DEFAULT_AUTO_FORGE_SETTINGS, false);
+  assert.equal(tier1.keepHeatUnlocked, true);
+  assert.equal(tier1.keepHeatActive, true);
+  assert.equal(tier1.autoHammerUnlocked, false);
+
+  const tier2 = getAutoForgeSnapshot(AUTO_FORGE_UNLOCK_LEVELS.AUTO_HAMMER, 25, 60, DEFAULT_AUTO_FORGE_SETTINGS, false);
+  assert.equal(tier2.autoHammerUnlocked, true);
+  assert.equal(tier2.autoHammerActive, true);
+  assert.ok(tier2.strikesPerSec > 0);
+  assert.ok(tier2.dps > 0);
+  assert.ok(tier2.linhThachPerSec > 0);
+
+  const tier2Disabled = getAutoForgeSnapshot(
+    AUTO_FORGE_UNLOCK_LEVELS.AUTO_HAMMER,
+    25,
+    60,
+    { autoKeepHeat: true, autoHammer: false, autoCastSkills: true },
+    false
+  );
+  assert.equal(tier2Disabled.autoHammerActive, false);
+  assert.equal(tier2Disabled.dps, 0);
+
+  const tier3 = getAutoForgeSnapshot(AUTO_FORGE_UNLOCK_LEVELS.AUTO_SKILLS, 25, 0, DEFAULT_AUTO_FORGE_SETTINGS, false);
+  assert.equal(tier3.autoSkillsUnlocked, true);
+  assert.equal(tier3.autoSkillsActive, true);
+
+  const levelSum = getTotalForgeLevel([
+    { ...INITIAL_UPGRADES[0], level: 10 },
+    { ...INITIAL_UPGRADES[1], level: 5 },
+  ]);
+  assert.equal(levelSum, 15);
+});
+
+test('calculateOfflineProgression enforces 5m minimum threshold and 12h cap', () => {
+  const tooShort = calculateOfflineProgression({
+    elapsedMs: OFFLINE_MIN_ELAPSED_MS - 1000,
+    totalForgeLevel: 20,
+    basePower: 30,
+    afkLinhThachPerMin: 120,
+    vaultFloorId: 1,
+    settings: DEFAULT_AUTO_FORGE_SETTINGS,
+  });
+  assert.equal(tooShort.eligible, false);
+  assert.equal(tooShort.linhThachEarned, 0);
+
+  const atCap = calculateOfflineProgression({
+    elapsedMs: OFFLINE_MAX_ELAPSED_MS,
+    totalForgeLevel: 20,
+    basePower: 30,
+    afkLinhThachPerMin: 120,
+    vaultFloorId: 1,
+    settings: DEFAULT_AUTO_FORGE_SETTINGS,
+  });
+  const overCap = calculateOfflineProgression({
+    elapsedMs: OFFLINE_MAX_ELAPSED_MS * 4,
+    totalForgeLevel: 20,
+    basePower: 30,
+    afkLinhThachPerMin: 120,
+    vaultFloorId: 1,
+    settings: DEFAULT_AUTO_FORGE_SETTINGS,
+  });
+  assert.equal(atCap.eligible, true);
+  assert.equal(atCap.cappedMinutes, 720);
+  assert.equal(overCap.cappedMinutes, 720);
+  assert.equal(overCap.linhThachEarned, atCap.linhThachEarned);
+  assert.equal(overCap.ironDustEarned, atCap.ironDustEarned);
+  assert.equal(overCap.totalDamageDealt, atCap.totalDamageDealt);
+  assert.ok(atCap.linhThachEarned > 0);
+  assert.ok(atCap.ironDustEarned > 0);
+  assert.ok(atCap.totalDamageDealt > 0);
 });

@@ -6,10 +6,14 @@ import { defineConfig, type Plugin } from 'vite';
 
 function pruneStaleWebgameBundles(): Plugin {
   const emittedAssetFiles = new Set<string>();
+  let resolvedOutDir = path.resolve(import.meta.dirname, '../webgame');
 
   return {
     name: 'prune-stale-webgame-bundles',
     apply: 'build',
+    configResolved(config) {
+      resolvedOutDir = path.resolve(config.root, config.build.outDir);
+    },
     buildStart() {
       emittedAssetFiles.clear();
     },
@@ -24,7 +28,7 @@ function pruneStaleWebgameBundles(): Plugin {
     closeBundle() {
       if (emittedAssetFiles.size === 0) return;
 
-      const assetsDir = path.resolve(import.meta.dirname, '../webgame/assets');
+      const assetsDir = path.join(resolvedOutDir, 'assets');
       if (!fs.existsSync(assetsDir)) return;
 
       for (const entry of fs.readdirSync(assetsDir, { withFileTypes: true })) {

@@ -1,9 +1,15 @@
 import React from 'react';
 import { PlayerClassMeta, CHARACTER_SKINS, AVAILABLE_CHARACTER_SKINS } from '../game/rules';
-import { Sparkles } from 'lucide-react';
+import { Sparkles, Monitor } from 'lucide-react';
 import { HEADER_ICON_ASSETS } from '../game/headerArtAssets';
+import {
+  RenderModePreference,
+  EffectiveRenderMode,
+  QualityTier,
+  QUALITY_TIER_SETTINGS,
+} from '../game/stage25dConfig';
 
-interface StatusModalProps {
+export interface StatusModalProps {
   mode: 'paused' | 'gameover';
   playerTotalDamage?: number;
   playerTotalDamageBillions?: number; // legacy fallback
@@ -20,6 +26,11 @@ interface StatusModalProps {
   equippedSkinId?: string;
   onEquipSkin?: (skinId: string) => void;
   onOpenGuide?: () => void;
+  renderModePref?: RenderModePreference;
+  effectiveRenderMode?: EffectiveRenderMode;
+  qualityTier?: QualityTier;
+  webglSupported?: boolean;
+  onChangeRenderMode?: (mode: RenderModePreference) => void;
 }
 
 export const StatusModal: React.FC<StatusModalProps> = ({
@@ -39,12 +50,18 @@ export const StatusModal: React.FC<StatusModalProps> = ({
   equippedSkinId = 'skin_default',
   onEquipSkin,
   onOpenGuide,
+  renderModePref = 'auto',
+  effectiveRenderMode = '2d',
+  qualityTier = 'medium',
+  webglSupported = true,
+  onChangeRenderMode,
 }) => {
   const currentDamage = Math.round(
     typeof playerTotalDamage === 'number'
       ? playerTotalDamage
       : (playerTotalDamageBillions || 0) * 1e9
   );
+  const qualityMeta = QUALITY_TIER_SETTINGS[qualityTier];
 
   return (
     <div
@@ -53,7 +70,7 @@ export const StatusModal: React.FC<StatusModalProps> = ({
       aria-label={mode === 'paused' ? 'Tạm Dừng Lò Rèn' : 'Đại Thắng Phá Trời'}
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-in fade-in duration-200"
     >
-      <div className="relative w-full max-w-lg rounded-2xl bg-[#090D1A]/95 border border-amber-500/50 p-6 sm:p-7 text-center shadow-[0_10px_50px_rgba(0,0,0,0.9)] overflow-hidden">
+      <div className="relative w-full max-w-lg max-h-[92vh] overflow-y-auto rounded-2xl bg-[#090D1A]/95 border border-amber-500/50 p-6 sm:p-7 text-center shadow-[0_10px_50px_rgba(0,0,0,0.9)]">
         {/* Ornate Top Border Flare */}
         <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-transparent via-amber-400 to-transparent shadow-[0_0_12px_#F59E0B]" />
         
@@ -179,6 +196,72 @@ export const StatusModal: React.FC<StatusModalProps> = ({
                   <span className="text-base">📜</span>
                   <span>XEM CẨM NANG BÍ KÍP RÈN ĐÚC [?]</span>
                 </button>
+              )}
+
+              {/* 2A. Chế Độ Đồ Họa (2.5D / 2D) */}
+              {onChangeRenderMode && (
+                <div className="p-2.5 rounded-2xl bg-slate-900/70 border border-slate-800 flex flex-col gap-2 text-left">
+                  <div className="flex flex-wrap items-center justify-between gap-1.5 text-xs font-tech">
+                    <span className="text-cyan-300 font-bold uppercase tracking-wider flex items-center gap-1.5">
+                      <Monitor className="w-3.5 h-3.5 text-cyan-400" />
+                      <span>Chế Độ Đồ Họa (2.5D / 2D)</span>
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <span
+                        className="px-2 py-0.5 rounded-full bg-slate-950/90 border border-cyan-500/35 text-[10px] text-cyan-200 font-semibold"
+                        title={`Mức chất lượng tự phát hiện: ${qualityMeta.labelVi}`}
+                      >
+                        {qualityMeta.labelVi}
+                      </span>
+                      <span
+                        className={`px-1.5 py-0.5 rounded text-[10px] font-bold uppercase border ${
+                          effectiveRenderMode === '25d'
+                            ? 'bg-emerald-950/70 border-emerald-500/40 text-emerald-300'
+                            : 'bg-amber-950/70 border-amber-500/40 text-amber-300'
+                        }`}
+                      >
+                        {effectiveRenderMode === '25d' ? '2.5D' : '2D'}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-1.5 font-tech">
+                    {(
+                      [
+                        { id: 'auto', label: 'Tự động' },
+                        { id: '25d', label: 'Three.js 2.5D' },
+                        { id: '2d', label: '2D Tiết Kiệm Pin' },
+                      ] as const
+                    ).map((opt) => {
+                      const isSelected = renderModePref === opt.id;
+                      const isDisabled = opt.id === '25d' && !webglSupported;
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          disabled={isDisabled}
+                          onClick={() => onChangeRenderMode(opt.id)}
+                          aria-pressed={isSelected}
+                          className={`px-2 py-2 rounded-xl border text-[11px] font-bold transition-all ${
+                            isDisabled
+                              ? 'bg-slate-950/40 border-slate-800/60 text-slate-600 cursor-not-allowed'
+                              : isSelected
+                              ? 'bg-cyan-500/20 border-cyan-400 text-cyan-200 shadow-[0_0_12px_rgba(6,182,212,0.25)] cursor-pointer'
+                              : 'bg-slate-950/70 border-slate-800 text-slate-300 hover:border-slate-700 hover:text-white cursor-pointer'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {!webglSupported && (
+                    <div className="px-2.5 py-1.5 rounded-lg bg-amber-950/50 border border-amber-500/40 text-[10px] font-tech text-amber-200">
+                      Trình duyệt không hỗ trợ WebGL hoặc ngữ cảnh 3D bị gián đoạn — đã tự động chuyển về 2D Canvas.
+                    </div>
+                  )}
+                </div>
               )}
 
               {/* 2B. Tủ Đồ Tiên Gia: 5 Bộ Y Phục Môn Phái */}

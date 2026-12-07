@@ -9,8 +9,19 @@ import {
   PANORAMA_SKY_RATIO,
   HERO_STRIKE_TOTAL_SEC,
   HERO_STANCE_PALETTES,
+  CHARACTER_SKINS,
   type StanceKey,
 } from '../game/rules';
+import {
+  type CutoutManifest,
+  type CutoutPartMeta,
+  type ForgeActorsAtlasManifest,
+  type ModularHeroPose,
+  type WeaponTierKey,
+  computeModularHeroPose,
+  getAtlasFrame,
+  getPeerFrameKey,
+} from '../game/modularCutout';
 import {
   type AdvancedLightningBolt,
   type ElectricZapParticle,
@@ -61,6 +72,7 @@ export interface CommunityPanoramicForgeCanvasHandle {
     glowColor: string,
     isGolden: boolean
   ) => void;
+  triggerAutoForgeStrike: (damage: number) => void;
   reset: () => void;
 }
 
@@ -74,6 +86,8 @@ export interface CommunityPanoramicForgeCanvasProps {
   onPeerAutonomousDamage?: (damageAmount: number) => void;
   className?: string;
   equippedSkinId?: string;
+  weaponTier?: WeaponTierKey;
+  autoForgeGolemActive?: boolean;
 }
 
 // ActiveLightningBolt2D superseded by AdvancedLightningBolt in lightningVFX.ts
@@ -195,6 +209,114 @@ const SECT_COLORS: Record<string, { glow: string; light: string; spark: string }
   gravity: { glow: '#A855F7', light: '#C084FC', spark: '#F3E8FF' },
   mystic: { glow: '#10B981', light: '#34D399', spark: '#D1FAE5' },
 };
+
+function drawCutoutPart(
+  ctx: CanvasRenderingContext2D,
+  img: HTMLImageElement,
+  part: CutoutPartMeta,
+  x: number,
+  y: number,
+  rotRad = 0,
+  scaleX = 1,
+  scaleY = 1
+): void {
+  const partScale = part.scale ?? 1;
+  const dw = part.w * partScale;
+  const dh = part.h * partScale;
+  const px = dw * part.pivotX;
+  const py = dh * part.pivotY;
+
+  ctx.save();
+  ctx.translate(x, y);
+  if (rotRad !== 0) ctx.rotate(rotRad);
+  if (scaleX !== 1 || scaleY !== 1) ctx.scale(scaleX, scaleY);
+  ctx.drawImage(img, part.x, part.y, part.w, part.h, -px, -py, dw, dh);
+  ctx.restore();
+}
+
+function drawModularHeroCutout(
+  ctx: CanvasRenderingContext2D,
+  manifest: CutoutManifest,
+  atlasImg: HTMLImageElement,
+  heroFootX: number,
+  stageFootY: number,
+  renderScale: number,
+  weaponTierKey: WeaponTierKey,
+  pose: ModularHeroPose,
+  sectLightColor: string
+): void {
+  const regions = manifest.regions;
+  const stageScale = manifest.stageReference?.stageScale || 0.43;
+  const cutoutScale = renderScale * stageScale;
+
+  ctx.save();
+  ctx.translate(heroFootX, stageFootY);
+  ctx.scale(cutoutScale, cutoutScale);
+
+  // zIndex 0: Ground contact shadow (parent: root)
+  if (regions.shadow) {
+    drawCutoutPart(ctx, atlasImg, regions.shadow, regions.shadow.offsetX, regions.shadow.offsetY);
+  }
+
+  // Torso hierarchy (parent: root -> torso)
+  ctx.save();
+  ctx.translate(0, pose.torsoOffsetY);
+  ctx.scale(pose.scaleX, pose.scaleY);
+
+  if (pose.phase === 'IMPACT' || pose.isHitstop) {
+    ctx.shadowColor = sectLightColor;
+    ctx.shadowBlur = Math.min(28, 12 * pose.rimIntensity);
+  }
+
+  // zIndex 1: Back cape
+  if (regions.back_cape) {
+    drawCutoutPart(
+      ctx,
+      atlasImg,
+      regions.back_cape,
+      regions.back_cape.offsetX,
+      regions.back_cape.offsetY,
+      pose.capeAngleRad
+    );
+  }
+
+  // zIndex 2: Torso & stance legs
+  if (regions.torso) {
+    drawCutoutPart(ctx, atlasImg, regions.torso, regions.torso.offsetX, regions.torso.offsetY);
+  }
+
+  // zIndex 3: Head & hair
+  if (regions.head) {
+    drawCutoutPart(
+      ctx,
+      atlasImg,
+      regions.head,
+      regions.head.offsetX,
+      regions.head.offsetY + (pose.headOffsetY - pose.torsoOffsetY),
+      pose.headAngleRad
+    );
+  }
+
+  // zIndex 4 & 5: Hammer arm + progressive weapon tier attached at weaponSocket
+  const armPart = regions.hammer_arm;
+  if (armPart) {
+    ctx.save();
+    ctx.translate(armPart.offsetX, armPart.offsetY);
+    ctx.rotate(pose.armAngleRad);
+    drawCutoutPart(ctx, atlasImg, armPart, 0, 0);
+
+    const weaponPart = regions[weaponTierKey] || regions.weapon_tier_1;
+    if (weaponPart) {
+      const socketX = armPart.weaponSocket?.offsetX ?? weaponPart.offsetX;
+      const socketY = armPart.weaponSocket?.offsetY ?? weaponPart.offsetY;
+      drawCutoutPart(ctx, atlasImg, weaponPart, socketX, socketY, pose.weaponAngleRad);
+    }
+    ctx.restore();
+  }
+
+  ctx.restore();
+  ctx.restore();
+}
 
 // Procedural Tiên Hiệp Daoist Plaque Renderer
 function drawXianxiaPlaque(
@@ -433,6 +555,8 @@ export const CommunityPanoramicForgeCanvas = forwardRef<
     onPeerAutonomousDamage,
     className = '',
     equippedSkinId = 'skin_default',
+    weaponTier = 'weapon_tier_1',
+    autoForgeGolemActive = false,
   },
   ref
 ) {
@@ -448,6 +572,8 @@ export const CommunityPanoramicForgeCanvas = forwardRef<
   const skinSpritesRef = useRef<Map<string, HTMLImageElement>>(new Map());
   const equippedSkinIdRef = useRef<string>(equippedSkinId);
   equippedSkinIdRef.current = equippedSkinId;
+  const weaponTierRef = useRef<WeaponTierKey>(weaponTier);
+  weaponTierRef.current = weaponTier;
 
   // Preload equipped skin
   useEffect(() => {
@@ -455,13 +581,21 @@ export const CommunityPanoramicForgeCanvas = forwardRef<
     const base = import.meta.env.BASE_URL || '/';
     const cleanBase = base.endsWith('/') ? base : `${base}/`;
     if (!skinSpritesRef.current.has(equippedSkinId)) {
+      const relPath =
+        CHARACTER_SKINS[equippedSkinId]?.spritesheetPath ??
+        `assets/art/skins/${equippedSkinId}/spritesheet_strip.webp?v=20261105_v3`;
+      const normalizedRel = relPath.startsWith('/') ? relPath.slice(1) : relPath;
       const img = new Image();
-      img.src = `${cleanBase}assets/art/skins/${equippedSkinId}/spritesheet_strip.webp?v=20261105_v3`;
+      img.src = `${cleanBase}${normalizedRel}`;
       skinSpritesRef.current.set(equippedSkinId, img);
     }
   }, [equippedSkinId]);
   const onHeroStrikeActionRef = useRef(onHeroStrikeAction);
   const onPeerAutonomousDamageRef = useRef(onPeerAutonomousDamage);
+
+  const autoForgeGolemActiveRef = useRef<boolean>(autoForgeGolemActive);
+  autoForgeGolemActiveRef.current = autoForgeGolemActive;
+  const triggerAutoForgeStrikeClosureRef = useRef<((damage: number) => void) | null>(null);
 
   bossHpRef.current = bossHp;
   bossMaxHpRef.current = bossMaxHp;
@@ -514,6 +648,9 @@ export const CommunityPanoramicForgeCanvas = forwardRef<
       },
       spawnCombatNumber: (damage, grade, multiplier, isCrit, isGolden, stanceKey) => {
         spawnCombatNumberClosureRef.current?.(damage, grade, multiplier, isCrit, isGolden, stanceKey);
+      },
+      triggerAutoForgeStrike: (damage: number) => {
+        triggerAutoForgeStrikeClosureRef.current?.(damage);
       },
       spawnCombatText: (text, subtext, color, glowColor, isGolden) => {
         spawnCombatTextClosureRef.current?.(text, subtext, color, glowColor, isGolden);
@@ -614,6 +751,74 @@ export const CommunityPanoramicForgeCanvas = forwardRef<
       }
     });
 
+    let cancelled = false;
+
+    const cutoutBundle: {
+      manifest: CutoutManifest | null;
+      atlasImg: HTMLImageElement;
+      atlasLoaded: boolean;
+    } = {
+      manifest: null,
+      atlasImg: new Image(),
+      atlasLoaded: false,
+    };
+
+    const forgeAtlasBundle: {
+      manifest: ForgeActorsAtlasManifest | null;
+      atlasImg: HTMLImageElement;
+      atlasLoaded: boolean;
+    } = {
+      manifest: null,
+      atlasImg: new Image(),
+      atlasLoaded: false,
+    };
+
+    const loadCutoutBundle = async () => {
+      try {
+        const res = await fetch(`${cleanBase}assets/art/skins/skin_default/cutout_manifest.json`);
+        if (!res.ok || cancelled) return;
+        const manifest = (await res.json()) as CutoutManifest;
+        if (cancelled || !manifest || !manifest.regions) return;
+        cutoutBundle.manifest = manifest;
+        const atlasFile = manifest.atlas || 'cutout_atlas.webp';
+        cutoutBundle.atlasImg.onload = () => {
+          if (!cancelled) {
+            cutoutBundle.atlasLoaded = true;
+          }
+        };
+        cutoutBundle.atlasImg.src = `${cleanBase}assets/art/skins/skin_default/${atlasFile}`;
+        if (cutoutBundle.atlasImg.complete && cutoutBundle.atlasImg.naturalWidth > 0) {
+          cutoutBundle.atlasLoaded = true;
+        }
+      } catch {
+        // Fall back to spritesheet if cutout manifest fails to load
+      }
+    };
+
+    const loadForgeActorsAtlas = async () => {
+      try {
+        const res = await fetch(`${cleanBase}assets/art/atlases/forge_actors_atlas.json`);
+        if (!res.ok || cancelled) return;
+        const manifest = (await res.json()) as ForgeActorsAtlasManifest;
+        if (cancelled || !manifest || !manifest.frames) return;
+        forgeAtlasBundle.manifest = manifest;
+        forgeAtlasBundle.atlasImg.onload = () => {
+          if (!cancelled) {
+            forgeAtlasBundle.atlasLoaded = true;
+          }
+        };
+        forgeAtlasBundle.atlasImg.src = `${cleanBase}assets/art/atlases/forge_actors_atlas.webp`;
+        if (forgeAtlasBundle.atlasImg.complete && forgeAtlasBundle.atlasImg.naturalWidth > 0) {
+          forgeAtlasBundle.atlasLoaded = true;
+        }
+      } catch {
+        // Fall back to legacy peerSheet if atlas fails to load
+      }
+    };
+
+    void loadCutoutBundle();
+    void loadForgeActorsAtlas();
+
     let viewW = Math.max(320, container.clientWidth || window.innerWidth);
     let viewH = Math.max(320, container.clientHeight || window.innerHeight);
 
@@ -668,6 +873,9 @@ export const CommunityPanoramicForgeCanvas = forwardRef<
 
     // Timers & VFX
     let heroStrikeTimer = -1;
+    let lastStrikeWasCrit = false;
+    let simTimeSec = 0;
+    let golemStrikeTimer = -1;
     let screenShake = 0;
     let flashIntensity = 0;
     let rhythmPhase = 0.72;
@@ -774,6 +982,7 @@ export const CommunityPanoramicForgeCanvas = forwardRef<
       const sc = SECT_COLORS[sect] || SECT_COLORS.thunder;
 
       heroStrikeTimer = 0;
+      lastStrikeWasCrit = Boolean(isCrit);
       screenShake = isCrit ? 16 : 8;
       flashIntensity = isCrit ? 1.6 : 0.95;
 
@@ -917,6 +1126,8 @@ export const CommunityPanoramicForgeCanvas = forwardRef<
 
     const resetSimulation = () => {
       heroStrikeTimer = -1;
+      lastStrikeWasCrit = false;
+      golemStrikeTimer = -1;
       screenShake = 0;
       flashIntensity = 0;
       lightningBolts.length = 0;
@@ -924,6 +1135,59 @@ export const CommunityPanoramicForgeCanvas = forwardRef<
       shockwaves.length = 0;
       floatingTexts.length = 0;
       for (const p of sparkPool) p.active = false;
+    };
+
+    triggerAutoForgeStrikeClosureRef.current = (damage: number) => {
+      golemStrikeTimer = 0;
+      const isPortrait = viewW < viewH;
+      const groundY = isPortrait ? viewH * 0.65 : (viewH < 500 ? viewH * 0.81 : viewH * 0.825);
+      const centerX = viewW * 0.5;
+      const impactX = centerX + 38 - currentMouseX * 24;
+      const impactY = groundY - 4 - currentMouseY * 18;
+
+      shockwaves.push({
+        x: impactX,
+        y: impactY,
+        radius: 8,
+        maxRadius: 48,
+        alpha: 0.75,
+        color: '#38BDF8',
+      });
+
+      for (let i = 0; i < 12; i++) {
+        const ang = Math.PI * 1.5 + (Math.random() - 0.5) * 1.7;
+        const spd = 75 + Math.random() * 145;
+        spawnParticle(
+          impactX,
+          impactY,
+          Math.cos(ang) * spd,
+          Math.sin(ang) * spd,
+          1.6 + Math.random() * 1.8,
+          Math.random() < 0.45 ? '#38BDF8' : '#FBBF24',
+          0.32 + Math.random() * 0.25,
+          false
+        );
+      }
+
+      if (damage > 0 && floatingTexts.length < 22) {
+        floatingTexts.push({
+          id: textIdCounter++,
+          kind: 'damage',
+          valueText: `-${Math.round(damage)}`,
+          badgeText: '🤖 KHÔI LỖI',
+          isGolden: false,
+          isCrit: false,
+          x: impactX + (Math.random() - 0.5) * 18,
+          y: impactY - 18,
+          vx: 25 + Math.random() * 25,
+          vy: -85 - Math.random() * 20,
+          color: '#38BDF8',
+          glowColor: '#0284C7',
+          ageSec: 0,
+          durationSec: 0.85,
+          scale: 0.78,
+        });
+      }
     };
 
     triggerThunderStormClosureRef.current = (count = 4, power = 1.6) => {
@@ -1079,6 +1343,7 @@ export const CommunityPanoramicForgeCanvas = forwardRef<
 
         const isPaused = gameStateRef.current === 'paused';
         if (!isPaused) {
+          simTimeSec += dt;
           // Smooth mouse parallax lerp
           currentMouseX += (targetMouseX - currentMouseX) * 0.05;
           currentMouseY += (targetMouseY - currentMouseY) * 0.05;
@@ -1099,6 +1364,15 @@ export const CommunityPanoramicForgeCanvas = forwardRef<
             heroStrikeTimer += dt;
             if (heroStrikeTimer > HERO_STRIKE_TOTAL_SEC) {
               heroStrikeTimer = -1;
+              lastStrikeWasCrit = false;
+            }
+          }
+
+          // Auto-Forge Golem strike timer
+          if (golemStrikeTimer >= 0) {
+            golemStrikeTimer += dt;
+            if (golemStrikeTimer > 0.35) {
+              golemStrikeTimer = -1;
             }
           }
 
@@ -1426,23 +1700,51 @@ export const CommunityPanoramicForgeCanvas = forwardRef<
             ctx.restore();
           }
 
-          // 2. Peer Blacksmith Sprite (Animated 6-frame)
-          if (assets.peerSheet.loaded) {
+          // 2. Peer Blacksmith Sprite (Animated 6-frame, Atlas first with legacy fallback)
+          const cycleTime = 1.05 / slot.speed;
+          const cycleSec = (now * 0.001 + slot.phase * 10) % cycleTime;
+          const progress = cycleSec / cycleTime;
+
+          let pFrame = 0;
+          if (progress < 0.20) pFrame = 0;
+          else if (progress < 0.42) pFrame = 1;
+          else if (progress < 0.60) pFrame = 2;
+          else if (progress < 0.78) pFrame = 3;
+          else if (progress < 0.90) pFrame = 4;
+          else pFrame = 5;
+
+          const peerAtlasFrame =
+            forgeAtlasBundle.manifest &&
+            forgeAtlasBundle.atlasLoaded &&
+            forgeAtlasBundle.atlasImg.naturalWidth > 0
+              ? getAtlasFrame(forgeAtlasBundle.manifest, getPeerFrameKey(pFrame))
+              : null;
+
+          if (peerAtlasFrame) {
+            const pw = peerAtlasFrame.w * slot.scale;
+            const ph = peerAtlasFrame.h * slot.scale;
+
+            ctx.save();
+            ctx.translate(px, py);
+            if (slot.facing === -1) {
+              ctx.scale(-1, 1);
+            }
+            ctx.drawImage(
+              forgeAtlasBundle.atlasImg,
+              peerAtlasFrame.x,
+              peerAtlasFrame.y,
+              peerAtlasFrame.w,
+              peerAtlasFrame.h,
+              -pw * peerAtlasFrame.pivotX,
+              -ph * peerAtlasFrame.pivotY + 12,
+              pw,
+              ph
+            );
+            ctx.restore();
+          } else if (assets.peerSheet.loaded) {
             const sheetColor = assets.peerSheet.img;
             const PEER_FW = 458;
             const PEER_FH = 384;
-            const cycleTime = 1.05 / slot.speed;
-            const cycleSec = (now * 0.001 + slot.phase * 10) % cycleTime;
-            const progress = cycleSec / cycleTime;
-
-            let pFrame = 0;
-            if (progress < 0.20) pFrame = 0;
-            else if (progress < 0.42) pFrame = 1;
-            else if (progress < 0.60) pFrame = 2;
-            else if (progress < 0.78) pFrame = 3;
-            else if (progress < 0.90) pFrame = 4;
-            else pFrame = 5;
-
             const pw = PEER_FW * slot.scale;
             const ph = PEER_FH * slot.scale;
 
@@ -1540,48 +1842,30 @@ export const CommunityPanoramicForgeCanvas = forwardRef<
         // ---------------------------------------------------------------------
         // LAYER 11: MAIN HERO (BALANCED 0.38 SCALE, EQUAL PROMINENCE)
         // ---------------------------------------------------------------------
-        if (assets.heroSheet.loaded) {
-          const currentSkinId = equippedSkinIdRef.current || 'skin_default';
-          const customSkinImg = skinSpritesRef.current.get(currentSkinId);
-          const sheet = (customSkinImg && customSkinImg.complete && customSkinImg.naturalWidth > 0)
-            ? customSkinImg
-            : assets.heroSheet.img;
+        const currentSkinId = equippedSkinIdRef.current || 'skin_default';
+        const canUseCutout =
+          currentSkinId === 'skin_default' &&
+          cutoutBundle.manifest !== null &&
+          cutoutBundle.atlasLoaded &&
+          cutoutBundle.atlasImg.naturalWidth > 0;
+
+        if (canUseCutout || assets.heroSheet.loaded) {
           const stageFootY = groundY - currentMouseY * 18;
           const heroFootX = centerX - 14 - currentMouseX * 24;
 
-          const FRAME_W = 360;
-          const FRAME_H = 480;
-          const dw = FRAME_W * renderScale;
-          const dh = FRAME_H * renderScale;
-          const baseLineY = 440 * renderScale;
-
-          // Action frame mapping
-          let heroFrameIdx = 0;
-          if (heroStrikeTimer >= 0) {
-            const p = Math.min(1, heroStrikeTimer / HERO_STRIKE_TOTAL_SEC);
-            if (p < 0.18) heroFrameIdx = 1;
-            else if (p < 0.38) heroFrameIdx = 2;
-            else if (p < 0.62) heroFrameIdx = 3;
-            else if (p < 0.82) heroFrameIdx = 4;
-            else heroFrameIdx = 5;
+          if (!canUseCutout) {
+            // Hero Shadow (legacy spritesheet path)
+            ctx.save();
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.8)';
+            ctx.filter = 'blur(6px)';
+            ctx.beginPath();
+            ctx.ellipse(heroFootX - 16, stageFootY + 2, 26, 8, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.ellipse(heroFootX + 32, stageFootY + 3, 30, 9, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
           }
-
-          const sx = heroFrameIdx * FRAME_W;
-          const sy = 0;
-          const spriteLeft = heroFootX - dw * 0.46;
-          const spriteTop = stageFootY - baseLineY;
-
-          // Hero Shadow
-          ctx.save();
-          ctx.fillStyle = 'rgba(0, 0, 0, 0.8)';
-          ctx.filter = 'blur(6px)';
-          ctx.beginPath();
-          ctx.ellipse(heroFootX - 16, stageFootY + 2, 26, 8, 0, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.beginPath();
-          ctx.ellipse(heroFootX + 32, stageFootY + 3, 30, 9, 0, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.restore();
 
           // Forge Aura Glow (Soft ethereal ambient radial glow without crude perimeter wireframe)
           ctx.save();
@@ -1598,14 +1882,62 @@ export const CommunityPanoramicForgeCanvas = forwardRef<
           ctx.fill();
           ctx.restore();
 
-          // Hero Sprite
-          ctx.save();
-          if (heroFrameIdx === 3) {
-            ctx.shadowColor = activeSectColor.light;
-            ctx.shadowBlur = 25;
+          if (canUseCutout && cutoutBundle.manifest) {
+            const pose = computeModularHeroPose({
+              timeSec: simTimeSec,
+              strikeTimerSec: heroStrikeTimer,
+              strikeDurationSec: HERO_STRIKE_TOTAL_SEC,
+              isCrit: lastStrikeWasCrit,
+              stance: activeStanceRef.current,
+            });
+            drawModularHeroCutout(
+              ctx,
+              cutoutBundle.manifest,
+              cutoutBundle.atlasImg,
+              heroFootX,
+              stageFootY,
+              renderScale,
+              weaponTierRef.current,
+              pose,
+              activeSectColor.light
+            );
+          } else {
+            const customSkinImg = skinSpritesRef.current.get(currentSkinId);
+            const sheet = (customSkinImg && customSkinImg.complete && customSkinImg.naturalWidth > 0)
+              ? customSkinImg
+              : assets.heroSheet.img;
+
+            const FRAME_W = 360;
+            const FRAME_H = 480;
+            const dw = FRAME_W * renderScale;
+            const dh = FRAME_H * renderScale;
+            const baseLineY = 440 * renderScale;
+
+            // Action frame mapping
+            let heroFrameIdx = 0;
+            if (heroStrikeTimer >= 0) {
+              const p = Math.min(1, heroStrikeTimer / HERO_STRIKE_TOTAL_SEC);
+              if (p < 0.18) heroFrameIdx = 1;
+              else if (p < 0.38) heroFrameIdx = 2;
+              else if (p < 0.62) heroFrameIdx = 3;
+              else if (p < 0.82) heroFrameIdx = 4;
+              else heroFrameIdx = 5;
+            }
+
+            const sx = heroFrameIdx * FRAME_W;
+            const sy = 0;
+            const spriteLeft = heroFootX - dw * 0.46;
+            const spriteTop = stageFootY - baseLineY;
+
+            // Hero Sprite
+            ctx.save();
+            if (heroFrameIdx === 3) {
+              ctx.shadowColor = activeSectColor.light;
+              ctx.shadowBlur = 25;
+            }
+            ctx.drawImage(sheet, sx, sy, FRAME_W, FRAME_H, spriteLeft, spriteTop, dw, dh);
+            ctx.restore();
           }
-          ctx.drawImage(sheet, sx, sy, FRAME_W, FRAME_H, spriteLeft, spriteTop, dw, dh);
-          ctx.restore();
 
           // Hero Dais Surface is completely clean and unobstructed (No rhythm clutter)
           // Balanced Overhead Plaque (Charm / Caveat Calligraphy)
@@ -1614,6 +1946,68 @@ export const CommunityPanoramicForgeCanvas = forwardRef<
           const labelText = `${heroName} · [${stanceMeta.nameVn}]`;
           const tagY = stageFootY - 140;
           drawXianxiaPlaque(ctx, centerX - currentMouseX * 24, tagY, labelText, activeStanceRef.current, true, true);
+        }
+
+        // ---------------------------------------------------------------------
+        // LAYER 11B: ETHEREAL KHÔI LỖI THỢ RÈN (LV.15 AUTO-FORGE CONSTRUCT)
+        // ---------------------------------------------------------------------
+        if (autoForgeGolemActiveRef.current) {
+          const golemX = centerX + 58 - currentMouseX * 24;
+          const hoverY = Math.sin(now * 0.005) * 4;
+          const golemY = groundY - 46 - currentMouseY * 18 + hoverY;
+          const strikeProgress = golemStrikeTimer >= 0 ? Math.min(1, golemStrikeTimer / 0.35) : -1;
+          const swingAngle = strikeProgress >= 0
+            ? (strikeProgress < 0.35 ? -0.55 + (strikeProgress / 0.35) * 1.1 : 0.55 * (1 - (strikeProgress - 0.35) / 0.65))
+            : -0.22 + Math.sin(now * 0.003) * 0.08;
+
+          ctx.save();
+          ctx.translate(golemX, golemY);
+
+          // Arcane Cyan Rune Halo
+          const haloGrad = ctx.createRadialGradient(0, 0, 2, 0, 0, 24);
+          haloGrad.addColorStop(0, 'rgba(56, 189, 248, 0.55)');
+          haloGrad.addColorStop(0.6, 'rgba(245, 158, 11, 0.25)');
+          haloGrad.addColorStop(1, 'rgba(15, 23, 42, 0)');
+          ctx.fillStyle = haloGrad;
+          ctx.beginPath();
+          ctx.arc(0, 0, 24, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Orbiting Rune Ring
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.65)';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.arc(0, 0, 15, (now * 0.002) % (Math.PI * 2), ((now * 0.002) % (Math.PI * 2)) + Math.PI * 1.4);
+          ctx.stroke();
+
+          // Floating Rune Core
+          ctx.fillStyle = '#38BDF8';
+          ctx.beginPath();
+          ctx.moveTo(0, -10);
+          ctx.lineTo(7, 0);
+          ctx.lineTo(0, 10);
+          ctx.lineTo(-7, 0);
+          ctx.closePath();
+          ctx.fill();
+
+          // Spectral Hammer Arm swinging left toward anvil
+          ctx.rotate(swingAngle);
+          ctx.strokeStyle = '#FBBF24';
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.moveTo(0, 2);
+          ctx.lineTo(-15, -14);
+          ctx.stroke();
+
+          ctx.fillStyle = '#E0F2FE';
+          ctx.strokeStyle = '#38BDF8';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.rect(-23, -21, 14, 9);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.restore();
         }
 
         // ---------------------------------------------------------------------
@@ -1785,6 +2179,9 @@ export const CommunityPanoramicForgeCanvas = forwardRef<
     render(performance.now());
 
     return () => {
+      cancelled = true;
+      cutoutBundle.atlasImg.onload = null;
+      forgeAtlasBundle.atlasImg.onload = null;
       cancelAnimationFrame(animFrameId);
       ro.disconnect();
       window.removeEventListener('mousemove', handleMouseMove);

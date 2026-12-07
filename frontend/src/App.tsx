@@ -61,6 +61,15 @@ import {
   SECT_DEFAULT_SKIN,
   CHARACTER_SKINS,
   getSkinOrDefault,
+  AutoForgeSettings,
+  DEFAULT_AUTO_FORGE_SETTINGS,
+  sanitizeAutoForgeSettings,
+  getTotalForgeLevel,
+  getPersonalFractureMaxHp,
+  advancePersonalFracture,
+  getAutoForgeSnapshot,
+  calculateOfflineProgression,
+  OfflineProgressionResult,
 } from './game/rules';
 import { soundEngine } from './game/audio';
 import { hapticEngine } from './game/haptics';
@@ -87,9 +96,22 @@ import {
   CommunityPanoramicForgeCanvas,
   CommunityPanoramicForgeCanvasHandle,
 } from './components/CommunityPanoramicForgeCanvas';
+import {
+  RenderModePreference,
+  QualityTier,
+  isWebGLAvailable,
+  detectQualityTier,
+  resolveEffectiveRenderMode,
+} from './game/stage25dConfig';
+import { resolveWeaponTierKey } from './game/modularCutout';
 import { LootNotificationFeed, LootToastItem } from './components/LootNotificationFeed';
 import { Shield, X, Eye, EyeOff } from 'lucide-react';
 
+const CelestialForgeStage25D = lazy(() =>
+  import('./components/CelestialForgeStage25D').then((m) => ({
+    default: m.CelestialForgeStage25D,
+  }))
+);
 const TitleScreenModal = lazy(() =>
   import('./components/TitleScreenModal').then((m) => ({ default: m.TitleScreenModal }))
 );
@@ -110,6 +132,9 @@ const ForgeGuideHelpModal = lazy(() =>
 );
 const BeginnerTutorialGuide = lazy(() =>
   import('./components/BeginnerTutorialGuide').then((m) => ({ default: m.BeginnerTutorialGuide }))
+);
+const OfflineMeditationModal = lazy(() =>
+  import('./components/OfflineMeditationModal').then((m) => ({ default: m.OfflineMeditationModal }))
 );
 
 type GameState = 'title' | 'character_select' | 'playing' | 'paused' | 'gameover';
@@ -301,6 +326,43 @@ export default function App() {
     });
   }, []);
 
+  // Graphics Render Mode (2.5D Three.js vs 2D Panoramic Canvas) & Hardware Tier Detection
+  const [renderModePref, setRenderModePref] = useState<RenderModePreference>(() => {
+    try {
+      const saved = safeStorage.getItem('phatroi_render_mode');
+      if (saved === 'auto' || saved === '25d' || saved === '2d') {
+        return saved;
+      }
+    } catch {}
+    return 'auto';
+  });
+  const [hardwareGraphicsProfile] = useState<{
+    webglSupported: boolean;
+    qualityTier: QualityTier;
+  }>(() => {
+    const webglSupported = isWebGLAvailable();
+    const qualityTier = detectQualityTier({ webglSupported });
+    return { webglSupported, qualityTier };
+  });
+  const [webglRuntimeFailed, setWebglRuntimeFailed] = useState<boolean>(false);
+
+  const effectiveWebglSupported =
+    hardwareGraphicsProfile.webglSupported && !webglRuntimeFailed;
+  const effectiveRenderMode = resolveEffectiveRenderMode(
+    renderModePref,
+    hardwareGraphicsProfile.qualityTier,
+    effectiveWebglSupported
+  );
+
+  const handleChangeRenderMode = useCallback((mode: RenderModePreference) => {
+    setRenderModePref(mode);
+    safeStorage.setItem('phatroi_render_mode', mode);
+  }, []);
+
+  const handleWebGLUnavailable = useCallback(() => {
+    setWebglRuntimeFailed(true);
+  }, []);
+
   // Network & Loading State
   const [isOffline, setIsOffline] = useState<boolean>(true);
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -451,6 +513,56 @@ export default function App() {
     } catch {}
     return 0;
   });
+
+  // Giai đoạn 1 Active-Idle: Thanh Phá Mảnh Cá Nhân, Auto-Forge 3 tầng & Offline Tọa Thiền
+  const [personalFractureProgress, setPersonalFractureProgress] = useState<number>(() => {
+    try {
+      const s = getInitialSaveString();
+      if (s) {
+        const parsed = JSON.parse(s);
+        if (typeof parsed.personalFractureProgress === 'number' && Number.isFinite(parsed.personalFractureProgress)) {
+          return Math.max(0, parsed.personalFractureProgress);
+        }
+      }
+    } catch {}
+    return 0;
+  });
+  const personalFractureProgressRef = useRef<number>(personalFractureProgress);
+  personalFractureProgressRef.current = personalFractureProgress;
+
+  const [personalFractureCount, setPersonalFractureCount] = useState<number>(() => {
+    try {
+      const s = getInitialSaveString();
+      if (s) {
+        const parsed = JSON.parse(s);
+        if (typeof parsed.personalFractureCount === 'number' && Number.isFinite(parsed.personalFractureCount)) {
+          return Math.max(0, Math.floor(parsed.personalFractureCount));
+        }
+      }
+    } catch {}
+    return 0;
+  });
+  const personalFractureCountRef = useRef<number>(personalFractureCount);
+  personalFractureCountRef.current = personalFractureCount;
+
+  const [autoForgeSettings, setAutoForgeSettings] = useState<AutoForgeSettings>(() => {
+    try {
+      const s = getInitialSaveString();
+      if (s) {
+        const parsed = JSON.parse(s);
+        return sanitizeAutoForgeSettings(parsed.autoForgeSettings);
+      }
+    } catch {}
+    return { ...DEFAULT_AUTO_FORGE_SETTINGS };
+  });
+  const autoForgeSettingsRef = useRef<AutoForgeSettings>(autoForgeSettings);
+  autoForgeSettingsRef.current = autoForgeSettings;
+
+  const [offlineSummary, setOfflineSummary] = useState<OfflineProgressionResult | null>(null);
+  const hasCheckedOfflineRef = useRef<boolean>(false);
+  const autoHammerAccumulatorRef = useRef<number>(0);
+  const autoLtAccumulatorRef = useRef<number>(0);
+  const autoCastCooldownTickRef = useRef<number>(0);
 
   // World Raid v3.1 Mechanics States
   const [serverFurnaceHeat, setServerFurnaceHeat] = useState<number>(() => {
@@ -728,6 +840,18 @@ export default function App() {
   const handleHeroStrikeRef = useRef<(forceGolden?: boolean) => void>(() => {});
   const [onlinePeers, setOnlinePeers] = useState<PeerPresence[]>([]);
 
+  useEffect(() => {
+    canvasHandleRef.current?.updateRemotePeers(
+      onlinePeers.map((p) => ({
+        peerId: p.id,
+        name: p.name,
+        guildId: p.guildId,
+        stance: p.stance,
+        slotIndex: p.slotIndex,
+      }))
+    );
+  }, [onlinePeers, effectiveRenderMode]);
+
   const appendCombatLog = useCallback(
     (text: string, tone: CombatLogEntry['tone'] = 'neutral') => {
       logCounterRef.current += 1;
@@ -763,6 +887,9 @@ export default function App() {
     inventory,
     runePouch,
     playerTotalDamage,
+    personalFractureProgress,
+    personalFractureCount,
+    autoForgeSettings,
     claimedMilestones,
     currentVaultId,
     userGuildId,
@@ -790,6 +917,9 @@ export default function App() {
     inventory,
     runePouch,
     playerTotalDamage,
+    personalFractureProgress,
+    personalFractureCount,
+    autoForgeSettings,
     claimedMilestones,
     currentVaultId,
     userGuildId,
@@ -1202,6 +1332,41 @@ export default function App() {
         setInventory([]);
       }
       if (typeof parsed.playerTotalDamage === 'number') setPlayerTotalDamage(parsed.playerTotalDamage);
+      if (typeof parsed.personalFractureProgress === 'number') {
+        const val = Math.max(0, parsed.personalFractureProgress);
+        personalFractureProgressRef.current = val;
+        setPersonalFractureProgress(val);
+      } else {
+        personalFractureProgressRef.current = 0;
+        setPersonalFractureProgress(0);
+      }
+      if (typeof parsed.personalFractureCount === 'number') {
+        const cnt = Math.max(0, Math.floor(parsed.personalFractureCount));
+        personalFractureCountRef.current = cnt;
+        setPersonalFractureCount(cnt);
+      } else {
+        personalFractureCountRef.current = 0;
+        setPersonalFractureCount(0);
+      }
+      const nextAf = sanitizeAutoForgeSettings(parsed.autoForgeSettings);
+      setAutoForgeSettings(nextAf);
+
+      if (typeof parsed.lastActiveTimestamp === 'number') {
+        const loadedUpgrades = Array.isArray(parsed.upgrades) ? parsed.upgrades : INITIAL_UPGRADES;
+        const loadedGear = ensureAllEquippedSlots(parsed.equippedItems);
+        const loadedArsenal = calculateArsenalBonuses(loadedGear, loadedUpgrades);
+        const loadedVaultId = typeof parsed.currentVaultId === 'number' && parsed.currentVaultId >= 1 ? parsed.currentVaultId : 1;
+        const summary = calculateOfflineProgression({
+          elapsedMs: Date.now() - parsed.lastActiveTimestamp,
+          totalForgeLevel: getTotalForgeLevel(loadedUpgrades),
+          basePower: calculateBasePower(loadedUpgrades),
+          afkLinhThachPerMin: loadedArsenal.afkLinhThachPerMin || 0,
+          vaultFloorId: loadedVaultId,
+          settings: nextAf,
+        });
+        hasCheckedOfflineRef.current = true;
+        setOfflineSummary(summary.eligible ? summary : null);
+      }
       if (typeof parsed.raidContributionScore === 'number') setRaidContributionScore(parsed.raidContributionScore);
       if (typeof parsed.currentVaultId === 'number' && parsed.currentVaultId >= 1) setCurrentVaultId(parsed.currentVaultId);
       if (Array.isArray(parsed.claimedMilestones)) setClaimedMilestones(parsed.claimedMilestones);
@@ -1230,6 +1395,12 @@ export default function App() {
     setEquippedItems(INITIAL_EQUIPPED_SLOTS);
     setInventory([]);
     setPlayerTotalDamage(0);
+    personalFractureProgressRef.current = 0;
+    setPersonalFractureProgress(0);
+    personalFractureCountRef.current = 0;
+    setPersonalFractureCount(0);
+    setAutoForgeSettings({ ...DEFAULT_AUTO_FORGE_SETTINGS });
+    setOfflineSummary(null);
     setRaidContributionScore(0);
     setCurrentVaultId(1);
     setClaimedMilestones([]);
@@ -1286,6 +1457,33 @@ export default function App() {
       setEquippedItems(ensureAllEquippedSlots(prog.equippedItems));
       setInventory(Array.isArray(prog.inventory) ? prog.inventory : []);
       setPlayerTotalDamage(prog.playerTotalDamage || 0);
+      const slotFragProg = typeof prog.personalFractureProgress === 'number' ? Math.max(0, prog.personalFractureProgress) : 0;
+      const slotFragCount = typeof prog.personalFractureCount === 'number' ? Math.max(0, Math.floor(prog.personalFractureCount)) : 0;
+      const slotAf = sanitizeAutoForgeSettings(prog.autoForgeSettings);
+      personalFractureProgressRef.current = slotFragProg;
+      setPersonalFractureProgress(slotFragProg);
+      personalFractureCountRef.current = slotFragCount;
+      setPersonalFractureCount(slotFragCount);
+      setAutoForgeSettings(slotAf);
+
+      if (typeof prog.lastActiveTimestamp === 'number') {
+        const slotUpgrades = Array.isArray(prog.upgrades) ? prog.upgrades : INITIAL_UPGRADES;
+        const slotGear = ensureAllEquippedSlots(prog.equippedItems);
+        const slotArsenal = calculateArsenalBonuses(slotGear, slotUpgrades);
+        const slotVaultId = typeof prog.currentVaultId === 'number' && prog.currentVaultId >= 1 ? prog.currentVaultId : 1;
+        const summary = calculateOfflineProgression({
+          elapsedMs: Date.now() - prog.lastActiveTimestamp,
+          totalForgeLevel: getTotalForgeLevel(slotUpgrades),
+          basePower: calculateBasePower(slotUpgrades),
+          afkLinhThachPerMin: slotArsenal.afkLinhThachPerMin || 0,
+          vaultFloorId: slotVaultId,
+          settings: slotAf,
+        });
+        hasCheckedOfflineRef.current = true;
+        setOfflineSummary(summary.eligible ? summary : null);
+      } else {
+        setOfflineSummary(null);
+      }
       setClaimedMilestones(Array.isArray(prog.claimedMilestones) ? prog.claimedMilestones.map(String) : []);
       setCurrentVaultId(typeof prog.currentVaultId === 'number' ? prog.currentVaultId : 1);
       setUserGuildId(prog.userGuildId || 'thiet_hai');
@@ -1312,6 +1510,9 @@ export default function App() {
     equippedItems,
     inventory,
     playerTotalDamage,
+    personalFractureProgress,
+    personalFractureCount,
+    autoForgeSettings,
     claimedMilestones,
     currentVaultId,
     userGuildId,
@@ -1335,6 +1536,9 @@ export default function App() {
     equippedItems,
     inventory,
     playerTotalDamage,
+    personalFractureProgress,
+    personalFractureCount,
+    autoForgeSettings,
     claimedMilestones,
     currentVaultId,
     userGuildId,
@@ -1395,6 +1599,9 @@ export default function App() {
           equippedItems: INITIAL_EQUIPPED_SLOTS,
           inventory: [],
           playerTotalDamage: 0,
+          personalFractureProgress: 0,
+          personalFractureCount: 0,
+          autoForgeSettings: DEFAULT_AUTO_FORGE_SETTINGS,
           claimedMilestones: [],
           currentVaultId: 1,
           userGuildId: 'thiet_hai',
@@ -1462,6 +1669,9 @@ export default function App() {
           equippedItems,
           inventory,
           playerTotalDamage,
+          personalFractureProgress,
+          personalFractureCount,
+          autoForgeSettings,
           claimedMilestones,
           currentVaultId,
           userGuildId,
@@ -1489,7 +1699,7 @@ export default function App() {
       resetToFreshCharacter();
     }
     setGameState('title');
-  }, [googleUser, bossHp, linhThach, tinhHoa, upgrades, spiritNodes, stanceSkills, equippedItems, inventory, playerTotalDamage, claimedMilestones, currentVaultId, userGuildId, guildHearths, serverFurnaceHeat, serverAnvilHp, raidContributionScore, loadSaveData, resetToFreshCharacter, appendCombatLog]);
+  }, [googleUser, bossHp, linhThach, tinhHoa, upgrades, spiritNodes, stanceSkills, equippedItems, inventory, playerTotalDamage, personalFractureProgress, personalFractureCount, autoForgeSettings, claimedMilestones, currentVaultId, userGuildId, guildHearths, serverFurnaceHeat, serverAnvilHp, raidContributionScore, loadSaveData, resetToFreshCharacter, appendCombatLog]);
 
   const currentVaultIdRef = useRef<number>(currentVaultId);
   currentVaultIdRef.current = currentVaultId;
@@ -1499,6 +1709,18 @@ export default function App() {
   activeForgersCountRef.current = activeForgersCount;
   const furnaceOverheatTimeLeftRef = useRef<number>(furnaceOverheatTimeLeft);
   furnaceOverheatTimeLeftRef.current = furnaceOverheatTimeLeft;
+  const skillCooldownsRef = useRef(skillCooldowns);
+  skillCooldownsRef.current = skillCooldowns;
+  const overdriveChargeRef = useRef<number>(overdriveCharge);
+  overdriveChargeRef.current = overdriveCharge;
+  const anvilHeatRef = useRef<number>(anvilHeat);
+  anvilHeatRef.current = anvilHeat;
+  const playerClassIdRef = useRef<PlayerClassId | null>(playerClassId);
+  playerClassIdRef.current = playerClassId;
+  const basePowerRef = useRef<number>(1);
+  const autoForgeSnapshotRef = useRef<ReturnType<typeof getAutoForgeSnapshot> | null>(null);
+  const applyPersonalFractureDamageRef = useRef<(dmg: number) => void>(() => {});
+  const handleCastClassSkillRef = useRef<(slotKey: 'W' | 'E' | 'R') => void>(() => {});
 
   // Periodic co-op raid loop & Simulation Tick (Runs every 500ms)
   useEffect(() => {
@@ -1638,22 +1860,65 @@ export default function App() {
         return next;
       });
 
-      // 3. Anvil Heat idle cooling (-2.5°C per 500ms down to 100°C)
-      setAnvilHeat((prev) => Math.max(MIN_ANVIL_HEAT, Math.round(prev - HEAT_DECAY_PER_SEC * 0.5)));
+      // 3. Anvil Heat idle cooling (-2.5°C per 500ms down to 100°C; Lv.5 Keep Heat maintains >= 420°C)
+      const afSnap = autoForgeSnapshotRef.current;
+      setAnvilHeat((prev) => {
+        if (afSnap?.keepHeatActive) {
+          if (prev < 420) {
+            return Math.min(450, Math.round(prev + 18));
+          }
+          return Math.max(420, Math.round(prev - HEAT_DECAY_PER_SEC * 0.5));
+        }
+        return Math.max(MIN_ANVIL_HEAT, Math.round(prev - HEAT_DECAY_PER_SEC * 0.5));
+      });
 
       // 3B. Viêm Dương Burn Stacks (Tro Tàn): Decays naturally when idle.
-      // ZERO idle damage: Boss HP ONLY decreases on active player strikes or skill casts!
       setBurnStacks((currentBurn) => {
         if (currentBurn <= 0) return 0;
         return Math.random() < 0.25 ? currentBurn - 1 : currentBurn;
       });
 
+      // 3C. Active-Idle Auto-Forge Execution (Lv.15 Khôi Lỗi Thợ Rèn & Lv.30 Tụ Linh Trận)
+      let autoForgeTickDamage = 0;
+      if (afSnap?.autoHammerActive && afSnap.strikesPerSec > 0) {
+        autoHammerAccumulatorRef.current += afSnap.strikesPerSec * 0.5;
+        const hits = Math.floor(autoHammerAccumulatorRef.current);
+        if (hits > 0) {
+          autoHammerAccumulatorRef.current -= hits;
+          autoForgeTickDamage = Math.max(1, Math.round(afSnap.damagePerStrike * hits));
+          setPlayerTotalDamage((d) => d + autoForgeTickDamage);
+          applyPersonalFractureDamageRef.current(autoForgeTickDamage);
+          pendingServerBatchRef.current.damage += autoForgeTickDamage;
+          pendingServerBatchRef.current.raidContribution += Math.max(1, Math.round(autoForgeTickDamage * 0.05));
+          canvasHandleRef.current?.triggerAutoForgeStrike(autoForgeTickDamage);
+        }
+        autoLtAccumulatorRef.current += afSnap.linhThachPerSec * 0.5;
+        const ltWhole = Math.floor(autoLtAccumulatorRef.current);
+        if (ltWhole > 0) {
+          autoLtAccumulatorRef.current -= ltWhole;
+          setLinhThach((lt) => lt + ltWhole);
+        }
+      }
+
+      if (afSnap?.autoSkillsActive) {
+        autoCastCooldownTickRef.current += 1;
+        if (autoCastCooldownTickRef.current >= 2) {
+          autoCastCooldownTickRef.current = 0;
+          const cds = skillCooldownsRef.current;
+          if (cds.E <= 0 && overdriveChargeRef.current >= 8) {
+            handleCastClassSkillRef.current('E');
+          } else if (cds.W <= 0 && (playerClassIdRef.current !== 'fire' || anvilHeatRef.current > 350)) {
+            handleCastClassSkillRef.current('W');
+          }
+        }
+      }
+
       // 4. Global countdown
       setGlobalCountdownSec((prev) => (prev <= 1 ? 180 : prev - 0.5));
 
-      // 5. Atmospheric Seal Layer & Ambient check (No chip - HP only decreases on active player strikes)
+      // 5. Atmospheric Seal Layer & Auto-Forge Boss HP progression
       setBossHp((prevHp) => {
-        const nextHp = prevHp;
+        const nextHp = Math.max(0, prevHp - autoForgeTickDamage);
 
         const currentSeal = getAtmosphericSealLayer(nextHp, vault.maxHp);
         if (currentSeal.id > lastSealLayerIdRef.current) {
@@ -1701,13 +1966,146 @@ export default function App() {
   }, [gameState, appendCombatLog]);
 
   const basePower = calculateBasePower(upgrades);
+  basePowerRef.current = basePower;
   const spiritBonusMult = calculateSpiritMultiplier(spiritNodes);
   const currentVault = getCelestialVault(currentVaultId);
   const currentSeal = getAtmosphericSealLayer(bossHp, currentVault.maxHp);
   const tier2Unlocked = playerTotalDamage >= 100_000 || claimedMilestones.includes('tier_3');
   const arsenalBonuses = calculateArsenalBonuses(equippedItems, upgrades);
+  const heroWeaponTier = resolveWeaponTierKey({
+    hammerUpgradeLevel: upgrades.find((u) => u.id === 'celestial_hammer_core')?.level || 0,
+    equippedHammerRarity: equippedItems.hammer?.rarity,
+    equippedHammerId: equippedItems.hammer?.id,
+  });
   const effectiveRankScore = Math.max(playerTotalDamage, raidContributionScore);
   const forgerRank = getForgerRank(effectiveRankScore);
+
+  const totalForgeLevel = getTotalForgeLevel(upgrades);
+  const autoForgeSnapshot = getAutoForgeSnapshot(
+    totalForgeLevel,
+    basePower,
+    arsenalBonuses.afkLinhThachPerMin || 0,
+    autoForgeSettings,
+    serverFurnaceHeat < currentVault.meltingThreshold
+  );
+  autoForgeSnapshotRef.current = autoForgeSnapshot;
+
+  const personalFractureMaxHp = getPersonalFractureMaxHp(currentVaultId, personalFractureCount, basePower);
+
+  const applyPersonalFractureDamage = useCallback(
+    (damageDealt: number) => {
+      if (damageDealt <= 0) return;
+      const res = advancePersonalFracture({
+        currentProgress: personalFractureProgressRef.current,
+        damageDealt,
+        vaultFloorId: currentVaultIdRef.current,
+        personalFractureCount: personalFractureCountRef.current,
+        basePower: basePowerRef.current,
+      });
+      personalFractureProgressRef.current = res.nextProgress;
+      personalFractureCountRef.current = res.nextFractureCount;
+      setPersonalFractureProgress(res.nextProgress);
+      setPersonalFractureCount(res.nextFractureCount);
+
+      if (res.shardsBroken > 0) {
+        setLinhThach((lt) => lt + res.rewards.linhThach);
+        setIronDust((d) => d + res.rewards.ironDust);
+        if (res.rewards.tinhHoa > 0) {
+          setTinhHoa((th) => th + res.rewards.tinhHoa);
+        }
+        soundEngine.playGlobalBurstFanfare();
+        canvasHandleRef.current?.spawnCombatText(
+          `💎 VỠ MẢNH THIÊN ĐẠO x${res.shardsBroken}!`,
+          `+${res.rewards.linhThach} LT · +${res.rewards.ironDust} Bụi${res.rewards.tinhHoa > 0 ? ` · +${res.rewards.tinhHoa} Tinh Hoa` : ''}`,
+          '#38BDF8',
+          '#FBBF24',
+          true
+        );
+        appendCombatLog(
+          `💎 [PHÁ MẢNH CÁ NHÂN #${res.nextFractureCount}] Nghiền nát ${res.shardsBroken} Mảnh Thiên Đạo! Nhận +${res.rewards.linhThach} LT, +${res.rewards.ironDust} Bụi Thiết${res.rewards.tinhHoa > 0 ? `, +${res.rewards.tinhHoa} Tinh Hoa` : ''}!`,
+          'gold'
+        );
+      }
+    },
+    [appendCombatLog]
+  );
+  applyPersonalFractureDamageRef.current = applyPersonalFractureDamage;
+
+  const handleToggleAutoForge = useCallback(
+    (key: keyof AutoForgeSettings) => {
+      setAutoForgeSettings((prev) => {
+        const next = { ...prev, [key]: !prev[key] };
+        const label =
+          key === 'autoKeepHeat'
+            ? 'Hỏa Linh Bễ Thổi'
+            : key === 'autoHammer'
+            ? 'Khôi Lỗi Thợ Rèn'
+            : 'Tụ Linh Trận';
+        appendCombatLog(
+          `🤖 [AUTO-FORGE] ${next[key] ? 'Đã bật' : 'Đã tắt'} [${label}].`,
+          next[key] ? 'cyan' : 'neutral'
+        );
+        return next;
+      });
+    },
+    [appendCombatLog]
+  );
+
+  const handleClaimOfflineRewards = useCallback(() => {
+    if (!offlineSummary || !offlineSummary.eligible) {
+      setOfflineSummary(null);
+      return;
+    }
+    setLinhThach((lt) => lt + offlineSummary.linhThachEarned);
+    setIronDust((d) => d + offlineSummary.ironDustEarned);
+    if (offlineSummary.tinhHoaEarned > 0) {
+      setTinhHoa((th) => th + offlineSummary.tinhHoaEarned);
+    }
+    if (offlineSummary.totalDamageDealt > 0) {
+      setPlayerTotalDamage((d) => d + offlineSummary.totalDamageDealt);
+      const res = advancePersonalFracture({
+        currentProgress: personalFractureProgressRef.current,
+        damageDealt: offlineSummary.totalDamageDealt,
+        vaultFloorId: currentVaultIdRef.current,
+        personalFractureCount: personalFractureCountRef.current,
+        basePower: basePowerRef.current,
+      });
+      personalFractureProgressRef.current = res.nextProgress;
+      personalFractureCountRef.current = res.nextFractureCount;
+      setPersonalFractureProgress(res.nextProgress);
+      setPersonalFractureCount(res.nextFractureCount);
+    }
+    soundEngine.playGlobalBurstFanfare();
+    appendCombatLog(
+      `🧘 [TỌA THIỀN NGOẠI TUYẾN] Thu hoạch ${offlineSummary.cappedMinutes} phút bế quan: +${offlineSummary.linhThachEarned} LT, +${offlineSummary.ironDustEarned} Bụi Thiết${offlineSummary.tinhHoaEarned > 0 ? `, +${offlineSummary.tinhHoaEarned} Tinh Hoa` : ''}!`,
+      'gold'
+    );
+    setOfflineSummary(null);
+  }, [offlineSummary, appendCombatLog]);
+
+  // Evaluate Offline Tọa Thiền once when entering 'playing' from a saved session
+  useEffect(() => {
+    if (gameState !== 'playing' || hasCheckedOfflineRef.current) return;
+    hasCheckedOfflineRef.current = true;
+    try {
+      const s = getInitialSaveString();
+      if (!s) return;
+      const parsed = JSON.parse(s);
+      if (typeof parsed.lastActiveTimestamp !== 'number') return;
+      const elapsedMs = Date.now() - parsed.lastActiveTimestamp;
+      const summary = calculateOfflineProgression({
+        elapsedMs,
+        totalForgeLevel,
+        basePower,
+        afkLinhThachPerMin: arsenalBonuses.afkLinhThachPerMin || 0,
+        vaultFloorId: currentVaultId,
+        settings: autoForgeSettings,
+      });
+      if (summary.eligible) {
+        setOfflineSummary(summary);
+      }
+    } catch {}
+  }, [gameState, totalForgeLevel, basePower, arsenalBonuses.afkLinhThachPerMin, currentVaultId, autoForgeSettings]);
 
   // Player Strike Handler
   const handleHeroStrike = useCallback(
@@ -1917,6 +2315,7 @@ export default function App() {
         setLinhThach((prev) => prev + outcome.linhThachEarned);
 
         setPlayerTotalDamage((prev) => prev + outcome.damage);
+        applyPersonalFractureDamage(outcome.damage);
 
         setGlobalSynergyPct((prevSyn) => Math.min(100, Number((prevSyn + 0.1).toFixed(1))));
 
@@ -1940,6 +2339,7 @@ export default function App() {
               const pureLightningDmg = 500;
               setBossHp((hp) => Math.max(0, hp - pureLightningDmg));
               setPlayerTotalDamage((dmg) => dmg + pureLightningDmg);
+              applyPersonalFractureDamage(pureLightningDmg);
               soundEngine.playGlobalBurstFanfare();
               canvasHandleRef.current?.spawnCombatText(
                 '⚡ THIÊN LÔI GIÁNG THẾ! -500 DMG',
@@ -1968,6 +2368,7 @@ export default function App() {
               const executeBonusDmg = outcome.damage * 4;
               setBossHp((hp) => Math.max(0, hp - executeBonusDmg));
               setPlayerTotalDamage((dmg) => dmg + executeBonusDmg);
+              applyPersonalFractureDamage(executeBonusDmg);
               canvasHandleRef.current?.spawnCombatText(
                 '☠️ HƯ KHÔNG ĐOẠT MỆNH! x5.0',
                 `TRẢM SÁT BẦU TRỜI: -${outcome.damage * 5} DMG`,
@@ -2081,6 +2482,7 @@ export default function App() {
       currentVault,
       addLootToast,
       appendCombatLog,
+      applyPersonalFractureDamage,
     ]
   );
 
@@ -2745,6 +3147,7 @@ export default function App() {
           const dmg = Math.round(basePower * 3.5);
           setBossHp((hp) => Math.max(0, hp - dmg));
           setPlayerTotalDamage((prev) => prev + dmg);
+          applyPersonalFractureDamage(dmg);
           canvasHandleRef.current?.spawnCombatText('🏔️ THÁI SƠN ÁP ĐỈNH!', `KHÓA HỒI GIÁP 4S · -${dmg} DMG`, '#A855F7', '#FFFFFF', true);
           appendCombatLog(`🏔️ [THÁI SƠN ÁP ĐỈNH] Đập nát Mái Vòm -${dmg} DMG và khóa cứng 100% tốc độ tự hồi giáp trong 4 giây!`, 'gold');
         } else if (cls.id === 'mystic') {
@@ -2767,6 +3170,7 @@ export default function App() {
           const dmg = Math.round(basePower * 6 + combo * 25);
           setBossHp((hp) => Math.max(0, hp - dmg));
           setPlayerTotalDamage((prev) => prev + dmg);
+          applyPersonalFractureDamage(dmg);
           canvasHandleRef.current?.triggerThunderStorm(8, 2.0);
           canvasHandleRef.current?.spawnCombatText('🌩️ BÃO PLASMA CUỒNG KÍCH!', `8 LUỒNG SÉT -${dmg} DMG`, '#00F0FF', '#FFD700', true);
           appendCombatLog(`🌩️ [BÃO PLASMA CUỒNG KÍCH] Xả 8 luồng sét giáng -${dmg} DMG vào Bầu Trời!`, 'gold');
@@ -2775,6 +3179,7 @@ export default function App() {
           const detonateDmg = Math.round(burnStacks * 150 + basePower * 3.5);
           setBossHp((hp) => Math.max(0, hp - detonateDmg));
           setPlayerTotalDamage((prev) => prev + detonateDmg);
+          applyPersonalFractureDamage(detonateDmg);
           setBurnStacks((prev) => Math.floor(prev * 0.5));
           canvasHandleRef.current?.spawnCombatText('💥 HỎA DIỆM BÙNG PHÁT!', `KÍCH NỔ TRO TÀN: -${detonateDmg} DMG`, '#FF4D00', '#FFFFFF', true);
           appendCombatLog(`💥 [HỎA DIỆM BÙNG PHÁT] Kích nổ Tro Tàn giáng -${detonateDmg} DMG và làm mềm giáp Bầu Trời -20%!`, 'gold');
@@ -2783,6 +3188,7 @@ export default function App() {
           const dmg = Math.round(basePower * 7.5);
           setBossHp((hp) => Math.max(0, hp - dmg));
           setPlayerTotalDamage((prev) => prev + dmg);
+          applyPersonalFractureDamage(dmg);
           setResonanceStrikes((res) => Math.min(50, res + 20));
           canvasHandleRef.current?.spawnCombatText('🌌 ĐỊA CHẤN HƯ KHÔNG!', `-20 ĐIỂM PHÁ GIÁP · -${dmg} DMG`, '#A855F7', '#FFFFFF', true);
           appendCombatLog(`🌌 [ĐỊA CHẤN HƯ KHÔNG] Không gian nứt vỡ! Trừ thẳng -20 nhát Phá Giáp và giáng -${dmg} DMG!`, 'gold');
@@ -2807,6 +3213,7 @@ export default function App() {
           const ultDmg = Math.round(basePower * 16);
           setBossHp((hp) => Math.max(0, hp - ultDmg));
           setPlayerTotalDamage((prev) => prev + ultDmg);
+          applyPersonalFractureDamage(ultDmg);
           canvasHandleRef.current?.triggerThunderStorm(14, 2.8);
           canvasHandleRef.current?.spawnCombatText('👑 THIÊN LÔI GIÁNG THẾ!', `CỘT LÔI TỐI THƯỢNG -${ultDmg} DMG`, '#00F0FF', '#FFD700', true);
           appendCombatLog(`👑 [THIÊN LÔI GIÁNG THẾ] Đại chiêu thức thứ 4! Triệu hồi cột lôi xé toạc Mái Vòm -${ultDmg} DMG (khuếch đại x2.2 Raid)!`, 'gold');
@@ -2815,6 +3222,7 @@ export default function App() {
           const ultDmg = Math.round(basePower * 15);
           setBossHp((hp) => Math.max(0, hp - ultDmg));
           setPlayerTotalDamage((prev) => prev + ultDmg);
+          applyPersonalFractureDamage(ultDmg);
           setServerFurnaceHeat((prev) => Math.min(10000, prev + 2000));
           setFurnaceOverheatTimeLeft(15);
           canvasHandleRef.current?.spawnCombatText('☀️ HỎA NGỤC ĐỒNG QUY!', `MẶT TRỜI RỰC CHÁY: -${ultDmg} DMG · +2,000°C · QUÁ NHIỆT 15S`, '#FF4D00', '#FFD700', true);
@@ -2825,6 +3233,7 @@ export default function App() {
           const ultDmg = Math.round(basePower * 16 * (mult / 2.5));
           setBossHp((hp) => Math.max(0, hp - ultDmg));
           setPlayerTotalDamage((prev) => prev + ultDmg);
+          applyPersonalFractureDamage(ultDmg);
           canvasHandleRef.current?.spawnCombatText('⚡ HƯ KHÔNG ĐOẠT MỆNH!', `TRẢM SÁT BẠO KÍCH: -${ultDmg} DMG`, '#A855F7', '#FF1A53', true);
           appendCombatLog(`⚡ [HƯ KHÔNG ĐOẠT MỆNH] Đại chiêu thức thứ 4! Đại chùy phán quyết giáng đòn kết liễu -${ultDmg} DMG!`, 'gold');
         } else if (cls.id === 'mystic') {
@@ -2832,14 +3241,16 @@ export default function App() {
           const ultDmg = Math.round(basePower * 12);
           setBossHp((hp) => Math.max(0, hp - ultDmg));
           setPlayerTotalDamage((prev) => prev + ultDmg);
+          applyPersonalFractureDamage(ultDmg);
           setShieldBreakTimeLeft((prev) => prev + 8);
           canvasHandleRef.current?.spawnCombatText('✨ KHÚC KHẢI HOÀN BẤT DIỆT!', `KÉO DÀI VỠ GIÁP +8S · +50% MF TOÀN RAID`, '#10B981', '#FFD700', true);
           appendCombatLog('✨ [KHÚC KHẢI HOÀN BẤT DIỆT] Đại chiêu thức thứ 4! Cố định trạng thái Vỡ Giáp thêm +8 giây và tăng +50% Magic Find cho toàn Raid!', 'gold');
         }
       }
     },
-    [playerClassId, upgrades, skillCooldowns, overdriveCharge, basePower, combo, burnStacks, isShieldBroken, bossHp, currentVault, tutorialCompleted, tutorialStep, appendCombatLog]
+    [playerClassId, upgrades, skillCooldowns, overdriveCharge, basePower, combo, burnStacks, isShieldBroken, bossHp, currentVault, tutorialCompleted, tutorialStep, appendCombatLog, applyPersonalFractureDamage]
   );
+  handleCastClassSkillRef.current = handleCastClassSkill;
 
 
   // Claim Personal Contribution Tier Handler
@@ -3067,18 +3478,55 @@ export default function App() {
       {/* 0. Forge Atmospheric Loading Screen */}
       {isLoading && <LoadingScreen onLoaded={() => setIsLoading(false)} />}
 
-      {/* 1. MAIN PLAYABLE SCENE: Panoramic 2D Community Canvas */}
+      {/* 1. MAIN PLAYABLE SCENE: Lazy 2.5D Three.js Stage with 2D Panoramic Canvas Fallback */}
       <div className="fixed inset-0 w-full h-full z-0 pointer-events-auto">
-        <CommunityPanoramicForgeCanvas
-          ref={canvasHandleRef}
-          bossHp={bossHp}
-          bossMaxHp={currentVault.maxHp}
-          activeStance={activeStance}
-          gameState={gameState}
-          playerName={playerName}
-          onHeroStrikeAction={(isGolden) => handleHeroStrike(isGolden)}
-          equippedSkinId={equippedSkinId}
-        />
+        {effectiveRenderMode === '25d' ? (
+          <Suspense
+            fallback={
+              <CommunityPanoramicForgeCanvas
+                ref={canvasHandleRef}
+                bossHp={bossHp}
+                bossMaxHp={currentVault.maxHp}
+                activeStance={activeStance}
+                gameState={gameState}
+                playerName={playerName}
+                onHeroStrikeAction={(isGolden) => handleHeroStrike(isGolden)}
+                equippedSkinId={equippedSkinId}
+                weaponTier={heroWeaponTier}
+                autoForgeGolemActive={autoForgeSnapshot.autoHammerActive}
+              />
+            }
+          >
+            <CelestialForgeStage25D
+              ref={canvasHandleRef}
+              bossHp={bossHp}
+              bossMaxHp={currentVault.maxHp}
+              activeStance={activeStance}
+              gameState={gameState}
+              playerName={playerName}
+              onHeroStrikeAction={(isGolden) => handleHeroStrike(isGolden)}
+              equippedSkinId={equippedSkinId}
+              weaponTier={heroWeaponTier}
+              autoForgeGolemActive={autoForgeSnapshot.autoHammerActive}
+              vaultId={currentVaultId}
+              qualityTier={hardwareGraphicsProfile.qualityTier}
+              onWebGLUnavailable={handleWebGLUnavailable}
+            />
+          </Suspense>
+        ) : (
+          <CommunityPanoramicForgeCanvas
+            ref={canvasHandleRef}
+            bossHp={bossHp}
+            bossMaxHp={currentVault.maxHp}
+            activeStance={activeStance}
+            gameState={gameState}
+            playerName={playerName}
+            onHeroStrikeAction={(isGolden) => handleHeroStrike(isGolden)}
+            equippedSkinId={equippedSkinId}
+            weaponTier={heroWeaponTier}
+            autoForgeGolemActive={autoForgeSnapshot.autoHammerActive}
+          />
+        )}
       </div>
 
       {/* Title Screen Overlay */}
@@ -3146,6 +3594,13 @@ export default function App() {
         onToggleRightPanel={() => setRightPanelOpen((prev) => !prev)}
         playerClass={getPlayerClass(playerClassId || 'thunder')}
         onSwitchCharacter={() => setGameState('character_select')}
+        personalFractureProgress={personalFractureProgress}
+        personalFractureMaxHp={personalFractureMaxHp}
+        personalFractureCount={personalFractureCount}
+        autoForgeDps={autoForgeSnapshot.dps}
+        autoHammerUnlocked={autoForgeSnapshot.autoHammerUnlocked}
+        autoHammerActive={autoForgeSnapshot.autoHammerActive}
+        onToggleAutoHammer={() => handleToggleAutoForge('autoHammer')}
       />
 
       {/* 3. CORNER HUD DOCKS (Positioned at corners to leave the Center Hero & Anvil 100% Unobstructed) */}
@@ -3408,6 +3863,9 @@ export default function App() {
               onAscendEquipment={handleAscendEquipment}
               onSocketGem={handleSocketGem}
               onUnsocketGem={handleUnsocketGem}
+              autoForgeSettings={autoForgeSettings}
+              autoForgeSnapshot={autoForgeSnapshot}
+              onToggleAutoForge={handleToggleAutoForge}
             />
           </Suspense>
         </div>
@@ -3472,6 +3930,16 @@ export default function App() {
         </Suspense>
       )}
 
+      {/* Offline Tọa Thiền Luyện Khí Claim Modal */}
+      {offlineSummary?.eligible && gameState !== 'title' && (
+        <Suspense fallback={null}>
+          <OfflineMeditationModal
+            summary={offlineSummary}
+            onClaim={handleClaimOfflineRewards}
+          />
+        </Suspense>
+      )}
+
       {/* Pause & Victory Status Modal */}
       {(gameState === 'paused' || gameState === 'gameover') && (
         <Suspense fallback={null}>
@@ -3499,6 +3967,11 @@ export default function App() {
             equippedSkinId={equippedSkinId}
             onEquipSkin={handleEquipSkin}
             onOpenGuide={() => setIsGuideModalOpen(true)}
+            renderModePref={renderModePref}
+            effectiveRenderMode={effectiveRenderMode}
+            qualityTier={hardwareGraphicsProfile.qualityTier}
+            webglSupported={effectiveWebglSupported}
+            onChangeRenderMode={handleChangeRenderMode}
           />
         </Suspense>
       )}

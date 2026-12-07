@@ -28,6 +28,10 @@ import {
   getUnlockedSockets,
   INITIAL_EQUIPPED_SLOTS,
   formatItemDisplayStat,
+  AutoForgeSettings,
+  AutoForgeSnapshot,
+  AUTO_FORGE_UNLOCK_LEVELS,
+  getTotalForgeLevel,
 } from '../game/rules';
 
 import {
@@ -91,6 +95,9 @@ interface RightProgressionPanelProps {
   onAscendEquipment?: (slotKey: EquipmentSlotKey) => void;
   onSocketGem?: (slotKey: EquipmentSlotKey, socketIndex: number, gemId: string) => void;
   onUnsocketGem?: (slotKey: EquipmentSlotKey, socketIndex: number) => void;
+  autoForgeSettings?: AutoForgeSettings;
+  autoForgeSnapshot?: AutoForgeSnapshot;
+  onToggleAutoForge?: (key: keyof AutoForgeSettings) => void;
 }
 
 export const RightProgressionPanel: React.FC<RightProgressionPanelProps> = ({
@@ -129,6 +136,9 @@ export const RightProgressionPanel: React.FC<RightProgressionPanelProps> = ({
   onAscendEquipment,
   onSocketGem,
   onUnsocketGem,
+  autoForgeSettings,
+  autoForgeSnapshot,
+  onToggleAutoForge,
 }) => {
   const [activeTab, setActiveTab] = useState<'arsenal' | 'upgrades' | 'spirit' | 'leaderboard'>('arsenal');
   const [selectedSlotKey, setSelectedSlotKey] = useState<EquipmentSlotKey>('hammer');
@@ -967,6 +977,92 @@ export const RightProgressionPanel: React.FC<RightProgressionPanelProps> = ({
         {/* ================================================================= */}
         {activeTab === 'upgrades' && (
           <div className="space-y-2.5">
+            {autoForgeSettings && autoForgeSnapshot && (() => {
+              const totalForgeLv = getTotalForgeLevel(upgrades);
+              const tiers: Array<{
+                key: keyof AutoForgeSettings;
+                unlockLv: number;
+                title: string;
+                desc: string;
+              }> = [
+                {
+                  key: 'autoKeepHeat',
+                  unlockLv: AUTO_FORGE_UNLOCK_LEVELS.KEEP_HEAT,
+                  title: 'Hỏa Linh Bễ Thổi',
+                  desc: 'Tự giữ nhiệt lò ≥ 400°C để không hụt sát thương.',
+                },
+                {
+                  key: 'autoHammer',
+                  unlockLv: AUTO_FORGE_UNLOCK_LEVELS.AUTO_HAMMER,
+                  title: 'Khôi Lỗi Thợ Rèn',
+                  desc: `Tự giáng búa (${autoForgeSnapshot.strikesPerSec.toFixed(1)} hit/s · ${Math.round(autoForgeSnapshot.dps).toLocaleString()} DPS).`,
+                },
+                {
+                  key: 'autoCastSkills',
+                  unlockLv: AUTO_FORGE_UNLOCK_LEVELS.AUTO_SKILLS,
+                  title: 'Tụ Linh Trận',
+                  desc: 'Tự kích hoạt chiêu thức [W] và [E] ngay khi hồi xong.',
+                },
+              ];
+              return (
+                <div className="rounded-xl p-2.5 border border-cyan-500/35 bg-gradient-to-br from-slate-950/90 via-[#07131d]/90 to-slate-900/90 shadow-inner">
+                  <div className="flex items-center justify-between gap-2 mb-2">
+                    <div>
+                      <div className="text-[11px] font-bold uppercase tracking-wider text-cyan-300">
+                        🤖 Tự Động Hóa Lò Rèn
+                      </div>
+                      <div className="text-[10px] text-slate-400">
+                        Tổng cấp Lò: <span className="text-amber-300 font-semibold">{totalForgeLv}</span> · Auto DPS:{' '}
+                        <span className="text-cyan-200 font-semibold">{Math.round(autoForgeSnapshot.dps).toLocaleString()}</span> ·{' '}
+                        <span className="text-emerald-300 font-semibold">
+                          +{Math.round(autoForgeSnapshot.linhThachPerSec * 60).toLocaleString()} LT/phút
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="space-y-1.5">
+                    {tiers.map((tier) => {
+                      const unlocked = totalForgeLv >= tier.unlockLv;
+                      const enabled = unlocked && autoForgeSettings[tier.key];
+                      return (
+                        <div
+                          key={tier.key}
+                          className={`flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 border ${
+                            unlocked
+                              ? 'bg-slate-900/75 border-cyan-500/25'
+                              : 'bg-slate-950/60 border-slate-800/80 opacity-70'
+                          }`}
+                        >
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-200">
+                              <span className="px-1 py-0.5 rounded bg-slate-800 text-[9px] text-amber-300 font-mono">
+                                Lv.{tier.unlockLv}
+                              </span>
+                              <span className="truncate">{tier.title}</span>
+                            </div>
+                            <p className="text-[10px] text-slate-400 leading-snug mt-0.5">{tier.desc}</p>
+                          </div>
+                          <button
+                            type="button"
+                            disabled={!unlocked}
+                            onClick={() => onToggleAutoForge?.(tier.key)}
+                            className={`shrink-0 px-2 py-1 rounded-md text-[10px] font-bold border transition-all ${
+                              !unlocked
+                                ? 'bg-slate-900 text-slate-500 border-slate-800 cursor-not-allowed'
+                                : enabled
+                                ? 'bg-cyan-500/20 text-cyan-200 border-cyan-400/60 hover:bg-cyan-500/30 cursor-pointer'
+                                : 'bg-slate-800 text-slate-300 border-slate-700 hover:border-cyan-500/40 cursor-pointer'
+                            }`}
+                          >
+                            {!unlocked ? `Mở ở Lv.${tier.unlockLv}` : enabled ? 'Đang Bật' : 'Đã Tắt'}
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })()}
             {upgrades.map((up) => {
               const cost = getUpgradeCost(up);
               const eqCheck = checkForgeEquilibrium(upgrades, up.id);
@@ -980,9 +1076,9 @@ export const RightProgressionPanel: React.FC<RightProgressionPanelProps> = ({
                 currentBonusText = `Sát thương: ${cur} DMG (Cấp tới: ${nxt} DMG)`;
               } else if (up.id === 'thunder_quench_oil') {
                 currentBonusText = `Hiện tại: +${up.level} DMG thực tế`;
-              } else if (up.id === 'bellows_inferno') {
+              } else if (up.id === 'nine_heavens_bellows') {
                 currentBonusText = `Hiện tại: +${up.level * 4}% tốc độ Hỏa Hầu`;
-              } else if (up.id === 'cosmic_resonance_anvil') {
+              } else if (up.id === 'ancient_anvil_rune') {
                 currentBonusText = `Hiện tại: +${Math.floor(up.level / 2)} Linh Thạch & +${Math.floor(
                   up.level / 4
                 )}% Phá Giáp`;
