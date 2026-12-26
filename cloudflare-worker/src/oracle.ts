@@ -13,7 +13,7 @@ import type { BossStateRecord } from './vaults.ts';
 export const ORACLE_CACHE_TTL_MS = 90_000;
 export const ORACLE_GEMINI_TIMEOUT_MS = 2_500;
 export const ORACLE_MAX_TAUNT_CHARS = 110;
-export const ORACLE_AWESTRUCK_DAMAGE_THRESHOLD = 50_000_000;
+export const ORACLE_AWESTRUCK_DAMAGE_THRESHOLD = 2_000_000;
 
 export const GEMINI_FLASH_ENDPOINT =
   'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent';

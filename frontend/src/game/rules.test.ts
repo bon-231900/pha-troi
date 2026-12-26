@@ -276,12 +276,12 @@ test('Celestial Vault uCrack increments by +0.05 per strike and triggers 420-sha
 test('v3.1 World Raid mechanics compute correct RCS and vault 9 tiers', () => {
   // imports at top
   assert.equal(CELESTIAL_VAULTS.length, 9);
-  assert.equal(CELESTIAL_VAULTS[0].maxHp, 1_500_000_000);
+  assert.equal(CELESTIAL_VAULTS[0].maxHp, 2_500_000);
   assert.equal(CELESTIAL_VAULTS[0].armorBreakMaxPoints, 500);
-  assert.equal(CELESTIAL_VAULTS[0].armorRegenPerSec, 15);
-  assert.equal(CELESTIAL_VAULTS[8].maxHp, 2_500_000_000_000);
-  assert.equal(CELESTIAL_VAULTS[8].armorBreakMaxPoints, 18000);
-  assert.equal(CELESTIAL_VAULTS[8].armorRegenPerSec, 380);
+  assert.equal(CELESTIAL_VAULTS[0].armorRegenPerSec, 12);
+  assert.equal(CELESTIAL_VAULTS[8].maxHp, 4_000_000_000);
+  assert.equal(CELESTIAL_VAULTS[8].armorBreakMaxPoints, 8500);
+  assert.equal(CELESTIAL_VAULTS[8].armorRegenPerSec, 250);
 
   // RCS formula: Damage*1.0 + BreakPoints*25,000 + HeatPumped*15,000 + AnvilRepaired*2.0
   const rcs = computeRaidContributionScore(100, 2, 5, 20);

@@ -8,7 +8,7 @@ import {
 } from 'react';
 import type { LeaderboardEntry } from '../components/RightProgressionPanel';
 import { BLACKSMITH_GUILDS } from './rules';
-import { serverSyncClient } from './serverSync';
+import { serverSyncClient, type GuildStandingEntry } from './serverSync';
 
 export interface PendingServerStrikeBatch {
   damage: number;
@@ -22,7 +22,9 @@ export interface UseServerWorldSyncOptions {
   currentVaultId: number;
   playerId: string;
   playerName: string;
+  userGuildId: string;
   rankingsVisible: boolean;
+  guildsVisible: boolean;
   hasReceivedInitialSyncRef: MutableRefObject<boolean>;
   pendingServerBatchRef: MutableRefObject<PendingServerStrikeBatch>;
   setIsServerSynced: Dispatch<SetStateAction<boolean>>;
@@ -35,6 +37,7 @@ export interface UseServerWorldSyncOptions {
 
 export interface UseServerWorldSyncResult {
   leaderboard: LeaderboardEntry[];
+  guildStandings: GuildStandingEntry[];
   rankingPending: boolean;
   playerServerRank: number | undefined;
 }
@@ -49,7 +52,9 @@ export function useServerWorldSync({
   currentVaultId,
   playerId,
   playerName,
+  userGuildId,
   rankingsVisible,
+  guildsVisible,
   hasReceivedInitialSyncRef,
   pendingServerBatchRef,
   setIsServerSynced,
@@ -60,8 +65,10 @@ export function useServerWorldSync({
   setIsShieldBroken,
 }: UseServerWorldSyncOptions): UseServerWorldSyncResult {
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
+  const [guildStandings, setGuildStandings] = useState<GuildStandingEntry[]>([]);
   const [rankingPending, setRankingPending] = useState(false);
   const lastRankingUpdate = useRef(0);
+  const lastGuildsUpdate = useRef(0);
 
   // 1. Initial Global World State Fetch & Periodic Poll (10s)
   useEffect(() => {
@@ -126,6 +133,7 @@ export function useServerWorldSync({
       const payload = {
         playerId,
         playerName,
+        guildId: userGuildId,
         vaultId: currentVaultId,
         damage: batch.damage,
         raidContribution: batch.raidContribution,
@@ -166,7 +174,7 @@ export function useServerWorldSync({
 
     const batchTimer = setInterval(flushBatch, 3000);
     return () => clearInterval(batchTimer);
-  }, [playerId, playerName, currentVaultId]);
+  }, [playerId, playerName, userGuildId, currentVaultId]);
 
   // 3. On-Demand Leaderboard Fetch (15s cooldown)
   useEffect(() => {
@@ -192,8 +200,22 @@ export function useServerWorldSync({
     };
   }, [rankingsVisible, playerId]);
 
+  // 4. On-Demand 4-Guild War Standings Fetch (15s cooldown)
+  useEffect(() => {
+    if (!guildsVisible || Date.now() - lastGuildsUpdate.current < 15000) return;
+    let current = true;
+    void serverSyncClient.fetchGuildStandings().then((rows) => {
+      if (!current || !rows.length) return;
+      lastGuildsUpdate.current = Date.now();
+      setGuildStandings(rows);
+    });
+    return () => {
+      current = false;
+    };
+  }, [guildsVisible]);
+
   const rankIndex = leaderboard.findIndex((entry) => entry.isPlayer);
   const playerServerRank = rankIndex < 0 ? undefined : rankIndex + 1;
 
-  return { leaderboard, rankingPending, playerServerRank };
+  return { leaderboard, guildStandings, rankingPending, playerServerRank };
 }

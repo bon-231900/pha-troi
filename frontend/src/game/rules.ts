@@ -219,7 +219,7 @@ export const PLAYER_CLASSES: Record<PlayerClassId, PlayerClassMeta> = {
         name: 'Đạp Lôi',
         typeTitle: 'Thức Điều Hòa',
         unlockLevel: 3,
-        description: 'Xả tối đa 260°C, dập quá nhiệt, gây sát thương xuyên giáp. Xả từ 200°C hồi 4% độ bền.',
+        description: 'Xả tối đa 260°C thành sát thương Lôi xuyên giáp, dập quá nhiệt và nạp ngay +2 điểm Áp lực.',
         cooldownSec: 4,
         overdriveCost: 0,
         icon: '◈',
@@ -230,7 +230,7 @@ export const PLAYER_CLASSES: Record<PlayerClassId, PlayerClassMeta> = {
         name: 'Bát Lôi Trụy',
         typeTitle: 'Thức Bạo Phát',
         unlockLevel: 7,
-        description: 'Phóng 8 luồng sét liên hoàn vào Mái Vòm, mỗi luồng tăng +12% Crit DMG theo chuỗi combo hiện tại.',
+        description: 'Phóng 8 luồng sét liên hoàn vào lõi Vòm Trời, khuếch đại sát thương theo chuỗi combo hiện tại.',
         cooldownSec: 5,
         overdriveCost: 8,
         icon: '◈',
@@ -241,7 +241,7 @@ export const PLAYER_CLASSES: Record<PlayerClassId, PlayerClassMeta> = {
         name: 'Cửu Thiên Lôi Ấn',
         typeTitle: 'Thức Chân Truyền',
         unlockLevel: 12,
-        description: 'Triệu hồi cột sét khổng lồ nối 15 đồng minh trên server, nhân tổng sát thương cả nhóm thêm x2.2 trong 10 giây.',
+        description: 'Triệu hồi cột Kim Lôi giáng thẳng vào lõi Boss, gây sát thương cực đại và cộng hưởng với toàn bộ đồng môn có mặt.',
         cooldownSec: 30,
         overdriveCost: 16,
         icon: '◈',
@@ -251,12 +251,12 @@ export const PLAYER_CLASSES: Record<PlayerClassId, PlayerClassMeta> = {
       a: {
         name: 'Tật Lôi Kiếm Tượng',
         focus: 'DEX + STR',
-        desc: 'Chuyên gia tốc độ cao; mỗi nhát gõ ở Overdrive Tầng 3 tính bằng 3 lần nhảy sát thương độc lập.',
+        desc: '+22% sát thương Chính Nhịp và +10% hệ số Bạo Kích.',
       },
       b: {
         name: 'Thiên Lôi Pháp Sư',
         focus: 'SPI + DEX',
-        desc: 'Mạng lưới sét không giảm uy lực khi nảy qua 10 đồng minh và nạp hộ Overdrive cho cả tổ đội.',
+        desc: '+25% tốc độ nạp Áp lực và +35% sát thương chiêu E / R.',
       },
     },
   },
@@ -273,8 +273,8 @@ export const PLAYER_CLASSES: Record<PlayerClassId, PlayerClassMeta> = {
     borderColor: 'border-red-500',
     weaponName: 'Xích Hỏa Lô',
     primaryStats: ['INT (Nhiệt Lực)', 'PEN (Phá Phách)'],
-    motto: 'Hỏa Diệm Bất Diệt · Luyện Khí Thành Thần',
-    roleSummary: 'Duy Trì Nhiệt Lò Server & Đốt Máu % Boss',
+    motto: 'Hỏa Diệm Bất Diệt · Rèn Sắt Thấu Trời',
+    roleSummary: 'Duy Trì Bạch Nhiệt & Kích Nổ Tro Tàn',
     skills: {
       Q: {
         slot: 'Q',
@@ -282,7 +282,7 @@ export const PLAYER_CLASSES: Record<PlayerClassId, PlayerClassMeta> = {
         name: 'Xích Chùy',
         typeTitle: 'Thức Căn Bản',
         unlockLevel: 1,
-        description: 'Mỗi nhát gõ tăng +6°C Nhiệt lò và khắc 1 tầng Tro Tàn (tối đa 50 tầng) đốt máu Boss liên tục theo chỉ số INT.',
+        description: 'Mỗi nhát gõ tăng +6°C Nhiệt lò và khắc 1 tầng Tro Tàn (tối đa 80 tầng) đốt máu Boss theo chỉ số INT.',
         cooldownSec: 0,
         overdriveCost: 0,
         icon: '◈',
@@ -290,10 +290,10 @@ export const PLAYER_CLASSES: Record<PlayerClassId, PlayerClassMeta> = {
       W: {
         slot: 'W',
         id: 'fire_w',
-        name: 'Xả Hơi Tôi Lửa',
+        name: 'Tôi Hỏa',
         typeTitle: 'Thức Điều Hòa',
         unlockLevel: 3,
-        description: 'Xả tối đa 260°C, dập quá nhiệt, gây sát thương xuyên giáp. Xả từ 200°C hồi 4% độ bền.',
+        description: 'Xả tối đa 260°C; nếu đang trong Bạch Nhiệt 700–920°C gây gấp đôi sát thương và khắc thêm +6 tầng Tro Tàn.',
         cooldownSec: 4,
         overdriveCost: 0,
         icon: '◈',
@@ -304,7 +304,7 @@ export const PLAYER_CLASSES: Record<PlayerClassId, PlayerClassMeta> = {
         name: 'Lò Nổ Tro Tàn',
         typeTitle: 'Thức Bạo Phát',
         unlockLevel: 7,
-        description: 'Kích nổ lập tức 50% số tầng Tro Tàn thành sát thương chuẩn và làm mềm vỏ Mái Vòm (-20% Giáp Boss trong 8 giây).',
+        description: 'Kích nổ lập tức 50% số tầng Tro Tàn thành sát thương chuẩn và làm mềm giáp Vòm Trời.',
         cooldownSec: 5,
         overdriveCost: 8,
         icon: '◈',
@@ -315,7 +315,7 @@ export const PLAYER_CLASSES: Record<PlayerClassId, PlayerClassMeta> = {
         name: 'Phần Thiên Đỉnh',
         typeTitle: 'Thức Chân Truyền',
         unlockLevel: 12,
-        description: 'Biến mặt đe thành mặt trời rực cháy, bơm ngay +2,000°C và duy trì trạng thái Quá Nhiệt (giữ nhiệt không tụt) trong 15 giây.',
+        description: 'Biến mặt đe thành lò lửa trắng, bơm +2.000°C vào lò chung và giữ trạng thái Bạch Nhiệt không tụt trong 15 giây.',
         cooldownSec: 30,
         overdriveCost: 16,
         icon: '◈',
@@ -325,12 +325,12 @@ export const PLAYER_CLASSES: Record<PlayerClassId, PlayerClassMeta> = {
       a: {
         name: 'Phần Viêm Độc Tôn',
         focus: 'INT + DEX',
-        desc: 'Cho phép các tầng Tro Tàn nhận 100% Tỷ lệ Bạo Kích và Crit DMG từ chỉ số DEX.',
+        desc: '+18% sát thương trong Bạch Nhiệt và +12% Tỉ lệ Bạo Kích khi nhiệt trên 700°C.',
       },
       b: {
         name: 'Dung Lô Đại Sư',
         focus: 'INT + PEN',
-        desc: 'Mỗi 100°C đóng góp vào lò chung giúp tăng +5% Xuyên Giáp PEN cho toàn bộ người chơi.',
+        desc: 'Chiêu W gây +60% sát thương xuyên giáp và giữ nhiệt nền tối thiểu tăng thêm +200°C.',
       },
     },
   },
@@ -348,7 +348,7 @@ export const PLAYER_CLASSES: Record<PlayerClassId, PlayerClassMeta> = {
     weaponName: 'Trọng Cương Chùy',
     primaryStats: ['STR (Lực Chùy)', 'PEN (Phá Phách)'],
     motto: 'Nặng Tựa Thái Sơn · Nhất Kích Vỡ Vòm',
-    roleSummary: 'Phá Khiên Bầu Trời & Chống Cơ Chế Hồi Giáp',
+    roleSummary: 'Phá Giáp Bầu Trời & Phản Chấn Dễ Hơn',
     skills: {
       Q: {
         slot: 'Q',
@@ -356,7 +356,7 @@ export const PLAYER_CLASSES: Record<PlayerClassId, PlayerClassMeta> = {
         name: 'Trọng Chùy',
         typeTitle: 'Thức Căn Bản',
         unlockLevel: 1,
-        description: 'Sát thương cơ bản x1.5 và +3 Điểm Phá Giáp/hit, đòn đánh nặng ngàn cân công phá lớp giáp Mái Vòm.',
+        description: 'Sát thương cơ bản x1,5, +3 điểm Phá Giáp mỗi nhát và cửa sổ Phản Chấn rộng hơn (+55 ms).',
         cooldownSec: 0,
         overdriveCost: 0,
         icon: '◈',
@@ -367,7 +367,7 @@ export const PLAYER_CLASSES: Record<PlayerClassId, PlayerClassMeta> = {
         name: 'Khóa Mạch',
         typeTitle: 'Thức Điều Hòa',
         unlockLevel: 3,
-        description: 'Xả tối đa 260°C, dập quá nhiệt, gây sát thương xuyên giáp. Xả từ 200°C hồi 4% độ bền.',
+        description: 'Xả nhiệt phục hồi thêm +6% độ bền đe, phá thẳng 15% giáp riêng và khóa hồi giáp vòm trong 5 giây.',
         cooldownSec: 4,
         overdriveCost: 0,
         icon: '◈',
@@ -378,7 +378,7 @@ export const PLAYER_CLASSES: Record<PlayerClassId, PlayerClassMeta> = {
         name: 'Trấn Địa Chấn',
         typeTitle: 'Thức Bạo Phát',
         unlockLevel: 7,
-        description: 'Đập nứt không gian gây sát thương bằng 450% (STR + PEN) và trừ thẳng một lượng lớn điểm Phá Giáp của Mái Vòm.',
+        description: 'Giáng đòn chấn địa gây sát thương lớn và trừ thẳng 20 điểm Phá Giáp của Mái Vòm.',
         cooldownSec: 5,
         overdriveCost: 8,
         icon: '◈',
@@ -389,7 +389,7 @@ export const PLAYER_CLASSES: Record<PlayerClassId, PlayerClassMeta> = {
         name: 'Đoạn Khung Chùy',
         typeTitle: 'Thức Chân Truyền',
         unlockLevel: 12,
-        description: 'Giáng đại chùy phán quyết; nếu Boss Vỡ Giáp hoặc dưới 30% HP, gây bạo kích tuyệt đối (x5.0 DMG) và đập tan Thiên Thạch Hộ Vòm.',
+        description: 'Giáng đại chùy phán quyết; nếu Boss vỡ giáp hoặc dưới 30% máu, nhân gấp đôi lực trảm sát.',
         cooldownSec: 30,
         overdriveCost: 16,
         icon: '◈',
@@ -397,14 +397,14 @@ export const PLAYER_CLASSES: Record<PlayerClassId, PlayerClassMeta> = {
     },
     subClasses: {
       a: {
-        name: 'Thái Sơn Thần Chùy',
+        name: 'Thái Sơn Phá Vòm',
         focus: 'PEN + STR',
-        desc: 'Tăng gấp đôi lượng Điểm Phá Giáp/hit và cho phép đòn đánh xuyên qua trạng thái Giáp Hóa Cứng của Boss Tầng 7–9.',
+        desc: '+35% điểm Phá Giáp và +25% sát thương khi Boss đang Vỡ Giáp.',
       },
       b: {
-        name: 'Bất Động Minh Vương',
+        name: 'Bất Chu Hộ Đe',
         focus: 'STR + SPI',
-        desc: 'Hấp thụ 50% chấn động Thiên Kiếp thay cho Đại Đe Server và phản lại thành sát thương chuẩn lên Bầu Trời.',
+        desc: 'Nới cửa sổ Phản Chấn thêm +35 ms và mỗi lần phản chấn hồi +10% độ bền đe.',
       },
     },
   },
@@ -422,7 +422,7 @@ export const PLAYER_CLASSES: Record<PlayerClassId, PlayerClassMeta> = {
     weaponName: 'Bích Ngọc Đỉnh',
     primaryStats: ['SPI (Cộng Hưởng)', 'INT (Nhiệt Lực)'],
     motto: 'Khúc Hát Khải Hoàn · Đồng Tâm Hiệp Lực',
-    roleSummary: 'Bảo Vệ Đại Đe Thần, Kéo Dài Vỡ Giáp & Buff Toàn Raid',
+    roleSummary: 'Nhịp Ổn Định, Tinh Thạch Dồi Dào & Hộ Đe',
     skills: {
       Q: {
         slot: 'Q',
@@ -430,7 +430,7 @@ export const PLAYER_CLASSES: Record<PlayerClassId, PlayerClassMeta> = {
         name: 'Âm Chùy',
         typeTitle: 'Thức Căn Bản',
         unlockLevel: 1,
-        description: 'Mỗi nhát gõ Hoàng Kim phát sóng âm tăng +25% Tinh Thạch và hồi phục +10 Độ Bền Đại Đe Server.',
+        description: 'Mỗi nhát Hoàng Kim phát sóng âm tăng +25% Tinh Thạch và hồi +10 Độ Bền Đe chung.',
         cooldownSec: 0,
         overdriveCost: 0,
         icon: '◈',
@@ -438,10 +438,10 @@ export const PLAYER_CLASSES: Record<PlayerClassId, PlayerClassMeta> = {
       W: {
         slot: 'W',
         id: 'mystic_w',
-        name: 'Hồi Đe Cổ Chung',
+        name: 'Thanh Âm Hộ Đe',
         typeTitle: 'Thức Điều Hòa',
         unlockLevel: 3,
-        description: 'Xả tối đa 260°C, dập quá nhiệt, gây sát thương xuyên giáp. Xả từ 200°C hồi 4% độ bền.',
+        description: 'Xả nhiệt nới rộng cửa sổ Chính Nhịp +25 ms trong 6 giây, nhận thêm Tinh Thạch và hồi +150 độ bền Đe chung.',
         cooldownSec: 4,
         overdriveCost: 0,
         icon: '◈',
@@ -452,7 +452,7 @@ export const PLAYER_CLASSES: Record<PlayerClassId, PlayerClassMeta> = {
         name: 'Vạn Chung Cộng Hưởng',
         typeTitle: 'Thức Bạo Phát',
         unlockLevel: 7,
-        description: 'Truyền năng lượng SPI cho toàn kênh, giúp tất cả người chơi đang online nhận ngay +2 ô Overdrive và +15% Crit Rate trong 8 giây.',
+        description: 'Vang chuông đồng cổ nạp thêm +2 Áp lực, hồi +200 độ bền Đe chung và kích hoạt nhịp cộng hưởng.',
         cooldownSec: 5,
         overdriveCost: 8,
         icon: '◈',
@@ -463,7 +463,7 @@ export const PLAYER_CLASSES: Record<PlayerClassId, PlayerClassMeta> = {
         name: 'Định Nhịp Trường Minh',
         typeTitle: 'Thức Chân Truyền',
         unlockLevel: 12,
-        description: 'Cố định trạng thái Vỡ Giáp của Bầu Trời thêm 8 giây và tăng +50% Tỷ lệ rơi đồ hiếm (Magic Find) cho toàn Raid trong 15 giây.',
+        description: 'Kéo dài trạng thái Vỡ Giáp thêm +8 giây và gia tăng mạnh cơ hội ngưng tụ Phù Thạch / Hỏa Tủy.',
         cooldownSec: 30,
         overdriveCost: 16,
         icon: '◈',
@@ -471,14 +471,14 @@ export const PLAYER_CLASSES: Record<PlayerClassId, PlayerClassMeta> = {
     },
     subClasses: {
       a: {
-        name: 'Thiên Âm Trấn Giáp',
+        name: 'Thiên Âm Cộng Hưởng',
         focus: 'SPI + INT',
-        desc: 'Tăng gấp đôi lượng Hồi Phục Độ Bền Đại Đe, tự động thanh tẩy hiệu ứng đóng băng/quá nhiệt cho 15 thợ rèn lân cận.',
+        desc: 'Nới rộng cửa sổ Chính Nhịp +20 ms và +25% sát thương đòn chuẩn nhịp.',
       },
       b: {
-        name: 'Khải Hoàn Nhạc Sư',
+        name: 'Linh Lộ Thợ Rèn',
         focus: 'SPI + DEX',
-        desc: 'Kéo dài thời gian Boss Vỡ Giáp tối đa và tăng trực tiếp +25% Crit DMG cùng +30% Tỷ lệ rớt Hỏa Tủy TH cho cả đội.',
+        desc: '+30% Tinh Thạch nhận được và +35% Magic Find rơi Phù Thạch & Hỏa Tủy.',
       },
     },
   },
@@ -757,7 +757,7 @@ export function judgeRhythmWave(progress: number): JudgmentResult {
 // ============================================================================
 // BALANCE OVERHAUL: DE-INFLATION RPG BASELINE & COMMUNITY RAID MODEL
 // ============================================================================
-export const BOSS_FLOOR_1_MAX_HP = 1_500_000_000; // 1.5 Tỷ HP (Vòm Trời Thiết Vân - Tầng 1 · World Raid Edition)
+export const BOSS_FLOOR_1_MAX_HP = 2_500_000; // 2.5 Triệu HP (Vòm Trời Thiết Vân - Tầng 1 · Cân bằng cho cộng đồng phá thật)
 export const BOSS_FLOOR_NAME = 'Vòm Trời Thiết Vân · Tầng 1';
 
 export const RESONANCE_MAX_STRIKES = 50; // Tích 50 nhát -> Vỡ giáp 30s
@@ -2290,6 +2290,11 @@ export interface StrikeInput {
   serverFurnaceHeat?: number;
   vaultMeltingThreshold?: number;
   isFrozenSky?: boolean;
+  isDoubleParry?: boolean;
+  isRusted?: boolean;
+  guildAura?: GuildAuraBonuses;
+  milestoneBonuses?: ContributionMilestoneBonuses;
+  subClassBonuses?: SubClassBonuses;
 }
 
 export interface StrikeOutcome {
@@ -2341,14 +2346,24 @@ export function calculateStrikeOutcome(input: StrikeInput): StrikeOutcome {
 
   // Action RPG Combo multiplier (streak scales damage naturally up to +100%)
   const comboBonus = Math.min(1.0, (input.combo ?? 0) * 0.04);
-  const timingMult = (1 + comboBonus) * (input.parry ? 5 : input.grade === 'PERFECT' ? 3.5 : 1);
+  const parryBaseMult = input.isDoubleParry ? 8 : 5;
+  const timingMult = (1 + comboBonus) * (input.parry ? parryBaseMult : input.grade === 'PERFECT' ? 3.5 : 1);
   const nextCombo = input.combo + 1;
 
   // 2. 3-Tier Overdrive Charging (Up to 24 points: Tier 1: 8, Tier 2: 16, Tier 3: 24)
   const perfect = input.grade === 'PERFECT';
   const relics = input.relics ?? [];
-  const baseChargeGain = (input.stance === 'Q' ? 1.2 : 0.8)
-    + (input.parry ? 4 : 0) + (perfect && relics.includes('sustain') ? 1 : 0);
+  const overdriveRateMult =
+    1 +
+    ((input.guildAura?.overdriveRateBonusPct ?? 0) +
+      (input.milestoneBonuses?.overdriveRateBonusPct ?? 0) +
+      (input.subClassBonuses?.overdriveRateBonusPct ?? 0)) /
+      100;
+  const baseChargeGain =
+    ((input.stance === 'Q' ? 1.2 : 0.8) +
+      (input.parry ? 4 : 0) +
+      (perfect && relics.includes('sustain') ? 1 : 0)) *
+    overdriveRateMult;
   let nextOverdriveCharge = Math.min(OVERDRIVE_TOTAL_CAP, Number((input.overdriveCharge + baseChargeGain).toFixed(2)));
   let triggeredOverdrive = false;
 
@@ -2371,8 +2386,23 @@ export function calculateStrikeOutcome(input: StrikeInput): StrikeOutcome {
   const hot = whiteHot(currentHeat) && !input.overheated;
   let thermalMult = input.overheated ? 0.6 : hot ? (relics.includes('white') ? 2.4 : 1.8) : 1;
   if (currentHeat > 800 && relics.includes('temper')) thermalMult *= 1.35;
+  if (hot && (input.guildAura?.whiteHotDamageBonusPct || input.subClassBonuses?.whiteHotDamageBonusPct)) {
+    thermalMult *=
+      1 +
+      ((input.guildAura?.whiteHotDamageBonusPct ?? 0) +
+        (input.subClassBonuses?.whiteHotDamageBonusPct ?? 0)) /
+        100;
+  }
   if (perfect && relics.includes('echo')) thermalMult *= 1.6;
+  if (perfect && (input.guildAura?.perfectDamageBonusPct || input.subClassBonuses?.perfectDamageBonusPct)) {
+    thermalMult *=
+      1 +
+      ((input.guildAura?.perfectDamageBonusPct ?? 0) +
+        (input.subClassBonuses?.perfectDamageBonusPct ?? 0)) /
+        100;
+  }
   if (input.durability === 0) thermalMult *= 0.75;
+  if (input.isRusted) thermalMult *= 0.8; // Tầng 2/7/9 Rỉ đồng (-20% DMG cho tới khi xả W)
 
   // Glancing Hit (Dội Búa): If STR > 2.5 * INT
   const isGlancingHit = str > 2.5 * Math.max(1, intStat);
@@ -2383,13 +2413,18 @@ export function calculateStrikeOutcome(input: StrikeInput): StrikeOutcome {
   // 4. Critical Strike (DEX Scaling & Soft Cap 55% -> 80%)
   const stanceBonuses = input.stanceSkillBonuses;
   const stanceCritAdd = stanceBonuses ? stanceBonuses.critChanceAdd ?? 0 : 0;
-  const critChance = Math.min(80, (arsenal ? arsenal.critRateEffective : 5) + stanceCritAdd);
+  const subClassHotCrit =
+    currentHeat >= 700 ? (input.subClassBonuses?.hotCritChanceAdd ?? 0) : 0;
+  const critChance = Math.min(80, (arsenal ? arsenal.critRateEffective : 5) + stanceCritAdd + subClassHotCrit);
   const isCrit = Math.random() * 100 < critChance;
 
   let critMult = 1.0;
   if (isCrit) {
     const override = stanceBonuses ? stanceBonuses.critMultOverride ?? 0 : 0;
-    critMult = override > 0 ? override : input.stance === 'E' ? 2.2 : 2.0;
+    const baseCritMult = override > 0 ? override : input.stance === 'E' ? 2.2 : 2.0;
+    const bonusCritPct =
+      (input.guildAura?.critDamageBonusPct ?? 0) + (input.subClassBonuses?.critDamageBonusPct ?? 0);
+    critMult = baseCritMult * (1 + bonusCritPct / 100);
   }
 
   // 5. Boss Armor & Direct Penetration (Hyperbolic formula)
@@ -2426,6 +2461,11 @@ export function calculateStrikeOutcome(input: StrikeInput): StrikeOutcome {
 
   const effectiveBasePower = input.basePower + (arsenal ? arsenal.flatDamage : 0) + Math.round(pen * 0.2);
   const forgerRankMult = input.forgerRankMultiplier ?? 1.0;
+  const milestoneDmgMult = 1 + (input.milestoneBonuses?.totalDamageBonusPct ?? 0) / 100;
+  const brokenBonusMult =
+    (input.isShieldBroken || input.bossShieldPct <= 0)
+      ? 1 + (input.subClassBonuses?.shieldBrokenDamageBonusPct ?? 0) / 100
+      : 1.0;
 
   // 7. Final Damage Equation
   const rawDamage =
@@ -2436,6 +2476,8 @@ export function calculateStrikeOutcome(input: StrikeInput): StrikeOutcome {
     overdriveMult *
     globalBurstMult *
     forgerRankMult *
+    milestoneDmgMult *
+    brokenBonusMult *
     input.spiritBonusMult *
     stanceMult *
     armorFactor;
@@ -2445,8 +2487,15 @@ export function calculateStrikeOutcome(input: StrikeInput): StrikeOutcome {
   // 8. Loot & Drops
   const baseLinhThach = isCrit ? 4 : (isOverdriveNow ? 3 : 2);
   const extraLTDrops = arsenal ? arsenal.dropLinhThachBonus : 0;
+  const linhThachBonusMult =
+    1 +
+    ((input.guildAura?.linhThachBonusPct ?? 0) + (input.subClassBonuses?.linhThachBonusPct ?? 0)) /
+      100;
   const linhThachEarned = Math.round(
-    (baseLinhThach + extraLTDrops) * (isOverdriveNow ? 2 : 1) * (stanceBonuses?.linhThachMult ?? 1.0)
+    (baseLinhThach + extraLTDrops) *
+      (isOverdriveNow ? 2 : 1) *
+      (stanceBonuses?.linhThachMult ?? 1.0) *
+      linhThachBonusMult
   );
 
   // Hỏa Tủy Thần Hồn is strictly managed by procedural rollLootDrop (0.10% chance)
@@ -2477,7 +2526,11 @@ export function calculateStrikeOutcome(input: StrikeInput): StrikeOutcome {
   if (isFrozenSky) {
     baseBreakGain = Math.max(1, Math.round(baseBreakGain * 0.6));
   }
-  const armorBreakGain = hot ? baseBreakGain * 1.25 : baseBreakGain;
+  const armorBreakBonusMult =
+    1 +
+    ((input.guildAura?.armorBreakBonusPct ?? 0) + (input.subClassBonuses?.armorBreakBonusPct ?? 0)) /
+      100;
+  const armorBreakGain = (hot ? baseBreakGain * 1.25 : baseBreakGain) * armorBreakBonusMult;
 
   // B. lò chung (Heat Pumped)
   let baseServerHeat = input.stance === 'W'
@@ -3257,24 +3310,24 @@ export const CELESTIAL_VAULTS: CelestialVault[] = [
     name: 'Thiết Vân Vòm',
     title: 'Tầng 1 · Giáp Sắt Mây Đen',
     bossName: 'Hắc Diệm Thao Thiết',
-    bossTitle: 'Cổ Thần Cửu U · Thôn Phệ Vạn Vật',
-    maxHp: 1_500_000_000,
-    damageReductionPct: 80,
-    recommendedPlayers: '10 – 15 người (Raid Nhập Môn)',
+    bossTitle: 'Thú Ấn Đen · Giữ Cửa Tầng Thứ Nhất',
+    maxHp: 2_500_000,
+    damageReductionPct: 50,
+    recommendedPlayers: '1 – 15 người (Nhập môn)',
     armorBreakMaxPoints: 500,
-    armorRegenPerSec: 15,
-    serverChillPerSec: -60,
-    meltingThreshold: 1500,
-    wipeMechanicName: 'Mây Đen Thôn Phệ',
-    wipeMechanicDesc: 'Mỗi 45 giây hút 30% Tinh Thạch rớt ra nếu không có ít nhất 3 người hệ [R] gõ Hoàng Kim liên tiếp.',
+    armorRegenPerSec: 12,
+    serverChillPerSec: -50,
+    meltingThreshold: 1200,
+    wipeMechanicName: 'Nhịp Rèn Chuẩn',
+    wipeMechanicDesc: 'Nhịp 100 BPM chuẩn mực và Thiên Phạt đơn; giữ vùng Bạch Nhiệt 700–920°C để phá giáp nhanh.',
     skyTheme: {
-      bgGradient: 'from-slate-950 via-[#0a0f1d] to-[#121927]',
-      crackColor: '#FF9E00',
-      crackGlow: '#FF4D00',
-      lightningHex: '#00F0FF',
-      particleHex: '#FF9E00',
+      bgGradient: 'from-[#0d0b09] via-[#17120e] to-[#261d15]',
+      crackColor: '#e3bc70',
+      crackGlow: '#b84231',
+      lightningHex: '#e3bc70',
+      particleHex: '#d49a45',
     },
-    loreSummary: 'Mái vòm bằng kim loại rỉ sét và mây đen kịt bọc kín thung lũng Thiên Thai.',
+    loreSummary: 'Mái vòm sắt đen rỉ nặng phủ kín thung lũng Thiên Thai, khóa chặt tia nắng đầu tiên.',
     unlockedByDefault: true,
   },
   {
@@ -3282,192 +3335,192 @@ export const CELESTIAL_VAULTS: CelestialVault[] = [
     name: 'Cổ Đồng Thiên',
     title: 'Tầng 2 · Đồng Rỉ Đông Sơn',
     bossName: 'Trấn Thiên Lạc Thần',
-    bossTitle: 'Hộ Giới Thần Tướng · Trấn Áp Cổ Cương',
-    maxHp: 4_500_000_000,
-    damageReductionPct: 82,
-    recommendedPlayers: '15 – 25 người (Raid Sơ Cấp)',
-    armorBreakMaxPoints: 1000,
-    armorRegenPerSec: 30,
-    serverChillPerSec: -100,
-    meltingThreshold: 2200,
-    wipeMechanicName: 'Đồng Rỉ Hóa Thạch',
-    wipeMechanicDesc: 'Cứ 10 nhát gõ cùng 1 Thế Búa làm kẹt đe cá nhân; buộc đội hình phải đảo Thế hoặc nhận buff giải rỉ từ đồng đội.',
+    bossTitle: 'Hộ Vòm Đồng Cổ · Khắc Văn Đông Sơn',
+    maxHp: 8_000_000,
+    damageReductionPct: 55,
+    recommendedPlayers: '3 – 20 người (Sơ cấp)',
+    armorBreakMaxPoints: 900,
+    armorRegenPerSec: 22,
+    serverChillPerSec: -80,
+    meltingThreshold: 1800,
+    wipeMechanicName: 'Rỉ Đồng Bám Búa',
+    wipeMechanicDesc: 'Sau 12 nhát liên tiếp không xả W, rỉ đồng làm giảm 20% sát thương; dùng W tôi lửa phá rỉ thưởng +35% sát thương.',
     skyTheme: {
-      bgGradient: 'from-[#1a120b] via-[#24170d] to-[#3a2310]',
-      crackColor: '#F59E0B',
-      crackGlow: '#D97706',
-      lightningHex: '#FBBF24',
-      particleHex: '#F59E0B',
+      bgGradient: 'from-[#140e09] via-[#21150c] to-[#362111]',
+      crackColor: '#e3bc70',
+      crackGlow: '#c87d32',
+      lightningHex: '#e3bc70',
+      particleHex: '#d9913b',
     },
-    loreSummary: 'Mái vòm đồng cổ chạm khắc hoa văn Đông Sơn ngàn năm, rỉ sét bốc khói độc thiêu đốt nhân gian.',
+    loreSummary: 'Mái vòm đúc bằng đồng cổ chạm họa tiết lạc điểu, hơi đồng xanh bám nặng lấy lưỡi búa.',
   },
   {
     id: 3,
     name: 'Lôi Tiêu Điện',
-    title: 'Tầng 3 · Lôi Vũ',
+    title: 'Tầng 3 · Lôi Vũ Song Kích',
     bossName: 'Ứng Lôi Chân Quân',
-    bossTitle: 'Thiên Cấm Lôi Thần · Chưởng Quản Tử Lôi',
-    maxHp: 12_000_000_000,
-    damageReductionPct: 85,
-    recommendedPlayers: '25 – 35 người (Raid Trung Cấp)',
-    armorBreakMaxPoints: 1800,
-    armorRegenPerSec: 55,
-    serverChillPerSec: -160,
-    meltingThreshold: 3000,
-    wipeMechanicName: 'Lôi Vũ',
-    wipeMechanicDesc: 'Đánh sét ngẫu nhiên vào 10 thợ rèn DPS cao nhất; nhóm [Q] Lôi Đỉnh phải gõ Perfect để thu lôi hộ đồng đội.',
+    bossTitle: 'Chủ Điện Sấm · Giáng Lôi Hai Nhịp',
+    maxHp: 24_000_000,
+    damageReductionPct: 60,
+    recommendedPlayers: '5 – 30 người (Trung cấp)',
+    armorBreakMaxPoints: 1400,
+    armorRegenPerSec: 36,
+    serverChillPerSec: -120,
+    meltingThreshold: 2400,
+    wipeMechanicName: 'Lôi Vũ Song Kích',
+    wipeMechanicDesc: 'Mỗi đợt Thiên Phạt giáng 2 nhịp liên tiếp; đỡ trọn nhịp thứ 2 gây ×8 sát thương và phá 50% giáp cá nhân.',
     skyTheme: {
-      bgGradient: 'from-[#140b24] via-[#1f1038] to-[#2c134d]',
-      crackColor: '#C084FC',
-      crackGlow: '#9333EA',
-      lightningHex: '#E879F9',
-      particleHex: '#A855F7',
+      bgGradient: 'from-[#130d18] via-[#1c1324] to-[#2c1d38]',
+      crackColor: '#e3bc70',
+      crackGlow: '#c08457',
+      lightningHex: '#f5dfa6',
+      particleHex: '#e3bc70',
     },
-    loreSummary: 'Biển mây tím phóng ra các luồng sét plasma hàng triệu vôn ngăn cản bước chân thợ rèn.',
+    loreSummary: 'Tầng mây tích lôi đặc quánh trên đỉnh điện cổ, mỗi lần sấm rền đều dội hai nhịp sát nhau xuống mặt đe.',
   },
   {
     id: 4,
     name: 'Hàn Băng Thần',
-    title: 'Tầng 4 · Kính Băng Cực Độ',
+    title: 'Tầng 4 · Hàn Sương Hút Nhiệt',
     bossName: 'Huyền Minh Băng Hoàng',
-    bossTitle: 'Tuyết Vực Thần Tước · Đóng Băng Hư Không',
-    maxHp: 30_000_000_000,
-    damageReductionPct: 88,
-    recommendedPlayers: '35 – 50 người (Raid Trung Cấp)',
-    armorBreakMaxPoints: 2800,
-    armorRegenPerSec: 85,
-    serverChillPerSec: -320,
-    meltingThreshold: 4200,
-    wipeMechanicName: 'Kính Băng Cực Độ',
-    wipeMechanicDesc: 'Đóng băng lò chung cực nhanh; cần ít nhất 12–15 Thợ Rèn [W] Xích Lô quạt lửa liên tục mới giữ được lò.',
+    bossTitle: 'Băng Điểu Bắc Vực · Hút Cạn Than Hồng',
+    maxHp: 65_000_000,
+    damageReductionPct: 65,
+    recommendedPlayers: '8 – 35 người (Trung cấp)',
+    armorBreakMaxPoints: 2000,
+    armorRegenPerSec: 55,
+    serverChillPerSec: -220,
+    meltingThreshold: 3200,
+    wipeMechanicName: 'Hàn Sương Hút Nhiệt',
+    wipeMechanicDesc: 'Nhiệt cá nhân nguội nhanh gấp 1,6 lần; cần giữ nhịp đều tay hoặc chọn Khắc Ấn giữ nhiệt để duy trì Bạch Nhiệt.',
     skyTheme: {
-      bgGradient: 'from-[#081826] via-[#0d273d] to-[#123654]',
-      crackColor: '#38BDF8',
-      crackGlow: '#0284C7',
-      lightningHex: '#7DD3FC',
-      particleHex: '#38BDF8',
+      bgGradient: 'from-[#0d1418] via-[#131e24] to-[#1c2d36]',
+      crackColor: '#d8e4ea',
+      crackGlow: '#7ca3b5',
+      lightningHex: '#e6f1f5',
+      particleHex: '#a9c7d6',
     },
-    loreSummary: 'Mặt gương băng vĩnh cửu đông cứng nhiệt lực và phản hồi sát thương ngược về trần thế.',
+    loreSummary: 'Lớp băng cổ đông cứng hơi lửa bốc lên từ đe, buộc thợ rèn phải gõ không ngơi tay để giữ lò khỏi tắt.',
   },
   {
     id: 5,
     name: 'Xích Diễm Giới',
-    title: 'Tầng 5 · Nham Thạch Núi Lửa',
-    bossName: 'Chúc Dung Ma Thần',
-    bossTitle: 'Hỏa Cực Chi Chủ · Phần Diệt Cửu Châu',
-    maxHp: 75_000_000_000,
-    damageReductionPct: 90,
-    recommendedPlayers: '45 – 60 người (Raid Cao Cấp)',
-    armorBreakMaxPoints: 4200,
-    armorRegenPerSec: 120,
-    serverChillPerSec: 250,
-    meltingThreshold: 8500,
-    wipeMechanicName: 'Nham Thạch Núi Lửa',
-    wipeMechanicDesc: 'Tự động bơm nhiệt làm nổ lò chung; cần ít nhất 12 Thợ Rèn [R] Huyền Chung xả nhiệt điều hòa lò cho cả server.',
+    title: 'Tầng 5 · Lửa Dội Mặt Đe',
+    bossName: 'Chúc Dung Hỏa Quân',
+    bossTitle: 'Chủ Lò Cổ · Tro Đỏ Phủ Trời',
+    maxHp: 160_000_000,
+    damageReductionPct: 68,
+    recommendedPlayers: '10 – 45 người (Cao cấp)',
+    armorBreakMaxPoints: 2800,
+    armorRegenPerSec: 80,
+    serverChillPerSec: 180,
+    meltingThreshold: 6500,
+    wipeMechanicName: 'Lửa Dội Mặt Đe',
+    wipeMechanicDesc: 'Mỗi nhát nện sinh nhiệt nhanh 1,35 lần; dễ chạm quá nhiệt 1.000°C nếu không xả W đúng nhịp.',
     skyTheme: {
-      bgGradient: 'from-[#260b08] via-[#3d120d] to-[#541812]',
-      crackColor: '#EF4444',
-      crackGlow: '#DC2626',
-      lightningHex: '#F87171',
-      particleHex: '#EF4444',
+      bgGradient: 'from-[#1d0b08] via-[#2e110c] to-[#471810]',
+      crackColor: '#d4523b',
+      crackGlow: '#b84231',
+      lightningHex: '#f5b971',
+      particleHex: '#d4523b',
     },
-    loreSummary: 'Bầu trời dung nham đỏ quạch, lửa thiêng liên tục dội xuống đe rèn của nhân loại.',
+    loreSummary: 'Vòm đá nóng chảy đỏ sẫm như lòng lò đại luyện, tro lửa dội ngược xuống làm mặt đe nhanh chóng quá nhiệt.',
   },
   {
     id: 6,
     name: 'Huyền Thủy Hải',
-    title: 'Tầng 6 · Biển Trời Nghịch',
-    bossName: 'Côn Bằng Hóa Minh',
-    bossTitle: 'Cự Thú Thâm Uyên · Thôn Thiên Nạp Địa',
-    maxHp: 180_000_000_000,
-    damageReductionPct: 92,
-    recommendedPlayers: '60 – 75 người (Raid Cao Cấp)',
-    armorBreakMaxPoints: 6000,
-    armorRegenPerSec: 165,
-    serverChillPerSec: -450,
-    meltingThreshold: 5500,
-    wipeMechanicName: 'Sóng Thần Nghịch Lưu',
-    wipeMechanicDesc: 'Cuốn trôi 50% thanh Overdrive của toàn server mỗi 30 giây nếu nhóm [E] Trấn Nhạc không dựng Tường Chấn Động.',
+    title: 'Tầng 6 · Áp Suất Nghịch Triều',
+    bossName: 'Côn Bằng Thâm Uyên',
+    bossTitle: 'Cự Ngư Đáy Biển · Nuốt Tiếng Đe Rèn',
+    maxHp: 380_000_000,
+    damageReductionPct: 72,
+    recommendedPlayers: '12 – 55 người (Cao cấp)',
+    armorBreakMaxPoints: 3800,
+    armorRegenPerSec: 110,
+    serverChillPerSec: -280,
+    meltingThreshold: 4500,
+    wipeMechanicName: 'Áp Suất Nghịch Triều',
+    wipeMechanicDesc: 'Cửa sổ chính nhịp thu hẹp 8 ms và nhiệt lò nguội nhanh 1,35 lần dưới áp suất biển đen.',
     skyTheme: {
-      bgGradient: 'from-[#06181f] via-[#0b2834] to-[#103b4d]',
-      crackColor: '#06B6D4',
-      crackGlow: '#0891B2',
-      lightningHex: '#22D3EE',
-      particleHex: '#06B6D4',
+      bgGradient: 'from-[#0b1316] via-[#111e24] to-[#192c34]',
+      crackColor: '#7eb5a6',
+      crackGlow: '#4f9a7c',
+      lightningHex: '#c4e4db',
+      particleHex: '#7eb5a6',
     },
-    loreSummary: 'Đại dương nghịch chuyển treo ngược trên bầu trời, áp suất khủng khiếp bóp nát vạn vật.',
+    loreSummary: 'Biển đen treo ngược trên đầu, sóng nặng đè tiếng búa khiến từng nhịp gõ phải chuẩn xác hơn.',
   },
   {
     id: 7,
     name: 'Bát Quái Phong',
-    title: 'Tầng 7 · Trận Đồ Phong Cấm',
+    title: 'Tầng 7 · Bát Quái Song Chấn',
     bossName: 'Vô Cực Cơ Quan Tôn',
-    bossTitle: 'Thái Cổ Khôi Lỗi · Trận Nhãn Vạn Cổ',
-    maxHp: 420_000_000_000,
-    damageReductionPct: 94,
-    recommendedPlayers: '75 – 90 người (Raid Tinh Anh)',
-    armorBreakMaxPoints: 8500,
-    armorRegenPerSec: 220,
-    serverChillPerSec: -600,
-    meltingThreshold: 6500,
-    wipeMechanicName: 'Bát Quái Phong Cấm',
-    wipeMechanicDesc: 'Boss khóa ngẫu nhiên 1 Thế Búa toàn server mỗi 40 giây và yêu cầu 3 Thế Búa còn lại gõ đồng bộ theo tỷ lệ 1:1:1.',
+    bossTitle: 'Trận Nhãn Đồng Cổ · Xoay Chuyển Tám Quẻ',
+    maxHp: 850_000_000,
+    damageReductionPct: 75,
+    recommendedPlayers: '15 – 65 người (Tinh anh)',
+    armorBreakMaxPoints: 5000,
+    armorRegenPerSec: 145,
+    serverChillPerSec: -340,
+    meltingThreshold: 5500,
+    wipeMechanicName: 'Bát Quái Song Chấn',
+    wipeMechanicDesc: 'Kết hợp Rỉ đồng sau 12 nhát và Thiên Phạt song kích; buộc đảo nhịp W và phản chấn hai lần liên tiếp.',
     skyTheme: {
-      bgGradient: 'from-[#181a0b] via-[#262912] to-[#363a18]',
-      crackColor: '#84CC16',
-      crackGlow: '#65A30D',
-      lightningHex: '#A3E635',
-      particleHex: '#84CC16',
+      bgGradient: 'from-[#14140d] via-[#1f2012] to-[#2e3018]',
+      crackColor: '#c8a25a',
+      crackGlow: '#8f7d3a',
+      lightningHex: '#e8d294',
+      particleHex: '#c8a25a',
     },
-    loreSummary: 'Vòng quay bánh răng cơ quan khổng lồ che lấp nhật nguyệt, vận hành theo Bát Quái trận đồ.',
+    loreSummary: 'Tám vòng bánh răng đồng khổng lồ xoay ngược chiều, khóa chặt từng nhịp thở của xưởng rèn.',
   },
   {
     id: 8,
     name: 'Hư Không Đoạn',
-    title: 'Tầng 8 · Hố Đen Vũ Trụ',
-    bossName: 'Thôn Thiên Ma Thú',
-    bossTitle: 'Dị Thứ Nguyên Thần · Thôn Hấp Tinh Tú',
-    maxHp: 950_000_000_000,
-    damageReductionPct: 95,
-    recommendedPlayers: '90 – 110 người (Raid Đại Chiến)',
-    armorBreakMaxPoints: 12000,
-    armorRegenPerSec: 280,
-    serverChillPerSec: -750,
-    meltingThreshold: 7500,
-    wipeMechanicName: 'Hố Đen Thôn Phệ',
-    wipeMechanicDesc: 'Hút máu từ mọi nhát gõ trượt (mỗi nhát Miss của bất kỳ ai làm Boss hồi +0.05% HP); đòi hỏi cả trăm người giữ DEX chuẩn.',
+    title: 'Tầng 8 · Vết Nứt Hư Không',
+    bossName: 'Thôn Thiên Cự Thú',
+    bossTitle: 'Bóng Tối Vô Tận · Nuốt Tiếng Vọng',
+    maxHp: 1_800_000_000,
+    damageReductionPct: 78,
+    recommendedPlayers: '20 – 80 người (Đại chiến)',
+    armorBreakMaxPoints: 6500,
+    armorRegenPerSec: 190,
+    serverChillPerSec: -420,
+    meltingThreshold: 6500,
+    wipeMechanicName: 'Hư Không Nén Nhịp',
+    wipeMechanicDesc: 'Cửa sổ chính nhịp thu hẹp 12 ms, song kích Thiên Phạt và nhiệt nguội nhanh 1,5 lần.',
     skyTheme: {
-      bgGradient: 'from-[#090614] via-[#120d26] to-[#1c133b]',
-      crackColor: '#818CF8',
-      crackGlow: '#4F46E5',
-      lightningHex: '#A5B4FC',
-      particleHex: '#818CF8',
+      bgGradient: 'from-[#0e0b12] via-[#181220] to-[#241b30]',
+      crackColor: '#d9c49e',
+      crackGlow: '#8a6b52',
+      lightningHex: '#f0e2c8',
+      particleHex: '#c8a25a',
     },
-    loreSummary: 'Vết nứt không gian vũ trụ hút cạn mọi tia sáng, thời gian và không gian bị bẻ cong.',
+    loreSummary: 'Khoảng tối đứt gãy nuốt gọn mọi âm vang dư thừa; chỉ những nhát búa chuẩn tuyệt đối mới lưu lại vết nứt.',
   },
   {
     id: 9,
     name: 'Hỗn Độn Thiên',
-    title: 'Tầng 9 · Con Mắt Thiên Đạo',
-    bossName: 'Cửu U Tối Cao Chi Nhân',
-    bossTitle: 'Nguồn Cội Hắc Ám · Chúa Tể Cửu U',
-    maxHp: 2_500_000_000_000,
-    damageReductionPct: 96,
-    recommendedPlayers: '100 – 150+ người (Vạn Dân Quyết Chiến)',
-    armorBreakMaxPoints: 18000,
-    armorRegenPerSec: 380,
-    serverChillPerSec: -950,
-    meltingThreshold: 8800,
-    wipeMechanicName: 'Con Mắt Thiên Đạo (Enrage 60 phút)',
-    wipeMechanicDesc: 'Yêu cầu kích hoạt liên hoàn Vạn Dân Tam Điểm Lôi Hỏa từ ít nhất 100 người chơi chia đều 4 Phường Rèn để xuyên thủng Hỗn Độn.',
+    title: 'Tầng 9 · Mắt Trời Cấm Ấn',
+    bossName: 'Thiên Đạo Cấm Ấn',
+    bossTitle: 'Tầng Trời Cuối · Phán Quyết Vạn Cổ',
+    maxHp: 4_000_000_000,
+    damageReductionPct: 80,
+    recommendedPlayers: 'Toàn Dân Quyết Chiến',
+    armorBreakMaxPoints: 8500,
+    armorRegenPerSec: 250,
+    serverChillPerSec: -500,
+    meltingThreshold: 7800,
+    wipeMechanicName: 'Thiên Đạo Toàn Cấm',
+    wipeMechanicDesc: 'Hội tụ Rỉ đồng, Song kích Thiên Phạt, nguội lò 1,4 lần và cửa sổ thu hẹp 14 ms. Phá vỡ để khắc tên vào Sử Ký.',
     skyTheme: {
-      bgGradient: 'from-[#1f0510] via-[#33081a] to-[#470a25]',
-      crackColor: '#F43F5E',
-      crackGlow: '#E11D48',
-      lightningHex: '#FB7185',
-      particleHex: '#F43F5E',
+      bgGradient: 'from-[#160a09] via-[#26100d] to-[#3a1612]',
+      crackColor: '#e3bc70',
+      crackGlow: '#b84231',
+      lightningHex: '#f6d88c',
+      particleHex: '#d4523b',
     },
-    loreSummary: 'Đỉnh cao của Cửu Trọng Thiên Cấm. Con mắt thần thức tối cao giáng sự diệt vong xuống trần gian.',
+    loreSummary: 'Tầng phong ấn cuối cùng trên đỉnh Cửu Trọng Thiên. Tám tầng đã đổ, vạn lò chỉ chờ một nhát búa cuối.',
   },
 ];
 
@@ -3554,6 +3607,122 @@ export const BLACKSMITH_GUILDS: BlacksmithGuild[] = [
 
 export function getGuild(id: string): BlacksmithGuild {
   return BLACKSMITH_GUILDS.find((g) => g.id === id) || BLACKSMITH_GUILDS[0];
+}
+
+// ============================================================================
+// REAL GAMEPLAY BONUSES: GUILD AURA, CONTRIBUTION MILESTONES & SUBCLASS (LV.20)
+// ============================================================================
+export type SubClassChoice = 'a' | 'b';
+export const SUBCLASS_UNLOCK_FORGE_LEVEL = 20;
+
+export interface GuildAuraBonuses {
+  overdriveRateBonusPct: number;
+  perfectDamageBonusPct: number;
+  whiteHotDamageBonusPct: number;
+  critDamageBonusPct: number;
+  armorBreakBonusPct: number;
+  linhThachBonusPct: number;
+  feverDurationBonusPct: number;
+}
+
+export function getGuildAuraBonuses(guildId: string, hearthLevel: number = 1): GuildAuraBonuses {
+  const lvlScale = Math.max(0, Math.min(9, Math.floor(hearthLevel) - 1)) * 2;
+  const zero: GuildAuraBonuses = {
+    overdriveRateBonusPct: 0,
+    perfectDamageBonusPct: 0,
+    whiteHotDamageBonusPct: 0,
+    critDamageBonusPct: 0,
+    armorBreakBonusPct: 0,
+    linhThachBonusPct: 0,
+    feverDurationBonusPct: 0,
+  };
+  switch (guildId) {
+    case 'guild_thien_thai':
+      return { ...zero, overdriveRateBonusPct: 10 + lvlScale, perfectDamageBonusPct: 15 + lvlScale };
+    case 'guild_phan_thien':
+      return { ...zero, whiteHotDamageBonusPct: 15 + lvlScale };
+    case 'guild_van_kiem':
+      return { ...zero, critDamageBonusPct: 15 + lvlScale, armorBreakBonusPct: 20 + lvlScale };
+    case 'guild_doan_hon':
+      return { ...zero, linhThachBonusPct: 20 + lvlScale, feverDurationBonusPct: 20 + lvlScale };
+    default:
+      return zero;
+  }
+}
+
+export interface ContributionMilestoneBonuses {
+  overdriveRateBonusPct: number;
+  totalDamageBonusPct: number;
+}
+
+export function getContributionMilestoneBonuses(claimedMilestones: readonly string[]): ContributionMilestoneBonuses {
+  return {
+    overdriveRateBonusPct: claimedMilestones.includes('tier_2') ? 5 : 0,
+    totalDamageBonusPct: claimedMilestones.includes('tier_4') ? 20 : 0,
+  };
+}
+
+export interface SubClassBonuses {
+  perfectDamageBonusPct: number;
+  critDamageBonusPct: number;
+  overdriveRateBonusPct: number;
+  skillDamageBonusPct: number;
+  whiteHotDamageBonusPct: number;
+  hotCritChanceAdd: number;
+  quenchDamageBonusPct: number;
+  heatFloorBonus: number;
+  armorBreakBonusPct: number;
+  shieldBrokenDamageBonusPct: number;
+  extraParryMs: number;
+  extraParryDurability: number;
+  extraPerfectWindowMs: number;
+  linhThachBonusPct: number;
+  magicFindBonusPct: number;
+}
+
+export function getSubClassBonuses(
+  classId: PlayerClassId | null | undefined,
+  choice: SubClassChoice | null | undefined
+): SubClassBonuses {
+  const zero: SubClassBonuses = {
+    perfectDamageBonusPct: 0,
+    critDamageBonusPct: 0,
+    overdriveRateBonusPct: 0,
+    skillDamageBonusPct: 0,
+    whiteHotDamageBonusPct: 0,
+    hotCritChanceAdd: 0,
+    quenchDamageBonusPct: 0,
+    heatFloorBonus: 0,
+    armorBreakBonusPct: 0,
+    shieldBrokenDamageBonusPct: 0,
+    extraParryMs: 0,
+    extraParryDurability: 0,
+    extraPerfectWindowMs: 0,
+    linhThachBonusPct: 0,
+    magicFindBonusPct: 0,
+  };
+  if (!classId || (choice !== 'a' && choice !== 'b')) return zero;
+  if (classId === 'thunder') {
+    return choice === 'a'
+      ? { ...zero, perfectDamageBonusPct: 22, critDamageBonusPct: 10 }
+      : { ...zero, overdriveRateBonusPct: 25, skillDamageBonusPct: 35 };
+  }
+  if (classId === 'fire') {
+    return choice === 'a'
+      ? { ...zero, whiteHotDamageBonusPct: 18, hotCritChanceAdd: 12 }
+      : { ...zero, quenchDamageBonusPct: 60, heatFloorBonus: 200 };
+  }
+  if (classId === 'gravity') {
+    return choice === 'a'
+      ? { ...zero, armorBreakBonusPct: 35, shieldBrokenDamageBonusPct: 25 }
+      : { ...zero, extraParryMs: 35, extraParryDurability: 10 };
+  }
+  if (classId === 'mystic') {
+    return choice === 'a'
+      ? { ...zero, extraPerfectWindowMs: 20, perfectDamageBonusPct: 25 }
+      : { ...zero, linhThachBonusPct: 30, magicFindBonusPct: 35 };
+  }
+  return zero;
 }
 
 // ============================================================================

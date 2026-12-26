@@ -145,6 +145,27 @@ function sanitizeDisplayName(raw: unknown, fallback: string, maxLen: number = 64
   return cleaned || fallback;
 }
 
+const ALLOWED_GUILD_NAMES: Record<string, string> = {
+  guild_thien_thai: 'Thiên Thai Phường',
+  guild_phan_thien: 'Phần Thiên Các',
+  guild_van_kiem: 'Vạn Kiếm Sơn',
+  guild_doan_hon: 'Đoạn Hồn Cốc',
+};
+
+function sanitizeGuildId(raw: unknown): string {
+  if (typeof raw !== 'string') return 'Vạn Dân';
+  const trimmed = raw.trim();
+  return Object.prototype.hasOwnProperty.call(ALLOWED_GUILD_NAMES, trimmed) ? trimmed : 'Vạn Dân';
+}
+
+export interface GuildStanding {
+  guildId: string;
+  name: string;
+  memberCount: number;
+  totalDamage: number;
+  raidScore: number;
+}
+
 function sanitizeIdentifier(raw: unknown, fallback: string, maxLen: number = 64): string {
   if (typeof raw !== 'string') return fallback;
   const cleaned = raw.replace(/[\p{C}<>\s]/gu, '').slice(0, maxLen);
@@ -348,6 +369,7 @@ export async function handleRequest(
 
       const playerId = sanitizeIdentifier(body.playerId, 'anonymous', 64);
       const playerName = sanitizeDisplayName(body.playerName, 'Thợ Rèn Ẩn Danh', 64);
+      const guildId = sanitizeGuildId(body.guildId);
       const clientIp = (
         request.headers.get('CF-Connecting-IP') ||
         request.headers.get('X-Forwarded-For')?.split(',')[0] ||
@@ -404,6 +426,7 @@ export async function handleRequest(
           vaultId,
           playerId,
           playerName,
+          guildId,
           damage,
           raidContribution,
           shatterPoints,
@@ -453,6 +476,16 @@ export async function handleRequest(
       return jsonResponse({
         success: true,
         leaderboard,
+        serverTime: now,
+      });
+    }
+
+    // 5a. GET /api/guilds - Đua công trạng 4 Phường Rèn thực tế từ D1
+    if (request.method === 'GET' && pathname === '/api/guilds') {
+      const guilds = await getGuildStandings(env, memoryStore);
+      return jsonResponse({
+        success: true,
+        guilds,
         serverTime: now,
       });
     }
@@ -857,6 +890,7 @@ async function applyStrikeToBoss(
     vaultId: number;
     playerId: string;
     playerName: string;
+    guildId: string;
     damage: number;
     raidContribution: number;
     shatterPoints: number;
@@ -924,16 +958,27 @@ async function applyStrikeToBoss(
     if (strike.playerId && (strike.damage > 0 || strike.raidContribution > 0)) {
       await env.DB.prepare(
         `
-        INSERT INTO leaderboard (player_id, player_name, total_damage, raid_score, last_hit_at)
-        VALUES (?, ?, ?, ?, ?)
+        INSERT INTO leaderboard (player_id, player_name, total_damage, raid_score, last_hit_at, guild_id)
+        VALUES (?, ?, ?, ?, ?, ?)
         ON CONFLICT(player_id) DO UPDATE SET
           total_damage = total_damage + excluded.total_damage,
           raid_score = raid_score + excluded.raid_score,
           player_name = excluded.player_name,
-          last_hit_at = excluded.last_hit_at
+          last_hit_at = excluded.last_hit_at,
+          guild_id = CASE
+            WHEN excluded.guild_id != 'Vạn Dân' THEN excluded.guild_id
+            ELSE leaderboard.guild_id
+          END
       `
       )
-        .bind(strike.playerId, strike.playerName, strike.damage, strike.raidContribution, now)
+        .bind(
+          strike.playerId,
+          strike.playerName,
+          strike.damage,
+          strike.raidContribution,
+          now,
+          strike.guildId
+        )
         .run();
     }
 
@@ -969,7 +1014,7 @@ async function applyStrikeToBoss(
     const existing = memoryStore.leaderboard.get(strike.playerId) || {
       player_id: strike.playerId,
       player_name: strike.playerName,
-      guild_id: 'Vạn Dân',
+      guild_id: strike.guildId,
       total_damage: 0,
       raid_score: 0,
       last_hit_at: now,
@@ -977,6 +1022,9 @@ async function applyStrikeToBoss(
     existing.total_damage += strike.damage;
     existing.raid_score += strike.raidContribution;
     existing.player_name = strike.playerName;
+    if (strike.guildId !== 'Vạn Dân') {
+      existing.guild_id = strike.guildId;
+    }
     existing.last_hit_at = now;
     memoryStore.leaderboard.set(strike.playerId, existing);
   }
@@ -985,6 +1033,63 @@ async function applyStrikeToBoss(
     state: { ...state },
     shatteredNow: previousHp > 0 && state.current_hp === 0,
   };
+}
+
+async function getGuildStandings(
+  env: Env,
+  memoryStore: MemoryStore
+): Promise<GuildStanding[]> {
+  const totals = new Map<string, GuildStanding>();
+  for (const [guildId, name] of Object.entries(ALLOWED_GUILD_NAMES)) {
+    totals.set(guildId, {
+      guildId,
+      name,
+      memberCount: 0,
+      totalDamage: 0,
+      raidScore: 0,
+    });
+  }
+
+  if (env.DB) {
+    try {
+      const { results } = await env.DB.prepare(
+        `
+        SELECT guild_id, COUNT(*) AS member_count, SUM(total_damage) AS total_damage, SUM(raid_score) AS raid_score
+        FROM leaderboard
+        GROUP BY guild_id
+      `
+      ).all<{
+        guild_id: string;
+        member_count: number;
+        total_damage: number;
+        raid_score: number;
+      }>();
+
+      for (const row of results || []) {
+        const slot = totals.get(row.guild_id);
+        if (slot) {
+          slot.memberCount = Number(row.member_count) || 0;
+          slot.totalDamage = Number(row.total_damage) || 0;
+          slot.raidScore = Number(row.raid_score) || 0;
+        }
+      }
+    } catch {
+      // Fall through to zeroed standings if table empty
+    }
+  } else {
+    for (const row of memoryStore.leaderboard.values()) {
+      const slot = totals.get(row.guild_id);
+      if (slot) {
+        slot.memberCount += 1;
+        slot.totalDamage += row.total_damage;
+        slot.raidScore += row.raid_score;
+      }
+    }
+  }
+
+  return Array.from(totals.values()).sort(
+    (a, b) => b.totalDamage - a.totalDamage || b.memberCount - a.memberCount
+  );
 }
 
 async function getLeaderboard(

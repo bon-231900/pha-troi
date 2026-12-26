@@ -33,6 +33,8 @@ import {
   AutoForgeSnapshot,
   AUTO_FORGE_UNLOCK_LEVELS,
   getTotalForgeLevel,
+  SUBCLASS_UNLOCK_FORGE_LEVEL,
+  type SubClassChoice,
 } from '../game/rules';
 
 import {
@@ -83,6 +85,8 @@ interface RightProgressionPanelProps {
   autoSalvageTiers?: { tierE: boolean; tierD: boolean; tierC: boolean };
   onToggleAutoSalvage?: (tierKey: 'tierE' | 'tierD' | 'tierC') => void;
   playerClass?: PlayerClassMeta;
+  subClassChoice?: SubClassChoice | null;
+  onSelectSubClass?: (choice: SubClassChoice) => void;
   runePouch?: RuneGem[];
   onTemperEquipment?: (slotKey: EquipmentSlotKey) => void;
   onAscendEquipment?: (slotKey: EquipmentSlotKey) => void;
@@ -280,8 +284,35 @@ function Forge({p}: {p: Props}) {
 function Skills({p}: {p: Props}) {
   const [stance,setStance] = useState<StanceKey>('Q');
   const next = FORGER_RANKS.find(rank => rank.tier>p.forgerRank.tier);
+  const totalForge = getTotalForgeLevel(p.upgrades);
+  const subUnlocked = totalForge >= SUBCLASS_UNLOCK_FORGE_LEVEL;
   return <>
     <div className="fl-line"><h3>{p.forgerRank.title.split(' (')[0]}</h3><small>{next ? formatInteger(next.damageRequired)+' sát thương để lên bậc' : 'Bậc tối đa'}</small></div>
+    {p.playerClass && <>
+      <div className="fl-line">
+        <h3>Chuyển chức · {p.playerClass.name}</h3>
+        <span className="fl-tag">{subUnlocked ? (p.subClassChoice ? 'Đã kích hoạt' : 'Sẵn sàng') : `Mở ở cấp lò ${SUBCLASS_UNLOCK_FORGE_LEVEL}`}</span>
+      </div>
+      <div className="grid grid-cols-1 gap-2">
+        {(['a', 'b'] as const).map((branch) => {
+          const meta = p.playerClass!.subClasses[branch];
+          const active = p.subClassChoice === branch;
+          return <article key={branch} className={'fl-card' + (active ? ' fl-current' : '')}>
+            <div className="fl-row">
+              <div className="grow">
+                <h4>{meta.name}</h4>
+                <small>{meta.focus}</small>
+              </div>
+              {active ? <span className="fl-ready">Đang dùng</span> :
+                <button className="fl-buy" disabled={!subUnlocked || !p.onSelectSubClass} onClick={() => p.onSelectSubClass?.(branch)}>
+                  {subUnlocked ? 'Chọn nhánh' : `Cấp ${SUBCLASS_UNLOCK_FORGE_LEVEL}`}
+                </button>}
+            </div>
+            <p>{meta.desc}</p>
+          </article>;
+        })}
+      </div>
+    </>}
     <div className="fl-filters">{(['Q','W','E','R'] as const).map(k =>
       <button key={k} aria-pressed={stance===k} onClick={() => setStance(k)}>{k}<small>{HAMMER_STANCES[k].name}</small></button>)}</div>
     {p.stanceSkills.filter(node => node.stance===stance).map(node => {

@@ -1,6 +1,6 @@
 import { boundedOffset } from '../../shared/daily';
 import { useForgeRun } from './game/useForgeRun';
-import { judgeStrike, parryWindow, quench, strikeRun, WARNING_MS } from './game/forgeRun';
+import { getVaultCombatRule, judgeStrike, quench, RUST_THRESHOLD, strikeRun } from './game/forgeRun';
 import { RunRelicModal } from './components/RunRelicModal';
 // Release build: silhouette-live-1793696800
 const APP_BUILD_VER = '20261103-multiplayer-p2p-v8';
@@ -72,6 +72,11 @@ import {
   getAutoForgeSnapshot,
   calculateOfflineProgression,
   OfflineProgressionResult,
+  getGuildAuraBonuses,
+  getContributionMilestoneBonuses,
+  getSubClassBonuses,
+  SUBCLASS_UNLOCK_FORGE_LEVEL,
+  type SubClassChoice,
 } from './game/rules';
 import { soundEngine } from './game/audio';
 import { hapticEngine } from './game/haptics';
@@ -180,7 +185,7 @@ export default function App({
         const parsed = JSON.parse(s);
         const vaultId = typeof parsed.currentVaultId === 'number' && parsed.currentVaultId >= 1 && parsed.currentVaultId <= 9 ? parsed.currentVaultId : 1;
         const vault = getCelestialVault(vaultId);
-        if (typeof parsed.bossHp === 'number' && parsed.bossHp >= 10_000_000 && parsed.bossHp <= vault.maxHp) {
+        if (typeof parsed.bossHp === 'number' && parsed.bossHp > 0 && parsed.bossHp <= vault.maxHp) {
           return parsed.bossHp;
         }
         return vault.maxHp;
@@ -733,6 +738,20 @@ export default function App({
   const userGuildIdRef = useRef<string>(userGuildId);
   userGuildIdRef.current = userGuildId;
 
+  const [subClassChoice, setSubClassChoice] = useState<SubClassChoice | null>(() => {
+    try {
+      const s = getInitialSaveString();
+      if (s) {
+        const parsed = JSON.parse(s);
+        if (parsed.subClassChoice === 'a' || parsed.subClassChoice === 'b') {
+          return parsed.subClassChoice;
+        }
+      }
+    } catch {}
+    return null;
+  });
+  const mysticHarmonicUntilRef = useRef<number>(0);
+
   const [guildHearths, setGuildHearths] = useState<Record<string, { level: number; exp: number }>>(() => {
     try {
       const s = getInitialSaveString();
@@ -834,6 +853,7 @@ export default function App({
     claimedMilestones,
     currentVaultId,
     userGuildId,
+    subClassChoice,
     guildHearths,
     serverFurnaceHeat,
     serverAnvilHp,
@@ -864,6 +884,7 @@ export default function App({
     claimedMilestones,
     currentVaultId,
     userGuildId,
+    subClassChoice,
     guildHearths,
     serverFurnaceHeat,
     serverAnvilHp,
@@ -907,11 +928,13 @@ export default function App({
     setShieldBreakTimeLeft,
   });
 
-  const { leaderboard, rankingPending, playerServerRank } = useServerWorldSync({
+  const { leaderboard, guildStandings, rankingPending, playerServerRank } = useServerWorldSync({
     currentVaultId,
     playerId,
     playerName,
+    userGuildId,
     rankingsVisible: isFlexCardOpen || rightPanelOpen,
+    guildsVisible: leftPanelOpen,
     hasReceivedInitialSyncRef,
     pendingServerBatchRef,
     setIsServerSynced,
@@ -1058,6 +1081,11 @@ export default function App({
       if (typeof parsed.userGuildId === 'string' && BLACKSMITH_GUILDS.some((g) => g.id === parsed.userGuildId)) {
         setUserGuildId(parsed.userGuildId);
       }
+      if (parsed.subClassChoice === 'a' || parsed.subClassChoice === 'b') {
+        setSubClassChoice(parsed.subClassChoice);
+      } else {
+        setSubClassChoice(null);
+      }
     } catch (e) {
       console.error('[Load Save Error]', e);
     }
@@ -1090,7 +1118,8 @@ export default function App({
     setCurrentVaultId(1);
     setClaimedMilestones([]);
     setGuildHearths({});
-    setUserGuildId('thiet_hai');
+    setUserGuildId('guild_thien_thai');
+    setSubClassChoice(null);
   }, []);
 
   // Helper to load a character slot profile into React state
@@ -1111,7 +1140,8 @@ export default function App({
       }
 
       const prog = profile.progress;
-      if (!isServerSynced && !hasReceivedInitialSyncRef.current && typeof prog.bossHp === 'number' && prog.bossHp >= 10_000_000) {
+      const progVault = getCelestialVault(typeof prog.currentVaultId === 'number' && prog.currentVaultId >= 1 ? prog.currentVaultId : 1);
+      if (!isServerSynced && !hasReceivedInitialSyncRef.current && typeof prog.bossHp === 'number' && prog.bossHp > 0 && prog.bossHp <= progVault.maxHp) {
         setBossHp(prog.bossHp);
       }
       setLinhThach(prog.linhThach || 0);
@@ -1173,9 +1203,14 @@ export default function App({
       }
       setClaimedMilestones(Array.isArray(prog.claimedMilestones) ? prog.claimedMilestones.map(String) : []);
       setCurrentVaultId(typeof prog.currentVaultId === 'number' ? prog.currentVaultId : 1);
-      setUserGuildId(prog.userGuildId || 'thiet_hai');
-
       const cls = getPlayerClass(profile.classId);
+      const validGuild =
+        typeof prog.userGuildId === 'string' && BLACKSMITH_GUILDS.some((g) => g.id === prog.userGuildId)
+          ? prog.userGuildId
+          : cls?.guildId || 'guild_thien_thai';
+      setUserGuildId(validGuild);
+      setSubClassChoice(prog.subClassChoice === 'a' || prog.subClassChoice === 'b' ? prog.subClassChoice : null);
+
       if (cls) setActiveStance(cls.stanceKey);
     },
     [googleUser]
@@ -1411,7 +1446,24 @@ export default function App({
 
   const arsenalBonuses = useMemo(() => calculateArsenalBonuses(equippedItems, upgrades), [equippedItems, upgrades]);
   const stanceSkillBonuses = useMemo(() => calculateStanceSkillBonuses(stanceSkills, activeStance), [stanceSkills, activeStance]);
-  const timingBonusMs = arsenalBonuses.perfectWindowMs + stanceSkillBonuses.perfectWindowMs;
+  const currentGuildHearthLevel = guildHearths[userGuildId]?.level ?? 1;
+  const guildAura = useMemo(
+    () => getGuildAuraBonuses(userGuildId, currentGuildHearthLevel),
+    [userGuildId, currentGuildHearthLevel]
+  );
+  const milestoneBonuses = useMemo(
+    () => getContributionMilestoneBonuses(claimedMilestones),
+    [claimedMilestones]
+  );
+  const subClassBonuses = useMemo(
+    () => getSubClassBonuses(playerClassId || 'thunder', subClassChoice),
+    [playerClassId, subClassChoice]
+  );
+  const vaultCombatRule = useMemo(() => getVaultCombatRule(currentVaultId), [currentVaultId]);
+  const timingBonusMs =
+    arsenalBonuses.perfectWindowMs +
+    stanceSkillBonuses.perfectWindowMs +
+    subClassBonuses.extraPerfectWindowMs;
   const { run, needle, counterWrapRef, counterRingRef, counterTextRef, live, commit, picking, pick, active: combatActive } = useForgeRun(
     ['play', activeSlotId, playerClassId, currentVaultId, gameState === 'gameover'].join('/'),
     gameState === 'playing' && !!playerClassId &&
@@ -1421,7 +1473,10 @@ export default function App({
     () => {
       setCombo(n => Math.floor(n / 2));
       canvasHandleRef.current?.spawnCombatText('TRƯỢT PHẢN CHẤN', 'Độ bền −12% · Chuỗi giảm một nửa', '#da5f4b', '#0d0b09', false);
-    }
+    },
+    currentVaultId,
+    subClassBonuses.extraParryMs,
+    subClassBonuses.heatFloorBonus
   );
   const trialW = !tutorialCompleted && tutorialStep === 3;
   const fever = isShieldBroken || run.fever > 0;
@@ -1696,6 +1751,8 @@ export default function App({
       setPersonalFractureCount(res.nextFractureCount);
 
       if (res.shardsBroken > 0) {
+        const prevCount = res.nextFractureCount - res.shardsBroken;
+        const hitMilestoneChest = Math.floor(res.nextFractureCount / 3) > Math.floor(prevCount / 3);
         setLinhThach((lt) => lt + res.rewards.linhThach);
         setIronDust((d) => d + res.rewards.ironDust);
         if (res.rewards.tinhHoa > 0) {
@@ -1703,19 +1760,35 @@ export default function App({
         }
         soundEngine.playGlobalBurstFanfare();
         canvasHandleRef.current?.spawnCombatText(
-          `VỠ MẢNH THIÊN ĐẠO x${res.shardsBroken}.`,
-          `+${res.rewards.linhThach} TT · +${res.rewards.ironDust} Bụi${res.rewards.tinhHoa > 0 ? ` · +${res.rewards.tinhHoa} Hỏa Tủy` : ''}`,
-          '#38BDF8',
-          '#FBBF24',
+          hitMilestoneChest ? `PHÁ ẤN MẢNH #${res.nextFractureCount}` : `MẢNH #${res.nextFractureCount} ĐÃ VỠ`,
+          `+${res.rewards.linhThach} TT · +${res.rewards.ironDust} Mạt Sắt${res.rewards.tinhHoa > 0 ? ` · +${res.rewards.tinhHoa} Hỏa Tủy` : ''}${hitMilestoneChest ? ' · CUỒNG NHIỆT 5S' : ''}`,
+          '#e3bc70',
+          '#b84231',
           true
         );
         appendCombatLog(
-          `[PHÁ MẢNH CÁ NHÂN #${res.nextFractureCount}] Nghiền nát ${res.shardsBroken} Mảnh Thiên Đạo. Nhận +${res.rewards.linhThach} TT, +${res.rewards.ironDust} Mạt Sắt${res.rewards.tinhHoa > 0 ? `, +${res.rewards.tinhHoa} Hỏa Tủy` : ''}.`,
+          `[PHÁ MẢNH #${res.nextFractureCount}] Vỡ ${res.shardsBroken} mảnh vòm. Nhận +${res.rewards.linhThach} TT, +${res.rewards.ironDust} Mạt Sắt${res.rewards.tinhHoa > 0 ? `, +${res.rewards.tinhHoa} Hỏa Tủy` : ''}.`,
           'gold'
         );
+        if (hitMilestoneChest) {
+          commit({ ...live.current, fever: Math.max(live.current.fever, 5000) });
+          const bonusRoll = rollLootDrop({
+            grade: 'PERFECT',
+            isOverdrive: true,
+            isShieldBreak: true,
+            magicFindPct: 120 + arsenalBonuses.magicFindPct + subClassBonuses.magicFindBonusPct,
+            vaultFloorId: currentVaultIdRef.current,
+            anvilPityCount: 99,
+          });
+          if (bonusRoll.gemDrop) {
+            setRunePouch((prev) => [bonusRoll.gemDrop!, ...prev]);
+            addLootToast({ type: 'gem', gem: bonusRoll.gemDrop });
+            appendCombatLog(`[RƯƠNG PHÁ ẤN #${res.nextFractureCount}] Thu được Phù Thạch [${bonusRoll.gemDrop.name}].`, 'gold');
+          }
+        }
       }
     },
-    [appendCombatLog]
+    [appendCombatLog, arsenalBonuses.magicFindPct, subClassBonuses.magicFindBonusPct, commit, live, addLootToast]
   );
   applyPersonalFractureDamageRef.current = applyPersonalFractureDamage;
 
@@ -1814,8 +1887,19 @@ export default function App({
       lastHeroStrikeTimeRef.current = now;
 
       const forge = live.current;
-      const hit = judgeStrike(forge, playerClassId === 'gravity', isShieldBroken, timingBonusMs, latency);
+      const harmonicBonus = performance.now() < mysticHarmonicUntilRef.current ? 25 : 0;
+      const hit = judgeStrike(
+        forge,
+        playerClassId === 'gravity',
+        isShieldBroken,
+        timingBonusMs + harmonicBonus,
+        latency,
+        currentVaultId,
+        subClassBonuses.extraParryMs
+      );
       const grade: JudgmentGrade = hit.perfect ? 'PERFECT' : 'GREAT';
+      const isDoubleParryHit = hit.parry && forge.counterFollowUp;
+      const isRustedHit = vaultCombatRule.rustEnabled && forge.rustStacks >= RUST_THRESHOLD;
 
 
       const outcome = calculateStrikeOutcome({
@@ -1830,6 +1914,8 @@ export default function App({
         globalBurstActive,
         anvilHeat: forge.heat,
         parry: hit.parry,
+        isDoubleParry: isDoubleParryHit,
+        isRusted: isRustedHit,
         relics: forge.relics,
         overheated: forge.overheat > 0,
         durability: forge.durability,
@@ -1843,6 +1929,9 @@ export default function App({
         serverFurnaceHeat,
         vaultMeltingThreshold: currentVault.meltingThreshold,
         isFrozenSky: serverFurnaceHeat < currentVault.meltingThreshold,
+        guildAura,
+        milestoneBonuses,
+        subClassBonuses,
       });
 
       const isCritHit = !!outcome.isCrit;
@@ -1873,11 +1962,20 @@ export default function App({
       hapticEngine.playStrike(isCritHit, isOverdriveNow);
 
       // 4. Update Anvil Heat (Nhiệt)
-      const nextRun = strikeRun(forge, hit, outcome.heatGain);
+      const nextRun = strikeRun(forge, hit, outcome.heatGain, currentVaultId, {
+        extraParryDurability: subClassBonuses.extraParryDurability,
+        feverBonusPct: guildAura.feverDurationBonusPct,
+      });
       commit(nextRun);
       if (hit.parry) {
-        canvasHandleRef.current?.spawnCombatText('PHẢN CHẤN ×5', nextRun.guard === 100 ? 'VỠ GIÁP · 120 BPM' : 'Áp lực +4', '#fff4d6', '#d4a24c', true);
-        appendCombatLog('Phản chấn · ' + outcome.damage + ' sát thương · Áp lực +4', 'gold');
+        const parryTitle = isDoubleParryHit ? 'SONG KÍCH ×8' : 'PHẢN CHẤN ×5';
+        const parrySub = nextRun.counterFollowUp
+          ? 'CHUẨN BỊ NHỊP 2'
+          : nextRun.guard === 100
+            ? 'VỠ GIÁP · 120 BPM'
+            : 'Áp lực +4';
+        canvasHandleRef.current?.spawnCombatText(parryTitle, parrySub, '#fff4d6', '#d4a24c', true);
+        appendCombatLog(`${parryTitle} · ${outcome.damage} sát thương · ${parrySub}`, 'gold');
       }
 
       // 4B. Stance W (Xích Lô): Burn Stacks Application
@@ -2087,7 +2185,7 @@ export default function App({
           grade,
           isOverdrive: outcome.triggeredOverdrive || overdriveActive,
           isShieldBreak: isShieldBroken,
-          magicFindPct: arsenalBonuses.magicFindPct,
+          magicFindPct: arsenalBonuses.magicFindPct + subClassBonuses.magicFindBonusPct,
           vaultFloorId: currentVaultId,
           anvilPityCount,
         });
@@ -2175,6 +2273,10 @@ export default function App({
       burnStacks,
       bossHp,
       currentVault,
+      guildAura,
+      milestoneBonuses,
+      subClassBonuses,
+      vaultCombatRule,
       addLootToast,
       appendCombatLog,
       applyPersonalFractureDamage,
@@ -2827,26 +2929,65 @@ export default function App({
       if (slotKey === 'W') {
         if (skillCooldowns.W > 0) return;
         setSkillCooldowns((prev) => ({ ...prev, W: sk.cooldownSec }));
-        const vent = quench(live.current, basePower);
-        commit(vent.run);
+        const inWhiteHot = live.current.heat >= 700 && live.current.heat <= 920;
+        const wBonusMult =
+          (1 + subClassBonuses.quenchDamageBonusPct / 100) *
+          (cls.id === 'fire' && inWhiteHot ? 2.0 : 1.0);
+        const wExtraDurability = cls.id === 'gravity' ? 6 : 0;
+        const vent = quench(live.current, basePower, wBonusMult, wExtraDurability);
+        const nextAfterW =
+          cls.id === 'gravity'
+            ? {
+                ...vent.run,
+                guard: vent.run.guard - 15 <= 0 ? 100 : vent.run.guard - 15,
+                fever: vent.run.guard - 15 <= 0 ? 20000 : vent.run.fever,
+              }
+            : vent.run;
+        commit(nextAfterW);
         if (vent.damage) {
           setBossHp(hp => Math.max(0, hp - vent.damage));
           setPlayerTotalDamage(n => n + vent.damage);
           applyPersonalFractureDamage(vent.damage);
           pendingServerBatchRef.current.damage += vent.damage;
-          appendCombatLog('Xả nhiệt · ' + vent.damage + ' sát thương xuyên giáp', 'gold');
+          appendCombatLog(
+            (vent.clearedRust ? '[PHÁ RỈ ĐỒNG ×1,35] ' : '') +
+              'Xả nhiệt · ' +
+              vent.damage +
+              ' sát thương xuyên giáp',
+            'gold'
+          );
         }
 
         if (cls.id === 'thunder') {
           soundEngine.playStanceSwitch('Q');
+          setOverdriveCharge((prev) => Math.min(OVERDRIVE_TOTAL_CAP, prev + 2));
           canvasHandleRef.current?.triggerThunderStorm(4, 1.4);
-          canvasHandleRef.current?.spawnCombatText('ĐẠP LÔI', 'XUYÊN GIÁP · ' + vent.damage, '#e3bc70', '#fff8e7', true);
+          canvasHandleRef.current?.spawnCombatText(
+            vent.clearedRust ? 'ĐẠP LÔI · PHÁ RỈ' : 'ĐẠP LÔI',
+            `XUYÊN GIÁP ${vent.damage} · +2 ÁP LỰC`,
+            '#e3bc70',
+            '#fff8e7',
+            true
+          );
         } else if (cls.id === 'fire') {
           soundEngine.playStanceSwitch('W');
-
-          setServerFurnaceHeat((sf) => Math.min(10000, sf + 100));
-          canvasHandleRef.current?.spawnCombatText('XẢ HƠI TÔI LỬA.', 'ĐIỀU HÒA LÒ & TRUYỀN +100°C VÀO SERVER', '#FF4D00', '#FFD700', true);
-          appendCombatLog('[XẢ HƠI TÔI LỬA] Xả tối đa 260°C và bơm +100°C vào lò chung.', 'gold');
+          setServerFurnaceHeat((sf) => Math.min(10000, sf + 120));
+          if (inWhiteHot) {
+            setBurnStacks((b) => Math.min(80, b + 6));
+          }
+          canvasHandleRef.current?.spawnCombatText(
+            inWhiteHot ? 'TÔI HỎA ×2' : 'TÔI HỎA',
+            inWhiteHot ? `BẠCH NHIỆT NỔ ${vent.damage} · +6 TRO TÀN` : `XẢ NHIỆT · +120°C LÒ CHUNG`,
+            '#d4523b',
+            '#e3bc70',
+            true
+          );
+          appendCombatLog(
+            inWhiteHot
+              ? `[TÔI HỎA] Xả trong Bạch Nhiệt nhân đôi sát thương (${vent.damage}) và khắc +6 tầng Tro Tàn.`
+              : '[TÔI HỎA] Xả tối đa 260°C và bơm +120°C vào lò chung.',
+            'gold'
+          );
         } else if (cls.id === 'gravity') {
           soundEngine.playStanceSwitch('E');
           setArmorRegenFrozenTime(5);
@@ -2854,13 +2995,17 @@ export default function App({
           setBossHp((hp) => Math.max(0, hp - dmg));
           setPlayerTotalDamage((prev) => prev + dmg);
           applyPersonalFractureDamage(dmg);
-          canvasHandleRef.current?.spawnCombatText('KHÓA MẠCH.', `KHÓA HỒI GIÁP 5S · -${dmg} DMG`, '#A855F7', '#FFFFFF', true);
-          appendCombatLog(`[KHÓA MẠCH] Đập nát Mái Vòm -${dmg} DMG và khóa cứng 100% tốc độ tự hồi giáp trong 5 giây.`, 'gold');
+          pendingServerBatchRef.current.damage += dmg;
+          canvasHandleRef.current?.spawnCombatText('KHÓA MẠCH', `PHÁ 15% GIÁP · +6% ĐỘ BỀN · -${dmg}`, '#e3bc70', '#b84231', true);
+          appendCombatLog(`[KHÓA MẠCH] Gây -${dmg} DMG, hồi +6% độ bền đe, phá 15% giáp riêng và khóa hồi giáp 5 giây.`, 'gold');
         } else if (cls.id === 'mystic') {
           soundEngine.playStanceSwitch('R');
+          mysticHarmonicUntilRef.current = performance.now() + 6000;
+          const bonusTT = Math.max(4, Math.round(vent.ventedHeat / 25));
+          setLinhThach((lt) => lt + bonusTT);
           setServerAnvilHp((ahp) => Math.min(10000, ahp + 150));
-          canvasHandleRef.current?.spawnCombatText('HỒI ĐE CỔ CHUNG.', 'HỒI PHỤC +150 ĐỘ BỀN ĐẠI ĐE SERVER', '#10B981', '#FFFFFF', true);
-          appendCombatLog('[HỒI ĐE CỔ CHUNG] Sóng âm bao bọc xưởng rèn, hồi phục +150 Độ Bền Đại Đe Server.', 'cyan');
+          canvasHandleRef.current?.spawnCombatText('THANH ÂM HỘ ĐE', `+25 MS NHỊP (6S) · +${bonusTT} TT`, '#4f9a7c', '#e3bc70', true);
+          appendCombatLog(`[THANH ÂM HỘ ĐE] Nới cửa sổ nhịp +25 ms trong 6 giây, thưởng +${bonusTT} TT và hồi +150 độ bền Đe chung.`, 'cyan');
         }
       } else if (slotKey === 'E') {
         if (overdriveCharge < 8) {
@@ -2870,40 +3015,44 @@ export default function App({
         if (skillCooldowns.E > 0) return;
         setOverdriveCharge((prev) => Math.max(0, prev - 8));
         setSkillCooldowns((prev) => ({ ...prev, E: sk.cooldownSec }));
+        const skillMult = 1 + subClassBonuses.skillDamageBonusPct / 100;
 
         if (cls.id === 'thunder') {
           soundEngine.playGlobalBurstFanfare();
-          const dmg = Math.round(basePower * 6 + combo * 25);
+          const dmg = Math.round((basePower * 6 + combo * 25) * skillMult);
           setBossHp((hp) => Math.max(0, hp - dmg));
           setPlayerTotalDamage((prev) => prev + dmg);
           applyPersonalFractureDamage(dmg);
+          pendingServerBatchRef.current.damage += dmg;
           canvasHandleRef.current?.triggerThunderStorm(8, 2.0);
-          canvasHandleRef.current?.spawnCombatText('BÁT LÔI TRỤY.', `8 LUỒNG SÉT -${dmg} DMG`, '#e3bc70', '#c8a25a', true);
+          canvasHandleRef.current?.spawnCombatText('BÁT LÔI TRỤY', `8 LUỒNG SÉT · -${dmg} DMG`, '#e3bc70', '#c8a25a', true);
           appendCombatLog(`[BÁT LÔI TRỤY] Xả 8 luồng sét giáng -${dmg} DMG vào Bầu Trời.`, 'gold');
         } else if (cls.id === 'fire') {
           soundEngine.playGlobalBurstFanfare();
-          const detonateDmg = Math.round(burnStacks * 150 + basePower * 3.5);
+          const detonateDmg = Math.round((burnStacks * 150 + basePower * 3.5) * skillMult);
           setBossHp((hp) => Math.max(0, hp - detonateDmg));
           setPlayerTotalDamage((prev) => prev + detonateDmg);
           applyPersonalFractureDamage(detonateDmg);
+          pendingServerBatchRef.current.damage += detonateDmg;
           setBurnStacks((prev) => Math.floor(prev * 0.5));
-          canvasHandleRef.current?.spawnCombatText('LÒ NỔ TRO TÀN.', `KÍCH NỔ TRO TÀN: -${detonateDmg} DMG`, '#FF4D00', '#FFFFFF', true);
-          appendCombatLog(`[LÒ NỔ TRO TÀN] Kích nổ Tro Tàn giáng -${detonateDmg} DMG và làm mềm giáp Bầu Trời -20%.`, 'gold');
+          canvasHandleRef.current?.spawnCombatText('LÒ NỔ TRO TÀN', `KÍCH NỔ TRO TÀN · -${detonateDmg} DMG`, '#d4523b', '#e3bc70', true);
+          appendCombatLog(`[LÒ NỔ TRO TÀN] Kích nổ Tro Tàn giáng -${detonateDmg} DMG và làm mềm giáp Bầu Trời.`, 'gold');
         } else if (cls.id === 'gravity') {
           soundEngine.playGlobalBurstFanfare();
-          const dmg = Math.round(basePower * 7.5);
+          const dmg = Math.round(basePower * 7.5 * skillMult);
           setBossHp((hp) => Math.max(0, hp - dmg));
           setPlayerTotalDamage((prev) => prev + dmg);
           applyPersonalFractureDamage(dmg);
+          pendingServerBatchRef.current.damage += dmg;
           setResonanceStrikes((res) => Math.min(50, res + 20));
-          canvasHandleRef.current?.spawnCombatText('TRẤN ĐỊA CHẤN.', `-20 ĐIỂM PHÁ GIÁP · -${dmg} DMG`, '#A855F7', '#FFFFFF', true);
-          appendCombatLog(`[TRẤN ĐỊA CHẤN] Không gian nứt vỡ. Trừ thẳng -20 nhát Phá Giáp và giáng -${dmg} DMG.`, 'gold');
+          canvasHandleRef.current?.spawnCombatText('TRẤN ĐỊA CHẤN', `-20 ĐIỂM PHÁ GIÁP · -${dmg} DMG`, '#e3bc70', '#b84231', true);
+          appendCombatLog(`[TRẤN ĐỊA CHẤN] Giáng -${dmg} DMG và trừ thẳng 20 điểm Phá Giáp.`, 'gold');
         } else if (cls.id === 'mystic') {
           soundEngine.playGlobalBurstFanfare();
           setOverdriveCharge((prev) => Math.min(OVERDRIVE_TOTAL_CAP, prev + 2));
           setServerAnvilHp((ahp) => Math.min(10000, ahp + 200));
-          canvasHandleRef.current?.spawnCombatText('VẠN CHUNG CỘNG HƯỞNG.', '+2 OD & +15% CRIT TOÀN KÊNH', '#10B981', '#FFD700', true);
-          appendCombatLog('[VẠN CHUNG CỘNG HƯỞNG] Năng lượng sóng âm vang vọng toàn kênh. Nạp +2 OD và tăng Crit cho toàn server.', 'cyan');
+          canvasHandleRef.current?.spawnCombatText('VẠN CHUNG CỘNG HƯỞNG', '+2 ÁP LỰC · +200 ĐỘ BỀN ĐE', '#4f9a7c', '#e3bc70', true);
+          appendCombatLog('[VẠN CHUNG CỘNG HƯỞNG] Vang chuông đồng cổ nạp +2 Áp lực và hồi +200 độ bền Đe chung.', 'cyan');
         }
       } else if (slotKey === 'R') {
         if (overdriveCharge < 16) {
@@ -2913,50 +3062,68 @@ export default function App({
         if (skillCooldowns.R > 0) return;
         setOverdriveCharge((prev) => Math.max(0, prev - 16));
         setSkillCooldowns((prev) => ({ ...prev, R: sk.cooldownSec }));
+        const skillMult = 1 + subClassBonuses.skillDamageBonusPct / 100;
 
         if (cls.id === 'thunder') {
           soundEngine.playGlobalBurstFanfare();
-          const ultDmg = Math.round(basePower * 16);
+          const ultDmg = Math.round(basePower * 16 * skillMult);
           setBossHp((hp) => Math.max(0, hp - ultDmg));
           setPlayerTotalDamage((prev) => prev + ultDmg);
           applyPersonalFractureDamage(ultDmg);
+          pendingServerBatchRef.current.damage += ultDmg;
           canvasHandleRef.current?.triggerThunderStorm(14, 2.8);
-          canvasHandleRef.current?.spawnCombatText('CỬU THIÊN LÔI ẤN.', `CỘT LÔI TỐI THƯỢNG -${ultDmg} DMG`, '#e3bc70', '#c8a25a', true);
-          appendCombatLog(`[CỬU THIÊN LÔI ẤN] Đại chiêu thức thứ 4. Triệu hồi cột lôi xé toạc Mái Vòm -${ultDmg} DMG (khuếch đại x2.2 Raid).`, 'gold');
+          canvasHandleRef.current?.spawnCombatText('CỬU THIÊN LÔI ẤN', `CỘT LÔI TỐI THƯỢNG · -${ultDmg} DMG`, '#e3bc70', '#c8a25a', true);
+          appendCombatLog(`[CỬU THIÊN LÔI ẤN] Triệu hồi cột Kim Lôi giáng -${ultDmg} DMG thẳng vào lõi Vòm Trời.`, 'gold');
         } else if (cls.id === 'fire') {
           soundEngine.playGlobalBurstFanfare();
-          const ultDmg = Math.round(basePower * 15);
+          const ultDmg = Math.round(basePower * 15 * skillMult);
           setBossHp((hp) => Math.max(0, hp - ultDmg));
           setPlayerTotalDamage((prev) => prev + ultDmg);
           applyPersonalFractureDamage(ultDmg);
+          pendingServerBatchRef.current.damage += ultDmg;
           setServerFurnaceHeat((prev) => Math.min(10000, prev + 2000));
           setFurnaceOverheatTimeLeft(15);
-          canvasHandleRef.current?.spawnCombatText('PHẦN THIÊN ĐỈNH.', `MẶT TRỜI RỰC CHÁY: -${ultDmg} DMG · +2,000°C · QUÁ NHIỆT 15S`, '#FF4D00', '#FFD700', true);
-          appendCombatLog(`[PHẦN THIÊN ĐỈNH] Đại chiêu thức thứ 4. Lò Rèn bốc cháy ngút trời: Bơm +2,000°C và duy trì trạng thái Quá Nhiệt trong 15 giây.`, 'gold');
+          canvasHandleRef.current?.spawnCombatText('PHẦN THIÊN ĐỈNH', `-${ultDmg} DMG · +2.000°C · GIỮ NHIỆT 15S`, '#d4523b', '#e3bc70', true);
+          appendCombatLog(`[PHẦN THIÊN ĐỈNH] Giáng -${ultDmg} DMG, bơm +2.000°C và giữ nhiệt lò trong 15 giây.`, 'gold');
         } else if (cls.id === 'gravity') {
           soundEngine.playGlobalBurstFanfare();
           const mult = isShieldBroken || bossHp <= currentVault.maxHp * 0.3 ? 5.0 : 2.5;
-          const ultDmg = Math.round(basePower * 16 * (mult / 2.5));
+          const ultDmg = Math.round(basePower * 16 * (mult / 2.5) * skillMult);
           setBossHp((hp) => Math.max(0, hp - ultDmg));
           setPlayerTotalDamage((prev) => prev + ultDmg);
           applyPersonalFractureDamage(ultDmg);
-          canvasHandleRef.current?.spawnCombatText('ĐOẠN KHUNG CHÙY.', `TRẢM SÁT BẠO KÍCH: -${ultDmg} DMG`, '#A855F7', '#FF1A53', true);
-          appendCombatLog(`[ĐOẠN KHUNG CHÙY] Đại chiêu thức thứ 4. Đại chùy phán quyết giáng đòn kết liễu -${ultDmg} DMG.`, 'gold');
+          pendingServerBatchRef.current.damage += ultDmg;
+          canvasHandleRef.current?.spawnCombatText('ĐOẠN KHUNG CHÙY', `TRẢM SÁT BẠO KÍCH · -${ultDmg} DMG`, '#e3bc70', '#b84231', true);
+          appendCombatLog(`[ĐOẠN KHUNG CHÙY] Đại chùy phán quyết giáng -${ultDmg} DMG.`, 'gold');
         } else if (cls.id === 'mystic') {
           soundEngine.playGlobalBurstFanfare();
-          const ultDmg = Math.round(basePower * 12);
+          const ultDmg = Math.round(basePower * 12 * skillMult);
           setBossHp((hp) => Math.max(0, hp - ultDmg));
           setPlayerTotalDamage((prev) => prev + ultDmg);
           applyPersonalFractureDamage(ultDmg);
+          pendingServerBatchRef.current.damage += ultDmg;
           setShieldBreakTimeLeft((prev) => prev + 8);
-          canvasHandleRef.current?.spawnCombatText('ĐỊNH NHỊP TRƯỜNG MINH.', `KÉO DÀI VỠ GIÁP +8S · +50% MF TOÀN RAID`, '#10B981', '#FFD700', true);
-          appendCombatLog('[ĐỊNH NHỊP TRƯỜNG MINH] Đại chiêu thức thứ 4. Cố định trạng thái Vỡ Giáp thêm +8 giây và tăng +50% Magic Find cho toàn Raid.', 'gold');
+          canvasHandleRef.current?.spawnCombatText('ĐỊNH NHỊP TRƯỜNG MINH', `VỠ GIÁP +8S · -${ultDmg} DMG`, '#4f9a7c', '#e3bc70', true);
+          appendCombatLog(`[ĐỊNH NHỊP TRƯỜNG MINH] Giáng -${ultDmg} DMG và kéo dài trạng thái Vỡ Giáp thêm +8 giây.`, 'gold');
         }
       }
     },
-    [combatActive, live, commit, trialW, playerClassId, upgrades, skillCooldowns, overdriveCharge, basePower, combo, burnStacks, isShieldBroken, bossHp, currentVault, tutorialCompleted, tutorialStep, appendCombatLog, applyPersonalFractureDamage]
+    [combatActive, live, commit, trialW, playerClassId, upgrades, skillCooldowns, overdriveCharge, basePower, combo, burnStacks, isShieldBroken, bossHp, currentVault, subClassBonuses.quenchDamageBonusPct, subClassBonuses.skillDamageBonusPct, appendCombatLog, applyPersonalFractureDamage]
   );
   handleCastClassSkillRef.current = handleCastClassSkill;
+
+  const handleSelectSubClass = useCallback(
+    (choice: SubClassChoice) => {
+      if (totalForgeLevel < SUBCLASS_UNLOCK_FORGE_LEVEL) return;
+      const cls = getPlayerClass(playerClassId || 'thunder');
+      const meta = cls.subClasses[choice];
+      setSubClassChoice(choice);
+      soundEngine.playGlobalBurstFanfare();
+      canvasHandleRef.current?.spawnCombatText(`CHUYỂN CHỨC · ${meta.name}`, meta.desc, '#e3bc70', '#b84231', true);
+      appendCombatLog(`[CHUYỂN CHỨC] Kích hoạt nhánh [${meta.name}]: ${meta.desc}`, 'gold');
+    },
+    [totalForgeLevel, playerClassId, appendCombatLog]
+  );
 
 
   // Claim Personal Contribution Tier Handler
@@ -3234,6 +3401,29 @@ export default function App({
               isShieldBroken={isShieldBroken}
               compact
             />
+            {(currentVaultId >= 2 || run.relics.length > 0) && (
+              <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[10px] font-tech">
+                {currentVaultId >= 2 && (
+                  <span
+                    className={`px-2 py-0.5 rounded-[4px] border ${
+                      vaultCombatRule.rustEnabled && run.rustStacks >= RUST_THRESHOLD
+                        ? 'bg-pt-cinnabar/25 border-pt-cinnabar text-pt-ivory'
+                        : 'bg-pt-basalt/90 border-pt-hairline text-pt-brass-bright'
+                    }`}
+                    title={vaultCombatRule.summary}
+                  >
+                    {vaultCombatRule.rustEnabled && run.rustStacks >= RUST_THRESHOLD
+                      ? 'RỈ ĐỒNG (−20%) · XẢ W'
+                      : `Luật tầng: ${vaultCombatRule.tag}`}
+                  </span>
+                )}
+                {run.relics.length > 0 && (
+                  <span className="px-2 py-0.5 rounded-[4px] border border-pt-hairline bg-pt-basalt/90 text-pt-ivory-dim">
+                    Khắc ấn phiên · {run.relics.length}/6
+                  </span>
+                )}
+              </div>
+            )}
           </div>
         )}
       </div>
@@ -3368,6 +3558,7 @@ export default function App({
             userGuildId={userGuildId}
             onSelectGuild={handleSelectGuild}
             guildHearths={guildHearths}
+            guildStandings={guildStandings}
             onDonateHearth={handleDonateHearth}
             linhThach={linhThach}
           />}
@@ -3426,6 +3617,8 @@ export default function App({
               onAscendItem={handleAscendItem}
               onToggleAutoSalvage={handleToggleAutoSalvage}
               playerClass={getPlayerClass(playerClassId || 'thunder')}
+              subClassChoice={subClassChoice}
+              onSelectSubClass={handleSelectSubClass}
               runePouch={runePouch}
               onTemperEquipment={handleTemperEquipment}
               onAscendEquipment={handleAscendEquipment}

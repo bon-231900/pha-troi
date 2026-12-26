@@ -10,6 +10,7 @@ import {
   BLACKSMITH_GUILDS,
   getGuild,
 } from '../game/rules';
+import type { GuildStandingEntry } from '../game/serverSync';
 
 export interface CombatLogEntry {
   id: number;
@@ -45,6 +46,7 @@ interface LeftTacticalPanelProps {
   userGuildId?: string;
   onSelectGuild?: (guildId: string) => void;
   guildHearths?: Record<string, { level: number; exp: number }>;
+  guildStandings?: GuildStandingEntry[];
   onDonateHearth?: (guildId: string, amount: number) => void;
   linhThach?: number;
   stanceWeave?: { previousStance: StanceKey; timeLeftSec: number } | null;
@@ -68,6 +70,7 @@ export const LeftTacticalPanel: React.FC<LeftTacticalPanelProps> = ({
   userGuildId = 'guild_thien_thai',
   onSelectGuild,
   guildHearths = {},
+  guildStandings = [],
   onDonateHearth,
   linhThach = 0,
   stanceWeave,
@@ -160,12 +163,31 @@ export const LeftTacticalPanel: React.FC<LeftTacticalPanelProps> = ({
           <p>{currentGuild.auraPerk}</p>
           <div className="fl-actions">{[50,200].map(n => <button key={n} disabled={!onDonateHearth || linhThach<n} onClick={() => onDonateHearth?.(userGuildId,n)}>Góp {n} Tinh Thạch</button>)}</div>
         </article>
-        <h3>Các phường rèn</h3>
-        {BLACKSMITH_GUILDS.map(g => <article key={g.id} className={'fl-card'+(g.id===userGuildId?' fl-current':'')}>
-          <div className="fl-line"><h4>{g.name} · {g.preferredStance}</h4><small>{g.memberCount} thành viên</small></div>
-          <p>{g.motto}</p><small>{g.auraPerk}</small>
-          {g.id===userGuildId ? <span className="fl-ready">Đang tham gia</span> : <button disabled={!onSelectGuild} onClick={() => onSelectGuild?.(g.id)}>Gia nhập</button>}
-        </article>)}
+        <h3>Đua công trạng 4 phường rèn</h3>
+        {(() => {
+          const standingMap = new Map(guildStandings.map((s) => [s.guildId, s]));
+          const totalGuildDmg = guildStandings.reduce((acc, s) => acc + s.totalDamage, 0);
+          const orderedGuilds = [...BLACKSMITH_GUILDS].sort((a, b) => {
+            const da = standingMap.get(a.id)?.totalDamage ?? 0;
+            const db = standingMap.get(b.id)?.totalDamage ?? 0;
+            return db - da;
+          });
+          return orderedGuilds.map((g, idx) => {
+            const liveStanding = standingMap.get(g.id);
+            const dmg = liveStanding?.totalDamage ?? 0;
+            const members = liveStanding?.memberCount ?? 0;
+            const pct = totalGuildDmg > 0 ? Math.round((dmg / totalGuildDmg) * 100) : 0;
+            return <article key={g.id} className={'fl-card'+(g.id===userGuildId?' fl-current':'')}>
+              <div className="fl-line">
+                <h4>#{idx + 1} · {g.name} · {g.preferredStance}</h4>
+                <small>{members > 0 ? `${members} thợ · ${formatInteger(dmg)} DMG` : 'Chưa ghi công'}</small>
+              </div>
+              {totalGuildDmg > 0 && <progress aria-label={g.name} value={pct} max={100} />}
+              <p>{g.motto}</p><small>{g.auraPerk}</small>
+              {g.id===userGuildId ? <span className="fl-ready">Đang tham gia</span> : <button disabled={!onSelectGuild} onClick={() => onSelectGuild?.(g.id)}>Gia nhập</button>}
+            </article>;
+          });
+        })()}
       </>}
       {activeTab==='vaults' && <>
         <div className="fl-line"><h3>Chọn tầng trời</h3><b>Tầng {currentVaultId} / {CELESTIAL_VAULTS.length}</b></div>

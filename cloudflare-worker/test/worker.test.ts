@@ -176,10 +176,10 @@ describe('9-Floor CELESTIAL_VAULTS Sync & Schema', () => {
       assert.equal(body.currentArmor, cfg.maxArmor);
     }
 
-    assert.equal(VAULT_CONFIGS[5].meltingThreshold, 8500);
-    assert.equal(VAULT_CONFIGS[9].maxHp, 2_500_000_000_000);
-    assert.equal(VAULT_CONFIGS[9].maxArmor, 18000);
-    assert.equal(VAULT_CONFIGS[9].armorRegenPerSec, 380);
+    assert.equal(VAULT_CONFIGS[5].meltingThreshold, 6500);
+    assert.equal(VAULT_CONFIGS[9].maxHp, 4_000_000_000);
+    assert.equal(VAULT_CONFIGS[9].maxArmor, 8500);
+    assert.equal(VAULT_CONFIGS[9].armorRegenPerSec, 250);
   });
 
   it('rejects invalid vaultId (0, 10, abc, 1.5, 1abc) with 400 across boss endpoints', async () => {
@@ -234,15 +234,15 @@ describe('9-Floor CELESTIAL_VAULTS Sync & Schema', () => {
     const body = await readJson(res);
 
     assert.equal(body.name, 'Cổ Đồng Thiên');
-    assert.equal(body.maxHp, 4_500_000_000);
-    assert.equal(body.currentHp, 2_250_000_000); // 50% preserved
-    assert.equal(body.maxArmor, 1000);
-    assert.equal(body.currentArmor, 500); // 50% preserved
+    assert.equal(body.maxHp, 8_000_000);
+    assert.equal(body.currentHp, 4_000_000); // 50% preserved
+    assert.equal(body.maxArmor, 900);
+    assert.equal(body.currentArmor, 450); // 50% preserved
 
     const persisted = raw.prepare('SELECT name, max_hp, current_hp, max_armor, current_armor FROM boss_state WHERE vault_id = 2').get() as Record<string, unknown>;
     assert.equal(persisted.name, 'Cổ Đồng Thiên');
-    assert.equal(persisted.max_hp, 4_500_000_000);
-    assert.equal(persisted.current_hp, 2_250_000_000);
+    assert.equal(persisted.max_hp, 8_000_000);
+    assert.equal(persisted.current_hp, 4_000_000);
   });
 
   it('handles 30s shield break trigger, mid-shatter immunity, and automatic expiry restoration', async () => {
@@ -837,10 +837,10 @@ describe('Fail-Closed SESSION_SECRET, Cloud Save/Load & Admin Reset', () => {
     const state = resetBody.state as Record<string, unknown>;
     assert.equal(state.vaultId, 5);
     assert.equal(state.name, 'Xích Diễm Giới');
-    assert.equal(state.currentHp, 75_000_000_000);
-    assert.equal(state.maxHp, 75_000_000_000);
-    assert.equal(state.currentArmor, 4200);
-    assert.equal(state.maxArmor, 4200);
+    assert.equal(state.currentHp, 160_000_000);
+    assert.equal(state.maxHp, 160_000_000);
+    assert.equal(state.currentArmor, 2800);
+    assert.equal(state.maxArmor, 2800);
     assert.equal(state.shatterUntil, 0);
     assert.equal(state.isShieldBroken, false);
   });
@@ -1013,6 +1013,41 @@ describe('Security Hardening: Origin Allowlist, Payload Limit & Strike Rate-Limi
       env
     );
     assert.equal(allowedAgain.status, 200);
+    raw.close();
+  });
+
+  it('tracks valid guildId on strikes and aggregates 4-guild standings via GET /api/guilds', async () => {
+    const { db, raw } = createTestD1();
+    const app = createApp({ now: () => 1_700_000_000_000 });
+    const env: Env = { DB: db };
+
+    await app.fetch(
+      new Request('https://phatroi.com/api/boss/strike', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ playerId: 'g1', playerName: 'A', guildId: 'guild_phan_thien', vaultId: 1, damage: 45_000 }),
+      }),
+      env
+    );
+    await app.fetch(
+      new Request('https://phatroi.com/api/boss/strike', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ playerId: 'g2', playerName: 'B', guildId: 'guild_thien_thai', vaultId: 1, damage: 20_000 }),
+      }),
+      env
+    );
+
+    const res = await app.fetch(new Request('https://phatroi.com/api/guilds'), env);
+    assert.equal(res.status, 200);
+    const data = await readJson(res);
+    const guilds = data.guilds as Array<{ guildId: string; memberCount: number; totalDamage: number }>;
+    assert.equal(guilds.length, 4);
+    assert.equal(guilds[0].guildId, 'guild_phan_thien');
+    assert.equal(guilds[0].totalDamage, 45_000);
+    assert.equal(guilds[0].memberCount, 1);
+    assert.equal(guilds[1].guildId, 'guild_thien_thai');
+    assert.equal(guilds[1].totalDamage, 20_000);
     raw.close();
   });
 });

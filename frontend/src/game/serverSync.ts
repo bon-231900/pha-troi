@@ -24,12 +24,21 @@ export interface ServerBossState {
 export interface ServerStrikePayload {
   playerId: string;
   playerName: string;
+  guildId?: string;
   vaultId: number;
   damage: number;
   raidContribution: number;
   shatterPoints: number;
   furnaceCooling: number;
   anvilRepair: number;
+}
+
+export interface GuildStandingEntry {
+  guildId: string;
+  name: string;
+  memberCount: number;
+  totalDamage: number;
+  raidScore: number;
 }
 
 export interface LeaderboardEntry {
@@ -172,6 +181,31 @@ class ServerSyncClient {
       }
     } catch {
       // Bỏ qua lỗi leaderboard
+    }
+    return [];
+  }
+
+  public async fetchGuildStandings(): Promise<GuildStandingEntry[]> {
+    try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 4000);
+
+      const res = await fetch(`${this.primaryBaseUrl}/guilds?_t=${Date.now()}`, {
+        method: 'GET',
+        headers: { 'Accept': 'application/json' },
+        signal: controller.signal,
+      });
+
+      clearTimeout(timeoutId);
+
+      if (res.ok) {
+        const json = (await res.json()) as { success: boolean; guilds?: GuildStandingEntry[] };
+        if (json && Array.isArray(json.guilds)) {
+          return json.guilds;
+        }
+      }
+    } catch {
+      // Non-fatal fallback
     }
     return [];
   }

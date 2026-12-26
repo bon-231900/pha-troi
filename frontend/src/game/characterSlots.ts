@@ -33,6 +33,7 @@ export interface CharacterSlotProgress {
   claimedMilestones: string[] | number[] | Record<string | number, boolean>;
   currentVaultId: number;
   userGuildId?: string | null;
+  subClassChoice?: 'a' | 'b' | null;
   guildHearths?: Record<string, any>;
   serverFurnaceHeat?: number;
   serverAnvilHp?: number;

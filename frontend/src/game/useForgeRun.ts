@@ -13,12 +13,25 @@ function hasVisibleRunDelta(prev: ForgeRun, next: ForgeRun): boolean {
     prev.parries !== next.parries ||
     prev.relics.length !== next.relics.length ||
     prev.choices.length !== next.choices.length ||
-    prev.started !== next.started
+    prev.started !== next.started ||
+    prev.rustStacks !== next.rustStacks ||
+    prev.counterFollowUp !== next.counterFollowUp
   );
 }
 
-export function useForgeRun(session: string, enabled: boolean, broken: boolean, gravity: boolean,
-  keepHeat: boolean, decayReductionPct: number, latency: number, onMiss: () => void) {
+export function useForgeRun(
+  session: string,
+  enabled: boolean,
+  broken: boolean,
+  gravity: boolean,
+  keepHeat: boolean,
+  decayReductionPct: number,
+  latency: number,
+  onMiss: () => void,
+  vaultId = 1,
+  extraParryMs = 0,
+  heatFloorBonus = 0
+) {
   const [run, setRun] = useState(newRun);
   const needle = useRef<HTMLSpanElement>(null);
   const counterWrapRef = useRef<HTMLDivElement>(null);
@@ -49,12 +62,23 @@ export function useForgeRun(session: string, enabled: boolean, broken: boolean, 
     let last = performance.now();
     let paint = last;
     let frame: number;
-    const windowMs = parryWindow(gravity);
+    const windowMs = parryWindow(gravity, extraParryMs);
     function tick(now: number) {
       const dt = Math.max(0, Math.min(100, now - last));
       last = now;
       if (!document.hidden) {
-        const next = advanceRun(live.current, dt, broken, keepHeat, gravity, decayReductionPct, latency);
+        const next = advanceRun(
+          live.current,
+          dt,
+          broken,
+          keepHeat,
+          gravity,
+          decayReductionPct,
+          latency,
+          vaultId,
+          extraParryMs,
+          heatFloorBonus
+        );
         live.current = next.run;
         if (needle.current) {
           needle.current.style.left = ((next.run.phase + .5) % 1) * 100 + '%';
@@ -69,10 +93,11 @@ export function useForgeRun(session: string, enabled: boolean, broken: boolean, 
                 'scale(' + (1 + Math.max(0, next.run.counter) / 560).toFixed(3) + ')';
             }
             if (counterTextRef.current) {
+              const prefix = next.run.counterFollowUp ? 'SONG KÍCH' : 'THIÊN PHẠT';
               counterTextRef.current.textContent =
                 next.run.counter <= windowMs
                   ? 'GÕ NGAY · Q'
-                  : 'THIÊN PHẠT · ' + (Math.max(0, next.run.counter) / 1000).toFixed(1) + ' s';
+                  : prefix + ' · ' + (Math.max(0, next.run.counter) / 1000).toFixed(1) + ' s';
             }
           } else if (wrap.style.display !== 'none') {
             wrap.style.display = 'none';
@@ -90,6 +115,6 @@ export function useForgeRun(session: string, enabled: boolean, broken: boolean, 
     }
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [active, run.started, broken, gravity, keepHeat, decayReductionPct, latency]);
+  }, [active, run.started, broken, gravity, keepHeat, decayReductionPct, latency, vaultId, extraParryMs, heatFloorBonus]);
   return { run, needle, counterWrapRef, counterRingRef, counterTextRef, live, commit, pick, active, picking };
 }

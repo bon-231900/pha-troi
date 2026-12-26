@@ -38,15 +38,15 @@ interface ExpectedVaultSpec {
 }
 
 const CANONICAL_CELESTIAL_VAULTS: ExpectedVaultSpec[] = [
-  { vaultId: 1, name: 'Thiết Vân Vòm', maxHp: 1_500_000_000, maxArmor: 500 },
-  { vaultId: 2, name: 'Cổ Đồng Thiên', maxHp: 4_500_000_000, maxArmor: 1000 },
-  { vaultId: 3, name: 'Lôi Tiêu Điện', maxHp: 12_000_000_000, maxArmor: 1800 },
-  { vaultId: 4, name: 'Hàn Băng Thần', maxHp: 30_000_000_000, maxArmor: 2800 },
-  { vaultId: 5, name: 'Xích Diễm Giới', maxHp: 75_000_000_000, maxArmor: 4200 },
-  { vaultId: 6, name: 'Huyền Thủy Hải', maxHp: 180_000_000_000, maxArmor: 6000 },
-  { vaultId: 7, name: 'Bát Quái Phong', maxHp: 420_000_000_000, maxArmor: 8500 },
-  { vaultId: 8, name: 'Hư Không Đoạn', maxHp: 950_000_000_000, maxArmor: 12000 },
-  { vaultId: 9, name: 'Hỗn Độn Thiên', maxHp: 2_500_000_000_000, maxArmor: 18000 },
+  { vaultId: 1, name: 'Thiết Vân Vòm', maxHp: 2_500_000, maxArmor: 500 },
+  { vaultId: 2, name: 'Cổ Đồng Thiên', maxHp: 8_000_000, maxArmor: 900 },
+  { vaultId: 3, name: 'Lôi Tiêu Điện', maxHp: 24_000_000, maxArmor: 1400 },
+  { vaultId: 4, name: 'Hàn Băng Thần', maxHp: 65_000_000, maxArmor: 2000 },
+  { vaultId: 5, name: 'Xích Diễm Giới', maxHp: 160_000_000, maxArmor: 2800 },
+  { vaultId: 6, name: 'Huyền Thủy Hải', maxHp: 380_000_000, maxArmor: 3800 },
+  { vaultId: 7, name: 'Bát Quái Phong', maxHp: 850_000_000, maxArmor: 5000 },
+  { vaultId: 8, name: 'Hư Không Đoạn', maxHp: 1_800_000_000, maxArmor: 6500 },
+  { vaultId: 9, name: 'Hỗn Độn Thiên', maxHp: 4_000_000_000, maxArmor: 8500 },
 ];
 
 interface MockD1Options {
@@ -1247,14 +1247,14 @@ describe('4. /api/boss/reset fail-closed security', () => {
     const app = createApp({ now: () => BASE_NOW_MS });
     const env: Env = { DB: db, ADMIN_API_KEY: TEST_ADMIN_KEY };
 
-    // Damage and shatter floor 5 (maxArmor=4200; server clamps shatterPoints to 500 per strike)
+    // Damage and shatter floor 5 (maxArmor=2800; server clamps shatterPoints to 500 per strike)
     let struckState: Record<string, unknown> = {};
-    for (let i = 0; i < 9; i++) {
+    for (let i = 0; i < 6; i++) {
       const strikeRes = await app.fetch(
         postJson('/api/boss/strike', {
           vaultId: 5,
           playerId: 'tester',
-          damage: 25_000_000,
+          damage: 5_000_000,
           shatterPoints: 500,
           furnaceCooling: 300,
         }),
@@ -1263,7 +1263,7 @@ describe('4. /api/boss/reset fail-closed security', () => {
       assert.equal(strikeRes.status, 200);
       struckState = (await readJson<{ state: Record<string, unknown> }>(strikeRes)).state;
     }
-    assert.equal(struckState.currentHp, 75_000_000_000 - 9 * 25_000_000);
+    assert.equal(struckState.currentHp, 160_000_000 - 6 * 5_000_000);
     assert.equal(struckState.currentArmor, 0);
     assert.equal(struckState.shatterUntil, BASE_NOW_MS + SHIELD_BREAK_DURATION_MS);
     assert.equal(struckState.isShieldBroken, true);
@@ -1294,10 +1294,10 @@ describe('4. /api/boss/reset fail-closed security', () => {
     assert.equal(resetBody.success, true);
     assert.equal(resetBody.vaultId, 5);
     assert.equal(resetBody.state.name, 'Xích Diễm Giới');
-    assert.equal(resetBody.state.currentHp, 75_000_000_000);
-    assert.equal(resetBody.state.maxHp, 75_000_000_000);
-    assert.equal(resetBody.state.currentArmor, 4200);
-    assert.equal(resetBody.state.maxArmor, 4200);
+    assert.equal(resetBody.state.currentHp, 160_000_000);
+    assert.equal(resetBody.state.maxHp, 160_000_000);
+    assert.equal(resetBody.state.currentArmor, 2800);
+    assert.equal(resetBody.state.maxArmor, 2800);
     assert.equal(resetBody.state.serverFurnaceHeat, 0);
     assert.equal(resetBody.state.serverAnvilHp, DEFAULT_SERVER_ANVIL_HP);
     assert.equal(resetBody.state.shatterUntil, 0);
@@ -1459,17 +1459,17 @@ describe('5. 9-Floor CELESTIAL_VAULTS sync across GET /api/boss, POST /api/boss/
 
     assert.equal(body.vaultId, 2);
     assert.equal(body.name, 'Cổ Đồng Thiên');
-    assert.equal(body.currentHp, 4_500_000_000);
-    assert.equal(body.maxHp, 4_500_000_000);
-    assert.equal(body.currentArmor, 1000);
-    assert.equal(body.maxArmor, 1000);
+    assert.equal(body.currentHp, 8_000_000);
+    assert.equal(body.maxHp, 8_000_000);
+    assert.equal(body.currentArmor, 900);
+    assert.equal(body.maxArmor, 900);
 
     const persisted = staleFullD1.bossStates.get(2)!;
     assert.equal(persisted.name, 'Cổ Đồng Thiên');
-    assert.equal(persisted.current_hp, 4_500_000_000);
-    assert.equal(persisted.max_hp, 4_500_000_000);
-    assert.equal(persisted.current_armor, 1000);
-    assert.equal(persisted.max_armor, 1000);
+    assert.equal(persisted.current_hp, 8_000_000);
+    assert.equal(persisted.max_hp, 8_000_000);
+    assert.equal(persisted.current_armor, 900);
+    assert.equal(persisted.max_armor, 900);
 
     // Also verify proportional preservation when stale row already took damage (50% HP & 50% armor)
     const staleDamagedD1 = createMockD1({
@@ -1499,10 +1499,10 @@ describe('5. 9-Floor CELESTIAL_VAULTS sync across GET /api/boss, POST /api/boss/
       currentArmor: number;
       maxArmor: number;
     }>(damagedRes);
-    assert.equal(damagedBody.maxHp, 4_500_000_000);
-    assert.equal(damagedBody.currentHp, 2_250_000_000);
-    assert.equal(damagedBody.maxArmor, 1000);
-    assert.equal(damagedBody.currentArmor, 500);
+    assert.equal(damagedBody.maxHp, 8_000_000);
+    assert.equal(damagedBody.currentHp, 4_000_000);
+    assert.equal(damagedBody.maxArmor, 900);
+    assert.equal(damagedBody.currentArmor, 450);
   });
 
   it('returns 400 for invalid vaultId (0, 10, abc, -1, 1.5, 1abc, empty)', async () => {
