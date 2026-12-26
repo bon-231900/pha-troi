@@ -3486,13 +3486,13 @@ export default function App({
       />
 
       {/* 3B. Bottom-Right Controls: Primary Strike Trigger + Toggle HUD Button */}
-      <div className="hidden lg:flex fixed bottom-3 right-3 sm:right-5 z-20 items-center gap-2 pointer-events-auto">
+      <div className="hidden md:flex fixed bottom-3 right-3 sm:right-5 z-20 items-center gap-1.5 sm:gap-2 pointer-events-auto">
         {hudVisible && (
           <>
             <button
               type="button"
               onClick={() => setGameState('character_select')}
-              className="pt-btn-bronze px-3 py-2 sm:px-4 sm:py-2.5 text-xs sm:text-sm font-tech tracking-wider cursor-pointer whitespace-nowrap"
+              className="hidden lg:inline-flex pt-btn-bronze px-3 py-2 xl:px-4 xl:py-2.5 text-xs xl:text-sm font-tech tracking-wider cursor-pointer whitespace-nowrap"
               title="Đổi Nhân Vật (3 Slots) & Vào Bệ Đá Bát Quái"
             >
               <span>ĐỔI HỒ SƠ</span>
@@ -3504,7 +3504,7 @@ export default function App({
                 (e.currentTarget as HTMLElement)?.blur();
                 handleHeroStrike(false);
               }}
-              className="pt-btn-brass px-4 py-2 sm:px-5 sm:py-2.5 text-xs sm:text-sm font-tech tracking-wider cursor-pointer whitespace-nowrap"
+              className="pt-btn-brass px-3.5 py-2 xl:px-5 xl:py-2.5 text-xs xl:text-sm font-tech tracking-wider cursor-pointer whitespace-nowrap"
             >
               NỆN BÚA [SPACE]
             </button>
@@ -3515,17 +3515,18 @@ export default function App({
         <button
           type="button"
           onClick={toggleHudVisibility}
-          className={`pt-tactile flex items-center gap-1.5 px-3 py-2 sm:py-2.5 rounded-[5px] border text-xs font-tech font-bold tracking-wider cursor-pointer ${
+          className={`pt-tactile flex items-center gap-1.5 px-2.5 py-2 xl:px-3 xl:py-2.5 rounded-[5px] border text-xs font-tech font-bold tracking-wider cursor-pointer ${
             !hudVisible
               ? 'pt-btn-brass'
               : 'bg-pt-basalt/90 hover:bg-pt-stone border-pt-hairline text-pt-ash hover:text-pt-brass-bright hover:border-pt-hairline-strong'
           }`}
           title={hudVisible ? 'Ẩn thanh điều khiển [Phím H]' : 'Hiện thanh điều khiển [Phím H]'}
+          aria-label={hudVisible ? 'Ẩn thanh điều khiển [Phím H]' : 'Hiện thanh điều khiển [Phím H]'}
         >
           {hudVisible ? (
             <>
               <EyeOff className="w-4 h-4 text-pt-ash-muted" />
-              <span className="hidden md:inline">Ẩn HUD [H]</span>
+              <span className="hidden xl:inline">Ẩn HUD [H]</span>
             </>
           ) : (
             <>

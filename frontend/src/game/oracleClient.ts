@@ -164,7 +164,7 @@ export async function fetchOracleTaunt(
 ): Promise<OracleTauntResponse> {
   const safeVaultId = normalizeVaultId(vaultId);
   const apiBase = (options.apiBase ?? getOracleApiBase()).replace(/\/+$/, '');
-  const timeoutMs = options.timeoutMs ?? 4000;
+  const timeoutMs = options.timeoutMs ?? 7500;
   const now = options.now ?? Date.now();
 
   let timeoutId: ReturnType<typeof setTimeout> | undefined;

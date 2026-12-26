@@ -35,7 +35,7 @@ export function ClassSkillBar({ playerClass, overdriveCharge, totalForgeLevel, c
   const thermal = run.overheat ? 'Quá nhiệt ' + Math.ceil(run.overheat / 1000) + 's' :
     whiteHot(run.heat) ? 'Bạch nhiệt' : 'Nhiệt';
   return (
-    <section aria-label="Kỹ năng rèn" className="fixed z-20 inset-x-2 bottom-2 sm:left-5 sm:right-auto sm:w-[368px] rounded-[5px] border-t border-t-pt-hairline-strong border-x border-x-pt-hairline border-b border-b-pt-hairline bg-pt-basalt/94 px-2.5 py-2 font-tech text-[11px] text-pt-ivory tabular-nums shadow-[var(--pt-shadow-lift)]">
+    <section aria-label="Kỹ năng rèn" className="fixed z-20 inset-x-2 bottom-2 sm:left-4 sm:right-auto sm:w-[300px] xl:left-5 xl:w-[368px] rounded-[5px] border-t border-t-pt-hairline-strong border-x border-x-pt-hairline border-b border-b-pt-hairline bg-pt-basalt/94 px-2.5 py-2 font-tech text-[11px] text-pt-ivory tabular-nums shadow-[var(--pt-shadow-lift)]">
       <div className="flex justify-between gap-2 text-pt-brass-bright">
         <strong>{playerClass.name} · {fever ? '120 BPM ×2,5' : '100 BPM'}</strong>
         <span className={run.overheat ? 'text-pt-cinnabar-bright' : ''}>{thermal} {Math.round(run.heat)}°C</span>

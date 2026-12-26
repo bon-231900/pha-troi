@@ -123,24 +123,34 @@ export const SkyOracleBanner: React.FC<SkyOracleBannerProps> = ({
 
   useEffect(() => {
     let active = true;
+    let inFlight = false;
 
     const pullTaunt = async () => {
-      const next = await fetchOracleTaunt(vaultId, {
-        bossHpRatio: combatRef.current.bossHpRatio,
-        isShieldBroken: combatRef.current.isShieldBroken,
-      });
-      if (active) {
-        setOracle(next);
+      if (!active || inFlight) return;
+      inFlight = true;
+      try {
+        const next = await fetchOracleTaunt(vaultId, {
+          bossHpRatio: combatRef.current.bossHpRatio,
+          isShieldBroken: combatRef.current.isShieldBroken,
+        });
+        if (active) {
+          setOracle(next);
+        }
+      } finally {
+        inFlight = false;
       }
     };
 
-    void pullTaunt();
+    const debounceId = window.setTimeout(() => {
+      void pullTaunt();
+    }, 180);
     const intervalId = window.setInterval(() => {
       void pullTaunt();
     }, POLL_INTERVAL_MS);
 
     return () => {
       active = false;
+      window.clearTimeout(debounceId);
       window.clearInterval(intervalId);
     };
   }, [vaultId]);

@@ -1771,8 +1771,14 @@ export const CelestialForgeStage25D = forwardRef<
         bolts.draw(overlayCtx, dt, SKY_ZENITH_WORLD_POS, ANVIL_WORLD_POS, warning, viewW, viewH);
 
         if (!portrait) {
-          drawXianxiaPlaque(overlayCtx, viewW / 2, viewH * 0.862,
+          const plaqueScale = viewW < 960 ? 0.82 : 1;
+          const plaqueY = viewW < 900 ? viewH * 0.785 : viewH * 0.862;
+          overlayCtx.save();
+          overlayCtx.translate(viewW / 2, plaqueY);
+          overlayCtx.scale(plaqueScale, plaqueScale);
+          drawXianxiaPlaque(overlayCtx, 0, 0,
             playerNameRef.current.slice(0, 25) || 'Thợ Rèn Chính', activeStanceKey, true);
+          overlayCtx.restore();
         }
 
         // Keep remote labels clear of the hero and each other in the narrow live view.

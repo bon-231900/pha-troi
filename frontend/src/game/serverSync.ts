@@ -89,7 +89,7 @@ class ServerSyncClient {
   public async fetchBossState(vaultId: number = 1): Promise<ServerBossState | null> {
     try {
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 4000); // 4s timeout
+      const timeoutId = setTimeout(() => controller.abort(), 7500); // 7.5s timeout
 
       const res = await fetch(`${this.primaryBaseUrl}/boss?vaultId=${vaultId}&_t=${Date.now()}`, {
         method: 'GET',
@@ -163,7 +163,7 @@ class ServerSyncClient {
   public async fetchLeaderboard(limit: number = 20): Promise<LeaderboardEntry[]> {
     try {
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 4000);
+      const timeoutId = setTimeout(() => controller.abort(), 7500);
 
       const res = await fetch(`${this.primaryBaseUrl}/leaderboard?limit=${limit}`, {
         method: 'GET',
@@ -188,7 +188,7 @@ class ServerSyncClient {
   public async fetchGuildStandings(): Promise<GuildStandingEntry[]> {
     try {
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 4000);
+      const timeoutId = setTimeout(() => controller.abort(), 7500);
 
       const res = await fetch(`${this.primaryBaseUrl}/guilds?_t=${Date.now()}`, {
         method: 'GET',

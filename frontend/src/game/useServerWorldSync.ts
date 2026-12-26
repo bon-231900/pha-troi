@@ -71,10 +71,15 @@ export function useServerWorldSync({
   const lastGuildsUpdate = useRef(0);
 
   // 1. Initial Global World State Fetch & Periodic Poll (10s)
+  // Guard in-flight polls and debounce rapid vault switches to avoid superseded ERR_ABORTED spam.
   useEffect(() => {
     let isCancelled = false;
+    let inFlight = false;
+    let hasFetchedOnce = false;
 
     const syncWithServer = async () => {
+      if (isCancelled || inFlight) return;
+      inFlight = true;
       try {
         const state = await serverSyncClient.fetchBossState(currentVaultId);
         if (state && !isCancelled) {
@@ -110,14 +115,22 @@ export function useServerWorldSync({
         }
       } catch {
         if (!isCancelled) setIsServerSynced(false);
+      } finally {
+        inFlight = false;
+        hasFetchedOnce = true;
       }
     };
 
-    syncWithServer();
-    const pollTimer = setInterval(syncWithServer, 10000);
+    const debounceTimer = setTimeout(() => {
+      void syncWithServer();
+    }, hasReceivedInitialSyncRef.current ? 180 : 0);
+    const pollTimer = setInterval(() => {
+      if (hasFetchedOnce) void syncWithServer();
+    }, 10000);
 
     return () => {
       isCancelled = true;
+      clearTimeout(debounceTimer);
       clearInterval(pollTimer);
     };
   }, [currentVaultId]);
