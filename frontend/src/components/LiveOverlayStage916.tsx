@@ -1,7 +1,9 @@
 import { SectRace, SECTS, zeroScores, racePercentages } from '../game/sectRace';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Crown,
   Flame,
+  Hammer,
   Heart,
   Radio,
   RefreshCw,
@@ -22,6 +24,11 @@ import {
   type StanceKey,
 } from '../game/rules';
 import { soundEngine } from '../game/audio';
+import {
+  LiveRoomProgression,
+  type LiveRoomSnapshot,
+  type LiveRoomUpdateResult,
+} from '../game/liveRoomProgression';
 import { serverSyncClient, type ServerBossState } from '../game/serverSync';
 import {
   TikTokBridgeClient,
@@ -45,6 +52,8 @@ const PATTERN_INTERRUPT_DURATION_SEC = 30;
 const SERVER_SYNC_BATCH_MS = 3_000;
 const SERVER_POLL_MS = 15_000;
 const RESONANCE_GOAL = 250;
+const AUTO_FORGE_IDLE_MS = 1_200;
+const AUTO_FORGE_FEVER_MS = 600;
 
 const SECT_META: Record<
   TikTokSectId,
@@ -198,6 +207,16 @@ export const LiveOverlayStage916: React.FC<LiveOverlayStage916Props> = ({
   const [giftBanner, setGiftBanner] = useState<GiftSpotlightBanner | null>(null);
   const giftBannerTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastSfxAtRef = useRef<number>(0);
+  const lastViewerActivityAtRef = useRef<number>(0);
+  const autoStrikeCountRef = useRef<number>(0);
+  const activeStanceRef = useRef<StanceKey>('Q');
+  activeStanceRef.current = activeStance;
+
+  // Shared Live Room Forge Progression (Cấp Lò Buổi Live + Top 3 Khán Giả)
+  const roomProgressionRef = useRef<LiveRoomProgression>(new LiveRoomProgression());
+  const [roomSnap, setRoomSnap] = useState<LiveRoomSnapshot>(() =>
+    roomProgressionRef.current.getSnapshot()
+  );
 
   const playLiveSfx = useCallback(
     (
@@ -335,8 +354,9 @@ export const LiveOverlayStage916: React.FC<LiveOverlayStage916Props> = ({
 
   const applyDamageLocally = useCallback((rawDamage: number, shatterPoints: number = 1) => {
     if (rawDamage <= 0) return 0;
-    const mult = interruptActiveRef.current ? 3 : 1;
-    const finalDamage = Math.round(rawDamage * mult);
+    const roomMult = roomProgressionRef.current.getDamageMultiplier();
+    const interruptMult = interruptActiveRef.current ? 3 : 1;
+    const finalDamage = Math.round(rawDamage * roomMult * interruptMult);
 
     setBossHp((prev) => {
       const next = Math.max(0, prev - finalDamage);
@@ -350,11 +370,48 @@ export const LiveOverlayStage916: React.FC<LiveOverlayStage916Props> = ({
     setSessionTotalDamage((prev) => prev + finalDamage);
 
     pendingDamageRef.current += finalDamage;
-    pendingShatterRef.current += shatterPoints * mult;
+    pendingShatterRef.current += shatterPoints * interruptMult;
     pendingStrikesRef.current += 1;
 
     return finalDamage;
   }, []);
+
+  const handleRoomProgressionUpdate = useCallback(
+    (result: LiveRoomUpdateResult) => {
+      setRoomSnap(result.snapshot);
+      if (result.leveledUp) {
+        soundEngine.playGlobalBurstFanfare();
+        stageRef.current?.triggerThunderStorm(3, 1.7);
+        stageRef.current?.triggerPeerWave();
+        const detail = result.milestoneUnlocked
+          ? `Mở khóa ${result.milestoneUnlocked.title} · DMG ×${result.snapshot.damageMultiplier.toFixed(2)}`
+          : `Cả phòng tăng lực rèn · Sát thương ×${result.snapshot.damageMultiplier.toFixed(2)}`;
+        stageRef.current?.spawnCombatText(
+          `LÒ PHÒNG THĂNG CẤP LV.${result.snapshot.level}`,
+          detail,
+          '#F59E0B',
+          '#FF4D00',
+          true
+        );
+        pushTicker(
+          'system',
+          `LÒ PHÒNG LV.${result.snapshot.level}`,
+          detail,
+          '#F59E0B'
+        );
+      } else if (result.newLeader) {
+        soundEngine.playComboStreakSound(12);
+        stageRef.current?.spawnCombatText(
+          'TÂN CHIẾN THẦN PHÒNG',
+          `${result.newLeader.nickname} vươn lên #1 · ${formatCompactNumber(result.newLeader.damage)} DMG`,
+          '#e0c184',
+          '#c8a25a',
+          true
+        );
+      }
+    },
+    [pushTicker]
+  );
 
   const triggerPatternInterrupt = useCallback(() => {
     interruptActiveSecRef.current = PATTERN_INTERRUPT_DURATION_SEC;
@@ -386,10 +443,48 @@ export const LiveOverlayStage916: React.FC<LiveOverlayStage916Props> = ({
   useEffect(() => {
     race.current = new SectRace();
     setScores(zeroScores());
+    setRoomSnap(roomProgressionRef.current.reset());
     pendingDamageRef.current = 0;
     pendingShatterRef.current = 0;
     pendingStrikesRef.current = 0;
   }, [room, isDemoMode, bridgeUrl]);
+
+  // Living Center Hero Auto-Forge Rhythm: keeps @room hammering steadily even when chat is quiet
+  useEffect(() => {
+    let timerId: ReturnType<typeof setTimeout> | null = null;
+    let disposed = false;
+
+    const tickAutoForge = () => {
+      if (disposed) return;
+      autoStrikeCountRef.current += 1;
+      const isHot = interruptActiveRef.current;
+      const autoDmg = applyDamageLocally(roomProgressionRef.current.getSnapshot().autoStrikeDamage, 1);
+
+      stageRef.current?.triggerHeroStrike(isHot);
+      stageRef.current?.triggerAutoForgeStrike(autoDmg);
+
+      // Gentle rhythmic anvil tap when no viewer SFX occurred in the last 1.5s
+      const now = Date.now();
+      if (now - lastViewerActivityAtRef.current > 1_500) {
+        if (autoStrikeCountRef.current % 2 === 0 || isHot) {
+          playLiveSfx('GREAT', activeStanceRef.current, false, false);
+        } else {
+          soundEngine.beatClick(0, true);
+        }
+      }
+
+      handleRoomProgressionUpdate(roomProgressionRef.current.addXp(isHot ? 14 : 8));
+
+      const nextDelay = isHot ? AUTO_FORGE_FEVER_MS : AUTO_FORGE_IDLE_MS;
+      timerId = setTimeout(tickAutoForge, nextDelay);
+    };
+
+    timerId = setTimeout(tickAutoForge, AUTO_FORGE_IDLE_MS);
+    return () => {
+      disposed = true;
+      if (timerId) clearTimeout(timerId);
+    };
+  }, [applyDamageLocally, handleRoomProgressionUpdate, playLiveSfx]);
 
   // Handle incoming TikTok Bridge events
   const handleBridgeEvent = useCallback(
@@ -412,6 +507,7 @@ export const LiveOverlayStage916: React.FC<LiveOverlayStage916Props> = ({
         }
 
         case 'chat': {
+          lastViewerActivityAtRef.current = Date.now();
           const peer = upsertPeerSlot(event.uniqueId, event.nickname, event.sect);
           if (event.sect) {
             race.current.select(event.uniqueId, event.sect);
@@ -422,6 +518,15 @@ export const LiveOverlayStage916: React.FC<LiveOverlayStage916Props> = ({
           if (event.isStrikeCommand || event.sect) {
             const dmg = applyDamageLocally(event.sect ? 1_450 : 950, event.sect === 'gravity' ? 4 : 2);
             setScores(race.current.credit(event.uniqueId, dmg));
+            handleRoomProgressionUpdate(
+              roomProgressionRef.current.recordViewerContribution({
+                uniqueId: event.uniqueId,
+                nickname: event.nickname,
+                damage: dmg,
+                xpGain: event.sect ? 65 : 45,
+                sect: peer.sect,
+              })
+            );
             playLiveSfx(event.sect ? 'PERFECT' : 'GREAT', peer.stance, Boolean(event.sect) || interruptActiveRef.current, Boolean(event.sect));
             stageRef.current?.triggerRemotePeerStrike({
               peerId: peer.peerId,
@@ -483,15 +588,37 @@ export const LiveOverlayStage916: React.FC<LiveOverlayStage916Props> = ({
             }
           } else {
             soundEngine.playStanceSwitch(peer.stance);
+            handleRoomProgressionUpdate(roomProgressionRef.current.addXp(15));
             pushTicker('chat', event.nickname, event.comment, '#a69c8e');
           }
           break;
         }
 
         case 'like_batch': {
+          lastViewerActivityAtRef.current = Date.now();
           setTotalLikes(event.totalLikes);
           const dmg = applyDamageLocally(Math.max(1, event.count) * 180, Math.ceil(event.count / 5));
           setScores(race.current.likes(event.topUsers, event.count, dmg));
+
+          // Credit like damage across topUsers proportionally into Top 3 MVP + Room XP
+          const likeXp = Math.max(6, event.count * 6);
+          const totalTopCount = event.topUsers.reduce((acc, u) => acc + Math.max(1, u.count), 0);
+          if (event.topUsers.length > 0 && totalTopCount > 0) {
+            event.topUsers.forEach((u, idx) => {
+              const shareDmg = Math.round(dmg * (Math.max(1, u.count) / totalTopCount));
+              handleRoomProgressionUpdate(
+                roomProgressionRef.current.recordViewerContribution({
+                  uniqueId: u.uniqueId,
+                  nickname: u.nickname,
+                  damage: shareDmg,
+                  xpGain: idx === 0 ? likeXp : 0,
+                  strikes: Math.max(1, u.count),
+                })
+              );
+            });
+          } else {
+            handleRoomProgressionUpdate(roomProgressionRef.current.addXp(likeXp));
+          }
 
           // Advance resonance gauge via ref so stage side effects stay strictly outside state updaters
           const nextResonance = resonanceChargeRef.current + event.count;
@@ -540,6 +667,7 @@ export const LiveOverlayStage916: React.FC<LiveOverlayStage916Props> = ({
         }
 
         case 'gift': {
+          lastViewerActivityAtRef.current = Date.now();
           const peer = upsertPeerSlot(event.uniqueId, event.nickname);
           const unitDiamonds = Math.max(1, event.diamondCost || 1);
           const tier = event.giftTier ?? (unitDiamonds >= 100 ? 'counter' : unitDiamonds >= 10 ? 'surge' : 'break');
@@ -551,6 +679,18 @@ export const LiveOverlayStage916: React.FC<LiveOverlayStage916Props> = ({
               : 0;
 
           setScores(race.current.credit(event.uniqueId, dmg));
+          if (dmg > 0) {
+            handleRoomProgressionUpdate(
+              roomProgressionRef.current.recordViewerContribution({
+                uniqueId: event.uniqueId,
+                nickname: event.nickname,
+                damage: dmg,
+                xpGain: Math.max(80, deltaDiamonds * 250),
+                sect: peer.sect,
+                strikes: Math.max(1, event.deltaCount),
+              })
+            );
+          }
           // Fire visual impact on real deltas or heavy streak finish
           if (event.deltaCount > 0 || event.isStreakEnd) {
             const isHeavy = unitDiamonds >= 30 || event.totalRepeatCount >= 5;
@@ -616,9 +756,19 @@ export const LiveOverlayStage916: React.FC<LiveOverlayStage916Props> = ({
 
         case 'follow':
         case 'share': {
+          lastViewerActivityAtRef.current = Date.now();
           const peer = upsertPeerSlot(event.uniqueId, event.nickname);
           const dmg = applyDamageLocally(event.type === 'share' ? 4_500 : 2_800, 5);
           setScores(race.current.credit(event.uniqueId, dmg));
+          handleRoomProgressionUpdate(
+            roomProgressionRef.current.recordViewerContribution({
+              uniqueId: event.uniqueId,
+              nickname: event.nickname,
+              damage: dmg,
+              xpGain: event.type === 'share' ? 180 : 120,
+              sect: peer.sect,
+            })
+          );
           soundEngine.playComboStreakSound(6);
           playLiveSfx('PERFECT', peer.stance, false, true);
           stageRef.current?.triggerRemotePeerStrike({
@@ -640,7 +790,7 @@ export const LiveOverlayStage916: React.FC<LiveOverlayStage916Props> = ({
         }
       }
     },
-    [applyDamageLocally, playLiveSfx, pushTicker, upsertPeerSlot]
+    [applyDamageLocally, handleRoomProgressionUpdate, playLiveSfx, pushTicker, upsertPeerSlot]
   );
 
   // Sync live server state on mount & poll gently every 15s
@@ -951,6 +1101,7 @@ export const LiveOverlayStage916: React.FC<LiveOverlayStage916Props> = ({
               bossMaxHp={bossMaxHp}
               activeStance={activeStance}
               equippedSkinId={SECT_META[activeSect].skinId}
+              weaponTier={roomSnap.weaponTier}
               gameState="playing"
               playerName={room ? `@${room}` : 'Đúc Thần Đài'}
               vaultId={vaultId}
@@ -1049,9 +1200,88 @@ export const LiveOverlayStage916: React.FC<LiveOverlayStage916Props> = ({
         </main>
 
         {/* ====================================================================
-            BOTTOM 35% SAFE ZONE — Clean & Minimal for Native TikTok Chat + Icons
+            ROOM CO-OP PROGRESSION + TOP 3 MVP STRIP (Sits cleanly above TikTok chat)
             ==================================================================== */}
-        <footer aria-hidden="true" className="h-[35%] shrink-0" />
+        <section
+          aria-label="Cấp Lò Buổi Live và Top 3 Khán Giả"
+          className="relative z-20 shrink-0 border-t border-pt-hairline bg-pt-basalt/95 px-2.5 py-1.5 text-[10px] text-pt-ivory"
+        >
+          {/* Row 1: Cấp Lò Buổi Live + Vũ Khí + Thanh XP */}
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-1.5">
+              <Hammer className="h-3 w-3 shrink-0 text-pt-brass-bright" />
+              <span className="shrink-0 font-tech font-bold text-pt-brass-bright">
+                LÒ PHÒNG LV.{roomSnap.level}
+              </span>
+              <span className="truncate text-pt-ash">· {roomSnap.milestoneTitle}</span>
+            </div>
+            <span className="shrink-0 font-tech font-bold text-pt-ivory-bright tabular-nums">
+              DMG ×{roomSnap.damageMultiplier.toFixed(2)}
+            </span>
+          </div>
+
+          <div className="mt-1 flex items-center gap-2">
+            <div className="h-1.5 flex-1 overflow-hidden rounded-[2px] bg-pt-stone-hover">
+              <div
+                className="h-full transition-[width] duration-200"
+                style={{
+                  width: `${roomSnap.xpProgressPct}%`,
+                  background: 'linear-gradient(90deg, #9a7432 0%, #e0c184 100%)',
+                }}
+              />
+            </div>
+            <span className="shrink-0 font-tech text-[9.5px] text-pt-ash tabular-nums">
+              {formatCompactNumber(roomSnap.xpInLevel)} / {formatCompactNumber(roomSnap.xpForNextLevel)} XP
+            </span>
+          </div>
+
+          {/* Row 2: Top 3 Công Trạng Khán Giả */}
+          <div className="mt-1.5 grid grid-cols-3 gap-1">
+            {[0, 1, 2].map((idx) => {
+              const entry = roomSnap.topViewers[idx];
+              const rankColor =
+                idx === 0
+                  ? 'border-pt-brass/70 text-pt-brass-bright'
+                  : idx === 1
+                    ? 'border-pt-hairline-strong text-pt-ivory'
+                    : 'border-pt-hairline text-pt-ash';
+              const sectDot = entry?.sect ? SECT_META[entry.sect].color : '#c8a25a';
+              return (
+                <div
+                  key={idx}
+                  className={`flex min-w-0 items-center justify-between gap-1 rounded-[4px] border bg-pt-stone-deep/90 px-1.5 py-0.5 ${rankColor}`}
+                >
+                  <div className="flex min-w-0 items-center gap-1">
+                    {idx === 0 ? (
+                      <Crown className="h-2.5 w-2.5 shrink-0 text-pt-brass-bright" />
+                    ) : (
+                      <span className="shrink-0 font-tech text-[9px] font-bold">#{idx + 1}</span>
+                    )}
+                    {entry && (
+                      <span
+                        className="h-1.5 w-1.5 shrink-0 rounded-full"
+                        style={{ backgroundColor: sectDot }}
+                      />
+                    )}
+                    <span className="truncate font-semibold text-pt-ivory">
+                      {entry ? entry.nickname : 'Chờ công'}
+                    </span>
+                  </div>
+                  {entry && (
+                    <span className="shrink-0 font-tech text-[9px] text-pt-brass-bright tabular-nums">
+                      {formatCompactNumber(entry.damage)}
+                    </span>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* ====================================================================
+            BOTTOM 24% SAFE ZONE — Clean & Minimal for Native TikTok Chat + Icons
+            ==================================================================== */}
+        <footer aria-hidden="true" className="h-[24%] shrink-0" />
 
         {/* ====================================================================
             OPTIONAL STREAMER CONFIG DRAWER (Hidden in OBS clean mode)
