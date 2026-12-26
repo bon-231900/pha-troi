@@ -56,3 +56,27 @@ CREATE TABLE IF NOT EXISTS player_profiles (
 );
 
 CREATE INDEX IF NOT EXISTS idx_player_profiles_email ON player_profiles(email);
+
+-- Bảng Cache Lời Phán Xét Thiên Đạo AI (TTL 90 giây mỗi tầng để tối ưu chi phí AI)
+CREATE TABLE IF NOT EXISTS oracle_taunts (
+    vault_id INTEGER PRIMARY KEY,
+    taunt TEXT NOT NULL,
+    mood TEXT NOT NULL,
+    target_name TEXT NOT NULL,
+    source TEXT NOT NULL,
+    generated_at INTEGER NOT NULL
+);
+
+-- Bảng Thiên Đạo Sử Ký (Ghi nhận vĩnh viễn mỗi khi một tầng trời bị đánh sập về 0 HP)
+CREATE TABLE IF NOT EXISTS chronicles (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    vault_id INTEGER NOT NULL,
+    vault_name TEXT NOT NULL,
+    last_hit_player TEXT NOT NULL,
+    top_guild TEXT NOT NULL,
+    total_contributors INTEGER NOT NULL,
+    chronicle_text TEXT NOT NULL,
+    shattered_at INTEGER NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_chronicles_shattered_at ON chronicles(shattered_at DESC);

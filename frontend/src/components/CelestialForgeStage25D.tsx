@@ -1026,12 +1026,15 @@ export const CelestialForgeStage25D = forwardRef<
 
     // Twin Bronze Furnace Braziers flanking stairs
     const brazierGeo = new THREE.PlaneGeometry(1.15, 1.35);
-    const brazierTex = loadTexture('assets/art/props/prop_furnace_bronze_brazier.webp', true, (t) => {
+    const brazierTex = loadTexture('assets/art/celestial_furnace.webp', true, (t) => {
       const img = t.image as HTMLImageElement | undefined;
       if (img && img.width > 0 && img.height > 0) {
         const sy = (1.15 * (img.height / img.width)) / 1.35;
-        brazierMesh.scale.set(1, sy, 1);
-        brazierRightMesh.scale.set(1, sy, 1);
+        // Keep the feet on the altar as the artwork aspect ratio changes.
+        for (const mesh of [brazierMesh, brazierRightMesh]) {
+          mesh.scale.set(1, sy, 1);
+          mesh.position.y = -0.28 + (1.35 * sy) / 2;
+        }
       }
     });
     const brazierMat = new THREE.MeshBasicMaterial({

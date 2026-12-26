@@ -26,6 +26,12 @@ import {
   reconcileBossStateRow,
 } from './vaults.ts';
 import type { BossStateRecord } from './vaults.ts';
+import {
+  getOrGenerateOracleTaunt,
+  listChronicles,
+  recordVaultChronicle,
+} from './oracle.ts';
+import type { ChronicleRecord, OracleTauntRecord } from './oracle.ts';
 
 export interface Env {
   DB?: D1Database;
@@ -33,6 +39,7 @@ export interface Env {
   ADMIN_API_KEY?: string;
   SESSION_SECRET?: string;
   GOOGLE_CLIENT_ID?: string;
+  GEMINI_API_KEY?: string;
 }
 
 export interface LeaderboardRecord {
@@ -58,6 +65,8 @@ export interface MemoryStore {
   bossState: Record<number, BossStateRecord>;
   leaderboard: Map<string, LeaderboardRecord>;
   profiles: Map<string, PlayerProfileRecord>;
+  oracleTaunts: Record<number, OracleTauntRecord>;
+  chronicles: ChronicleRecord[];
 }
 
 export interface WorkerDeps {
@@ -75,6 +84,8 @@ export function createMemoryStore(): MemoryStore {
     bossState: {},
     leaderboard: new Map<string, LeaderboardRecord>(),
     profiles: new Map<string, PlayerProfileRecord>(),
+    oracleTaunts: {},
+    chronicles: [],
   };
 }
 
@@ -255,7 +266,7 @@ export async function handleRequest(
       const furnaceCooling = clampFiniteNumber(body.furnaceCooling, -500, 500, 0);
       const anvilRepair = clampFiniteNumber(body.anvilRepair, 0, 1000, 0);
 
-      const updatedState = await applyStrikeToBoss(
+      const { state: updatedState, shatteredNow } = await applyStrikeToBoss(
         env,
         {
           vaultId,
@@ -271,10 +282,32 @@ export async function handleRequest(
         memoryStore
       );
 
+      let chronicle;
+      if (shatteredNow) {
+        const [topLeaderboard, totalContributors] = await Promise.all([
+          getLeaderboard(env, 1, memoryStore),
+          getContributorCount(env, memoryStore),
+        ]);
+        const topGuild = topLeaderboard[0]?.guild_id?.trim() || 'Vạn Dân';
+        chronicle = await recordVaultChronicle(
+          env,
+          { now: () => now, memoryStore },
+          {
+            vaultId,
+            vaultName: updatedState.name,
+            lastHitPlayer: playerName,
+            topGuild,
+            totalContributors,
+            shatteredAt: now,
+          }
+        );
+      }
+
       return jsonResponse({
         success: true,
         appliedDamage: damage,
         state: formatBossStateResponse(updatedState, now),
+        ...(chronicle ? { chronicle } : {}),
       });
     }
 
@@ -289,6 +322,48 @@ export async function handleRequest(
         success: true,
         leaderboard,
         serverTime: now,
+      });
+    }
+
+    // 5b. GET /api/oracle/taunt - Thiên Đạo AI phán xét / cà khịa (Cache TTL 90s / tầng)
+    if (request.method === 'GET' && pathname === '/api/oracle/taunt') {
+      const rawVaultId = url.searchParams.get('vaultId');
+      const vaultId = rawVaultId === null ? 1 : parseStrictVaultId(rawVaultId);
+      if (vaultId === null) {
+        return jsonResponse(
+          { success: false, error: 'vaultId không hợp lệ (chỉ chấp nhận số nguyên 1..9)' },
+          400
+        );
+      }
+
+      const [bossState, topLeaderboard] = await Promise.all([
+        getBossState(env, vaultId, now, memoryStore),
+        getLeaderboard(env, 5, memoryStore),
+      ]);
+
+      const oracleResult = await getOrGenerateOracleTaunt(
+        env,
+        { fetch: fetchFn, now: () => now, memoryStore },
+        bossState,
+        topLeaderboard
+      );
+
+      return jsonResponse({
+        success: true,
+        ...oracleResult,
+      });
+    }
+
+    // 5c. GET /api/chronicles - Thiên Đạo Sử Ký các tầng trời đã sụp đổ
+    if (request.method === 'GET' && pathname === '/api/chronicles') {
+      const rawLimit = url.searchParams.get('limit');
+      const parsedLimit = rawLimit !== null ? parseInt(rawLimit, 10) : 20;
+      const limit = Number.isFinite(parsedLimit) ? Math.max(1, Math.min(100, parsedLimit)) : 20;
+      const chronicles = await listChronicles(env, { memoryStore }, limit);
+
+      return jsonResponse({
+        success: true,
+        chronicles,
       });
     }
 
@@ -656,7 +731,7 @@ async function applyStrikeToBoss(
   },
   now: number,
   memoryStore: MemoryStore
-): Promise<BossStateRecord> {
+): Promise<{ state: BossStateRecord; shatteredNow: boolean }> {
   const config = VAULT_CONFIGS[strike.vaultId];
   if (!config) {
     throw new Error(`Invalid vaultId: ${strike.vaultId}`);
@@ -664,6 +739,7 @@ async function applyStrikeToBoss(
 
   // Ensures floor exists, matches canonical VAULT_CONFIGS, and expired shatter is restored first.
   const currentState = await getBossState(env, strike.vaultId, now, memoryStore);
+  const previousHp = currentState.current_hp;
 
   if (env.DB) {
     await env.DB.prepare(
@@ -731,10 +807,11 @@ async function applyStrikeToBoss(
       .bind(strike.vaultId)
       .first<BossStateRecord>();
 
-    if (updatedRow) {
-      return reconcileBossStateRow(updatedRow, config, now).state;
-    }
-    return currentState;
+    const nextState = updatedRow ? reconcileBossStateRow(updatedRow, config, now).state : currentState;
+    return {
+      state: nextState,
+      shatteredNow: previousHp > 0 && nextState.current_hp === 0,
+    };
   }
 
   const state = memoryStore.bossState[strike.vaultId];
@@ -770,7 +847,10 @@ async function applyStrikeToBoss(
     memoryStore.leaderboard.set(strike.playerId, existing);
   }
 
-  return { ...state };
+  return {
+    state: { ...state },
+    shatteredNow: previousHp > 0 && state.current_hp === 0,
+  };
 }
 
 async function getLeaderboard(

@@ -25,8 +25,9 @@ database_id = "48a94d8e-18b0-43c5-8559-a096d015ed4c"
 # Bắt buộc cấu hình qua Wrangler Secrets trước khi triển khai production:
 #   npx wrangler secret put SESSION_SECRET   # Tối thiểu 16 ký tự ngẫu nhiên để ký HS256 JWT
 #   npx wrangler secret put ADMIN_API_KEY    # Khóa bí mật cho POST /api/boss/reset (fail-closed)
-# Tùy chọn (nếu đổi OAuth Client ID):
+# Tùy chọn (nếu đổi OAuth Client ID hoặc bật Thiên Đạo AI bằng Gemini Flash):
 #   npx wrangler secret put GOOGLE_CLIENT_ID
+#   npx wrangler secret put GEMINI_API_KEY   # Tùy chọn; nếu bỏ trống sẽ tự fallback nội bộ $0
 # Hoặc cấu hình biến không nhạy cảm trong [vars]:
 # [vars]
 # GOOGLE_CLIENT_ID = "325984073866-an8facrtq5edm0aetm5ok3qmrf00oq7t.apps.googleusercontent.com"

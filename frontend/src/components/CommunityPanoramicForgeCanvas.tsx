@@ -737,7 +737,7 @@ export const CommunityPanoramicForgeCanvas = forwardRef<
       anvilFire: { src: `${cleanBase}assets/art/props/prop_anvil_fire_bagua.webp`, img: new Image(), loaded: false },
       anvilLightning: { src: `${cleanBase}assets/art/props/prop_anvil_lightning_dragon.webp`, img: new Image(), loaded: false },
       anvilMountain: { src: `${cleanBase}assets/art/props/prop_anvil_mountain_stone.webp`, img: new Image(), loaded: false },
-      brazier: { src: `${cleanBase}assets/art/props/prop_furnace_bronze_brazier.webp`, img: new Image(), loaded: false },
+      brazier: { src: `${cleanBase}assets/art/celestial_furnace.webp`, img: new Image(), loaded: false },
       daoistMarker: { src: `${cleanBase}assets/art/props/prop_altar_daoist_marker.webp`, img: new Image(), loaded: false },
     };
 

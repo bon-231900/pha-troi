@@ -8,7 +8,7 @@
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
     "typecheck": "tsc --noEmit",
-    "test": "node --test src/index.test.ts",
+    "test": "node --test src/index.test.ts test/worker.test.ts test/oracle.test.ts",
     "d1:init": "wrangler d1 execute phatroi_db --local --file=./schema.sql",
     "d1:init:prod": "wrangler d1 execute phatroi_db --remote --file=./schema.sql"
   },

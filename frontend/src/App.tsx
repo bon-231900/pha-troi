@@ -105,15 +105,22 @@ import {
 } from './game/stage25dConfig';
 import { resolveWeaponTierKey } from './game/modularCutout';
 import { LootNotificationFeed, LootToastItem } from './components/LootNotificationFeed';
-import { Shield, X, Eye, EyeOff } from 'lucide-react';
+import { SkyOracleBanner } from './components/SkyOracleBanner';
+import { Shield, X, Eye, EyeOff, Share2, Radio, LayoutGrid } from 'lucide-react';
 
 const CelestialForgeStage25D = lazy(() =>
   import('./components/CelestialForgeStage25D').then((m) => ({
     default: m.CelestialForgeStage25D,
   }))
 );
-const TitleScreenModal = lazy(() =>
-  import('./components/TitleScreenModal').then((m) => ({ default: m.TitleScreenModal }))
+const LandingHub = lazy(() =>
+  import('./components/LandingHub').then((m) => ({ default: m.LandingHub }))
+);
+const LiveOverlayStage916 = lazy(() =>
+  import('./components/LiveOverlayStage916').then((m) => ({ default: m.LiveOverlayStage916 }))
+);
+const FlexCardModal = lazy(() =>
+  import('./components/FlexCardModal').then((m) => ({ default: m.FlexCardModal }))
 );
 const RightProgressionPanel = lazy(() =>
   import('./components/RightProgressionPanel').then((m) => ({ default: m.RightProgressionPanel }))
@@ -138,6 +145,68 @@ const OfflineMeditationModal = lazy(() =>
 );
 
 type GameState = 'title' | 'character_select' | 'playing' | 'paused' | 'gameover';
+type AppRouteMode = 'hub' | 'play' | 'live';
+
+interface InitialUrlRoute {
+  mode: AppRouteMode;
+  room: string;
+  bridge: string;
+  demo: boolean;
+}
+
+function parseUrlRoute(): InitialUrlRoute {
+  if (typeof window === 'undefined') {
+    return { mode: 'hub', room: '', bridge: 'ws://localhost:8788', demo: true };
+  }
+  const params = new URLSearchParams(window.location.search);
+  const rawMode = (params.get('mode') || '').trim().toLowerCase();
+  const room = (params.get('room') || '').trim();
+  const bridgeParam = (params.get('bridge') || '').trim();
+  const demoParam = params.get('demo');
+  const autostart = params.get('autostart') === '1';
+
+  const mode: AppRouteMode =
+    rawMode === 'live'
+      ? 'live'
+      : rawMode === 'play' || autostart
+        ? 'play'
+        : 'hub';
+
+  const demo = demoParam === '1' || (!room && !bridgeParam);
+  return {
+    mode,
+    room,
+    bridge: bridgeParam || 'ws://localhost:8788',
+    demo,
+  };
+}
+
+function updateUrlMode(nextMode: AppRouteMode, liveOpts?: { room?: string; bridge?: string; demo?: boolean }) {
+  if (typeof window === 'undefined' || !window.history?.replaceState) return;
+  try {
+    const url = new URL(window.location.href);
+    url.searchParams.delete('autostart');
+    if (nextMode === 'hub') {
+      url.searchParams.delete('mode');
+      url.searchParams.delete('room');
+      url.searchParams.delete('bridge');
+      url.searchParams.delete('demo');
+    } else if (nextMode === 'play') {
+      url.searchParams.set('mode', 'play');
+      url.searchParams.delete('room');
+      url.searchParams.delete('bridge');
+      url.searchParams.delete('demo');
+    } else if (nextMode === 'live') {
+      url.searchParams.set('mode', 'live');
+      if (liveOpts?.room) url.searchParams.set('room', liveOpts.room);
+      if (liveOpts?.bridge) url.searchParams.set('bridge', liveOpts.bridge);
+      if (liveOpts?.demo) url.searchParams.set('demo', '1');
+    }
+    window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
+  } catch {
+    // Ignore history API errors on restricted origins
+  }
+}
 
 const INITIAL_CHAT: ChatMessage[] = [
   {
@@ -194,14 +263,22 @@ function getInitialSaveString(): string | null {
 }
 
 export default function App() {
+  const [initialRoute] = useState<InitialUrlRoute>(() => parseUrlRoute());
+  const [appMode, setAppMode] = useState<AppRouteMode>(initialRoute.mode);
+  const [liveRouteConfig, setLiveRouteConfig] = useState<{ room: string; bridge: string; demo: boolean }>({
+    room: initialRoute.room,
+    bridge: initialRoute.bridge,
+    demo: initialRoute.demo,
+  });
+  const [isFlexCardOpen, setIsFlexCardOpen] = useState<boolean>(false);
+
+  const appModeRef = useRef<AppRouteMode>(appMode);
+  appModeRef.current = appMode;
+  const isFlexCardOpenRef = useRef<boolean>(isFlexCardOpen);
+  isFlexCardOpenRef.current = isFlexCardOpen;
+
   const [gameState, setGameState] = useState<GameState>(() => {
-    if (typeof window !== 'undefined') {
-      const params = new URLSearchParams(window.location.search);
-      if (params.get('autostart') === '1') {
-        return 'playing';
-      }
-    }
-    return 'title';
+    return initialRoute.mode === 'play' ? 'playing' : 'title';
   });
 
   // Boss & Multiplayer Raid State (De-inflated RPG integer numbers)
@@ -363,9 +440,9 @@ export default function App() {
     setWebglRuntimeFailed(true);
   }, []);
 
-  // Network & Loading State
+  // Network & Loading State (only show Forge loading curtain when entering Drop #01 directly)
   const [isOffline, setIsOffline] = useState<boolean>(true);
-  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [isLoading, setIsLoading] = useState<boolean>(() => initialRoute.mode === 'play');
 
   // Resources & Progression: Starting at 0 LT per design spec
   const [linhThach, setLinhThach] = useState<number>(() => {
@@ -3293,11 +3370,59 @@ export default function App() {
   }, [handleHeroStrike]);
 
   useEffect(() => {
-    if (gameState === 'playing') {
+    const onPopState = () => {
+      const next = parseUrlRoute();
+      setAppMode(next.mode);
+      setLiveRouteConfig({ room: next.room, bridge: next.bridge, demo: next.demo });
+      if (next.mode === 'play') {
+        setGameState((prev) => (prev === 'title' ? 'playing' : prev));
+      } else if (next.mode === 'hub') {
+        setIsFlexCardOpen(false);
+        setGameState('title');
+      }
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  const handleEnterDrop1FromHub = useCallback(() => {
+    setIsLoading(false);
+    setAppMode('play');
+    updateUrlMode('play');
+    setGameState((prev) => (prev === 'playing' ? 'playing' : 'playing'));
+  }, []);
+
+  const handleOpenLiveMode = useCallback(() => {
+    setIsFlexCardOpen(false);
+    setLeftPanelOpen(false);
+    setRightPanelOpen(false);
+    setIsLoading(false);
+    const nextDemo = !liveRouteConfig.room && liveRouteConfig.bridge === 'ws://localhost:8788' ? true : liveRouteConfig.demo;
+    setLiveRouteConfig((prev) => ({ ...prev, demo: nextDemo }));
+    setAppMode('live');
+    updateUrlMode('live', {
+      room: liveRouteConfig.room || undefined,
+      bridge: liveRouteConfig.room ? liveRouteConfig.bridge : undefined,
+      demo: nextDemo,
+    });
+  }, [liveRouteConfig]);
+
+  const handleReturnToHub = useCallback(() => {
+    setIsFlexCardOpen(false);
+    setLeftPanelOpen(false);
+    setRightPanelOpen(false);
+    setIsLoading(false);
+    setAppMode('hub');
+    setGameState('title');
+    updateUrlMode('hub');
+  }, []);
+
+  useEffect(() => {
+    if (gameState === 'playing' && appMode === 'play') {
       window.focus();
       if (document.body) document.body.focus();
     }
-  }, [gameState]);
+  }, [gameState, appMode]);
 
   // Keyboard Shortcuts: Space, Q/W/E/R, P/Esc, M, [ and ]
   const heldKeysRef = useRef<Set<string>>(new Set());
@@ -3309,6 +3434,15 @@ export default function App() {
         e.target instanceof HTMLTextAreaElement ||
         (e.target instanceof HTMLElement && e.target.isContentEditable);
       if (isInput) return;
+
+      // Never hijack keyboard on LandingHub, Live 9:16 mode, or while FlexCardModal is open
+      if (
+        appModeRef.current !== 'play' ||
+        gameStateRef.current === 'title' ||
+        isFlexCardOpenRef.current
+      ) {
+        return;
+      }
 
       const isSpace =
         e.code === 'Space' ||
@@ -3339,15 +3473,6 @@ export default function App() {
       heldKeysRef.current.add(keyId);
 
       const currentSt = gameStateRef.current;
-
-      if (currentSt === 'title') {
-        if (isSpace || e.code === 'Enter' || e.key === 'Enter') {
-          e.preventDefault();
-          e.stopPropagation();
-          setGameState('character_select');
-        }
-        return;
-      }
 
       if (currentSt === 'character_select') {
         if (e.code === 'Escape' || e.key === 'Escape') {
@@ -3468,6 +3593,52 @@ export default function App() {
     },
   ].sort((a, b) => b.damage - a.damage);
 
+  const playerServerRankIndex = leaderboard.findIndex((entry) => entry.isPlayer);
+  const playerServerRank = playerServerRankIndex >= 0 ? playerServerRankIndex + 1 : undefined;
+  const activeGuildName = getGuild(userGuildId).name;
+  const bossHpRatio = currentVault.maxHp > 0 ? Math.max(0, Math.min(1, bossHp / currentVault.maxHp)) : 1;
+
+  // MODE 1: TikTok LIVE 9:16 OBS Overlay (full-screen, skips gameplay panels & duplicate 3D stage)
+  if (appMode === 'live') {
+    return (
+      <Suspense
+        fallback={
+          <div className="fixed inset-0 bg-[#060914] text-[#ece8df] flex items-center justify-center font-tech text-xs tracking-[0.2em] uppercase">
+            ĐANG KHỞI TẠO CHẾ ĐỘ TIKTOK LIVE 9:16...
+          </div>
+        }
+      >
+        <LiveOverlayStage916
+          initialRoom={liveRouteConfig.room}
+          initialBridgeUrl={liveRouteConfig.bridge}
+          demoMode={liveRouteConfig.demo}
+          onExit={handleReturnToHub}
+        />
+      </Suspense>
+    );
+  }
+
+  // MODE 2: Interactive Drops Hub (Default landing route `/`)
+  if (appMode === 'hub' || gameState === 'title') {
+    return (
+      <Suspense
+        fallback={
+          <div className="fixed inset-0 bg-[#060914] text-[#d4a24c] flex items-center justify-center font-tech text-xs tracking-[0.22em] uppercase">
+            PHÁ TRỜI · PHATROI.COM
+          </div>
+        }
+      >
+        <LandingHub
+          onStartDrop1={handleEnterDrop1FromHub}
+          onOpenLiveMode={handleOpenLiveMode}
+          googleProfile={googleUser}
+          onGoogleLogin={handleGoogleLogin}
+        />
+      </Suspense>
+    );
+  }
+
+  // MODE 3: Drop #01 Gameplay (`/?mode=play`)
   return (
     <div
       className="relative min-h-screen h-screen w-screen overflow-hidden bg-[#04060C] text-slate-100 select-none font-sans"
@@ -3529,79 +3700,116 @@ export default function App() {
         )}
       </div>
 
-      {/* Title Screen Overlay */}
-      {gameState === 'title' && (
-        <Suspense fallback={null}>
-          <TitleScreenModal
-            onStart={() => setGameState('character_select')}
-            googleProfile={googleUser}
-            onGoogleLogin={handleGoogleLogin}
-          />
-        </Suspense>
-      )}
-
       {/* Top Floating Diegetic Sky Health Header (Zero Sky Obstruction) */}
-      <TopBossHeader
-        bossName={`${currentVault.name} · ${currentVault.bossName}`}
-        bossHp={bossHp}
-        bossMaxHp={currentVault.maxHp}
-        bossTrailHp={bossTrailHp}
-        bossShieldPct={isShieldBroken ? 0 : bossShieldPct}
-        globalCountdownSec={globalCountdownSec}
-        globalSynergyPct={globalSynergyPct}
-        globalBurstActive={globalBurstActive}
-        activeForgersCount={activeForgersCount}
-        realOnlinePeersCount={onlinePeers.length}
-        isOffline={isOffline}
-        isCloudflareServerOnline={isServerSynced}
-        googleProfile={googleUser}
-        onGoogleLogin={handleGoogleLogin}
-        onGoogleLogout={handleGoogleLogout}
-        anvilHeat={anvilHeat}
-        resonanceStrikes={resonanceStrikes}
-        isShieldBroken={isShieldBroken}
-        shieldBreakTimeLeft={shieldBreakTimeLeft}
-        currentSealLayer={currentSeal}
-        serverFurnaceHeat={serverFurnaceHeat}
-        furnaceOverheatTimeLeft={furnaceOverheatTimeLeft}
-        vaultMeltingThreshold={currentVault.meltingThreshold}
-        serverChillRate={currentVault.serverChillPerSec}
-        serverAnvilHp={serverAnvilHp}
-        serverAnvilMaxHp={10000}
-        activeArmorBreakPoints={Math.round(activeArmorBreakPoints)}
-        armorBreakMaxPoints={currentVault.armorBreakMaxPoints}
-        armorRegenRate={currentVault.armorRegenPerSec}
-        isArmorRegenFrozen={armorRegenFrozenTime > 0}
-        raidContributionScore={raidContributionScore}
-        phaseCheckActive={phaseCheckActive}
-        phaseCheckTimeLeft={Math.ceil(phaseCheckTimeLeft)}
-        muted={muted}
-        onToggleMute={() => {
-          setMuted((prev) => {
-            const next = !prev;
-            soundEngine.setMuted(next);
-            return next;
-          });
-        }}
-        onOpenGuide={() => setIsGuideModalOpen(true)}
-        onPause={() =>
-          setGameState((prev) => (prev === 'playing' ? 'paused' : 'playing'))
-        }
-        onTriggerGlobalBurst={handleTriggerGlobalBurst}
-        leftPanelOpen={leftPanelOpen}
-        onToggleLeftPanel={() => setLeftPanelOpen((prev) => !prev)}
-        rightPanelOpen={rightPanelOpen}
-        onToggleRightPanel={() => setRightPanelOpen((prev) => !prev)}
-        playerClass={getPlayerClass(playerClassId || 'thunder')}
-        onSwitchCharacter={() => setGameState('character_select')}
-        personalFractureProgress={personalFractureProgress}
-        personalFractureMaxHp={personalFractureMaxHp}
-        personalFractureCount={personalFractureCount}
-        autoForgeDps={autoForgeSnapshot.dps}
-        autoHammerUnlocked={autoForgeSnapshot.autoHammerUnlocked}
-        autoHammerActive={autoForgeSnapshot.autoHammerActive}
-        onToggleAutoHammer={() => handleToggleAutoForge('autoHammer')}
-      />
+      <div className="pointer-events-none fixed top-1 sm:top-2.5 inset-x-0 z-20 pt-safe flex flex-col items-center gap-3">
+        <TopBossHeader
+          bossName={`${currentVault.name} · ${currentVault.bossName}`}
+          bossHp={bossHp}
+          bossMaxHp={currentVault.maxHp}
+          bossTrailHp={bossTrailHp}
+          bossShieldPct={isShieldBroken ? 0 : bossShieldPct}
+          globalCountdownSec={globalCountdownSec}
+          globalSynergyPct={globalSynergyPct}
+          globalBurstActive={globalBurstActive}
+          activeForgersCount={activeForgersCount}
+          realOnlinePeersCount={onlinePeers.length}
+          isOffline={isOffline}
+          isCloudflareServerOnline={isServerSynced}
+          googleProfile={googleUser}
+          onGoogleLogin={handleGoogleLogin}
+          onGoogleLogout={handleGoogleLogout}
+          anvilHeat={anvilHeat}
+          resonanceStrikes={resonanceStrikes}
+          isShieldBroken={isShieldBroken}
+          shieldBreakTimeLeft={shieldBreakTimeLeft}
+          currentSealLayer={currentSeal}
+          serverFurnaceHeat={serverFurnaceHeat}
+          furnaceOverheatTimeLeft={furnaceOverheatTimeLeft}
+          vaultMeltingThreshold={currentVault.meltingThreshold}
+          serverChillRate={currentVault.serverChillPerSec}
+          serverAnvilHp={serverAnvilHp}
+          serverAnvilMaxHp={10000}
+          activeArmorBreakPoints={Math.round(activeArmorBreakPoints)}
+          armorBreakMaxPoints={currentVault.armorBreakMaxPoints}
+          armorRegenRate={currentVault.armorRegenPerSec}
+          isArmorRegenFrozen={armorRegenFrozenTime > 0}
+          raidContributionScore={raidContributionScore}
+          phaseCheckActive={phaseCheckActive}
+          phaseCheckTimeLeft={Math.ceil(phaseCheckTimeLeft)}
+          muted={muted}
+          onToggleMute={() => {
+            setMuted((prev) => {
+              const next = !prev;
+              soundEngine.setMuted(next);
+              return next;
+            });
+          }}
+          onOpenGuide={() => setIsGuideModalOpen(true)}
+          onPause={() =>
+            setGameState((prev) => (prev === 'playing' ? 'paused' : 'playing'))
+          }
+          onTriggerGlobalBurst={handleTriggerGlobalBurst}
+          leftPanelOpen={leftPanelOpen}
+          onToggleLeftPanel={() => setLeftPanelOpen((prev) => !prev)}
+          rightPanelOpen={rightPanelOpen}
+          onToggleRightPanel={() => setRightPanelOpen((prev) => !prev)}
+          playerClass={getPlayerClass(playerClassId || 'thunder')}
+          onSwitchCharacter={() => setGameState('character_select')}
+          personalFractureProgress={personalFractureProgress}
+          personalFractureMaxHp={personalFractureMaxHp}
+          personalFractureCount={personalFractureCount}
+          autoForgeDps={autoForgeSnapshot.dps}
+          autoHammerUnlocked={autoForgeSnapshot.autoHammerUnlocked}
+          autoHammerActive={autoForgeSnapshot.autoHammerActive}
+          onToggleAutoHammer={() => handleToggleAutoForge('autoHammer')}
+        />
+
+        {hudVisible && gameState === 'playing' && (
+          <div className="w-[min(92vw,560px)]">
+            <SkyOracleBanner
+              vaultId={currentVaultId}
+              bossHpRatio={bossHpRatio}
+              isShieldBroken={isShieldBroken}
+              compact
+            />
+          </div>
+        )}
+      </div>
+
+      {/* Anti-AI Editorial Quick Action Strip: Xuất Thẻ Sử Ký + Hub + Live 9:16 */}
+      {hudVisible && gameState === 'playing' && (
+        <div className="fixed bottom-16 right-3 sm:bottom-16 sm:right-5 z-20 flex items-center gap-1.5 pointer-events-auto">
+          <button
+            type="button"
+            onClick={() => setIsFlexCardOpen(true)}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-[4px] bg-[#060914] hover:bg-[#121828] border border-[#d4a24c]/60 hover:border-[#d4a24c] text-[11px] font-tech font-bold tracking-[0.12em] uppercase text-[#ece8df] hover:text-[#d4a24c] transition-colors duration-150 cursor-pointer"
+            title="Xuất ảnh Thẻ Sử Ký Thợ Rèn (9:16 Story & 1:1 Square)"
+          >
+            <Share2 className="w-3.5 h-3.5 text-[#d4a24c]" />
+            <span>XUẤT THẺ SỬ KÝ</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleOpenLiveMode}
+            className="flex items-center gap-1 px-2.5 py-1.5 rounded-[4px] bg-[#060914] hover:bg-[#121828] border border-[#2a3245] hover:border-[#d4a24c]/55 text-[11px] font-tech font-semibold tracking-[0.1em] uppercase text-[#b5b0a4] hover:text-[#ece8df] transition-colors duration-150 cursor-pointer"
+            title="Mở chế độ TikTok LIVE 9:16"
+          >
+            <Radio className="w-3.5 h-3.5 text-[#c85a2b]" />
+            <span className="hidden sm:inline">LIVE 9:16</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleReturnToHub}
+            className="flex items-center gap-1 px-2.5 py-1.5 rounded-[4px] bg-[#060914] hover:bg-[#121828] border border-[#2a3245] hover:border-[#d4a24c]/55 text-[11px] font-tech font-semibold tracking-[0.1em] uppercase text-[#b5b0a4] hover:text-[#ece8df] transition-colors duration-150 cursor-pointer"
+            title="Quay về Trang Chủ Drops Hub"
+          >
+            <LayoutGrid className="w-3.5 h-3.5 text-[#d4a24c]" />
+            <span className="hidden sm:inline">HUB</span>
+          </button>
+        </div>
+      )}
 
       {/* 3. CORNER HUD DOCKS (Positioned at corners to leave the Center Hero & Anvil 100% Unobstructed) */}
       {/* 3A. Bottom-Left Dock: 4 Class Skills Q W E R + 3-Tier Overcharge Gauge */}
@@ -3898,7 +4106,7 @@ export default function App() {
             onSelectSlot={handleSelectSlot}
             onCreateNewInSlot={handleCreateNewInSlot}
             onDeleteSlot={handleDeleteSlot}
-            onBackToTitle={() => setGameState('title')}
+            onBackToTitle={handleReturnToHub}
           />
         </Suspense>
       )}
@@ -3931,7 +4139,7 @@ export default function App() {
       )}
 
       {/* Offline Tọa Thiền Luyện Khí Claim Modal */}
-      {offlineSummary?.eligible && gameState !== 'title' && (
+      {offlineSummary?.eligible && (
         <Suspense fallback={null}>
           <OfflineMeditationModal
             summary={offlineSummary}
@@ -3949,7 +4157,7 @@ export default function App() {
             maxCombo={maxCombo}
             perfectCount={perfectCount}
             onResume={() => setGameState('playing')}
-            onReturnTitle={() => setGameState('title')}
+            onReturnTitle={handleReturnToHub}
             onRestart={handleStatusModalRestart}
             onSwitchCharacter={() => {
               setGameState('character_select');
@@ -3972,6 +4180,24 @@ export default function App() {
             qualityTier={hardwareGraphicsProfile.qualityTier}
             webglSupported={effectiveWebglSupported}
             onChangeRenderMode={handleChangeRenderMode}
+          />
+        </Suspense>
+      )}
+
+      {/* Shareable Flex Card Modal (Phase 2 — Lazy Canvas 2D PNG Exporter) */}
+      {isFlexCardOpen && (
+        <Suspense fallback={null}>
+          <FlexCardModal
+            isOpen={isFlexCardOpen}
+            onClose={() => setIsFlexCardOpen(false)}
+            playerName={playerName || googleUser?.name || 'Thợ Rèn Vô Danh'}
+            guildName={activeGuildName}
+            sectId={playerClassId || 'thunder'}
+            totalDamage={playerTotalDamage}
+            forgeLevel={totalForgeLevel}
+            rankLabel={forgerRank.title}
+            serverRank={playerServerRank}
+            vaultName={`${currentVault.name} · ${currentVault.bossName}`}
           />
         </Suspense>
       )}

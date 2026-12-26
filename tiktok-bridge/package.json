@@ -1,0 +1,28 @@
+{
+  "name": "phatroi-tiktok-bridge",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Local Node.js WebSocket bridge connecting TikTok LIVE events to phatroi.com 9:16 OBS Interactive Overlay",
+  "type": "module",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "dev": "tsx src/server.ts",
+    "demo": "tsx src/server.ts --demo",
+    "start": "tsx src/server.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test src/eventNormalizer.test.ts",
+    "build": "tsc"
+  },
+  "dependencies": {
+    "tiktok-live-connector": "^2.6.0",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "@types/ws": "^8.18.1",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.2"
+  }
+}

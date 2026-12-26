@@ -160,7 +160,7 @@ export const TopBossHeader: React.FC<TopBossHeaderProps> = ({
   return (
     <header
       aria-label="Trạng thái Vòm Trời Thiên Cấm"
-      className="pointer-events-none fixed top-1 sm:top-2.5 inset-x-0 z-20 px-2 sm:px-5 pt-safe flex flex-col items-center select-none"
+      className="w-full px-2 sm:px-5 flex flex-col items-center select-none"
     >
       {/* ------------------------------------------------------------- */}
       {/* MOBILE COMPACT HEADER (< 768px): Zero-Overflow, 1-Hand Friendly */}
