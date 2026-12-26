@@ -119,6 +119,22 @@ function sanitizeInlineText(raw: string, fallback: string, maxChars: number): st
   return cleaned.slice(0, maxChars).trim();
 }
 
+const GUILD_DISPLAY_NAMES: Record<string, string> = {
+  guild_thien_thai: 'Thiên Thai Phường',
+  guild_phan_thien: 'Phần Thiên Các',
+  guild_van_kiem: 'Vạn Kiếm Sơn',
+  guild_doan_hon: 'Đoạn Hồn Cốc',
+};
+
+export function resolveGuildDisplayName(rawGuild: string | null | undefined): string {
+  const cleaned = sanitizeInlineText(rawGuild ?? '', '', 48);
+  if (!cleaned) return 'Vạn Dân';
+  const mapped = GUILD_DISPLAY_NAMES[cleaned.toLowerCase()];
+  if (mapped) return mapped;
+  if (/^guild_[a-z0-9_]+$/i.test(cleaned)) return 'Vạn Dân';
+  return cleaned;
+}
+
 export function clampTauntText(raw: string, maxChars: number = ORACLE_MAX_TAUNT_CHARS): string {
   const cleaned = raw
     .replace(/[\p{Extended_Pictographic}\uFE0F]/gu, '').replace(/!+/g, '.')
@@ -392,7 +408,13 @@ export async function getOrGenerateOracleTaunt(
   const timeoutMs = deps.timeoutMs ?? ORACLE_GEMINI_TIMEOUT_MS;
 
   const cached = await readCachedOracleTaunt(env, bossState.vault_id, memoryStore);
-  if (cached && now >= cached.generated_at && now - cached.generated_at < ORACLE_CACHE_TTL_MS) {
+  const hasRawGuildSlug = cached ? /\bguild_[a-z0-9_]+\b/i.test(cached.taunt) : false;
+  if (
+    cached &&
+    !hasRawGuildSlug &&
+    now >= cached.generated_at &&
+    now - cached.generated_at < ORACLE_CACHE_TTL_MS
+  ) {
     return {
       vaultId: bossState.vault_id,
       vaultName: bossState.name,
@@ -407,7 +429,7 @@ export async function getOrGenerateOracleTaunt(
   const mood = selectOracleMood(bossState, topLeaderboard, now);
   const topPlayer = topLeaderboard[0];
   const targetName = sanitizeInlineText(topPlayer?.player_name ?? '', 'Vạn Dân Thợ Rèn', 64);
-  const topGuild = sanitizeInlineText(topPlayer?.guild_id ?? '', 'Vạn Dân', 48);
+  const topGuild = resolveGuildDisplayName(topPlayer?.guild_id);
   const hpPercentText = formatHpPercent(bossState);
 
   let taunt: string | null = null;
@@ -501,7 +523,7 @@ export async function recordVaultChronicle(
 
   const vaultName = sanitizeInlineText(params.vaultName, `Tầng ${params.vaultId}`, 64);
   const lastHitPlayer = sanitizeInlineText(params.lastHitPlayer, 'Thợ Rèn Ẩn Danh', 64);
-  const topGuild = sanitizeInlineText(params.topGuild, 'Vạn Dân', 48);
+  const topGuild = resolveGuildDisplayName(params.topGuild);
   const totalContributors = Math.max(1, Math.floor(params.totalContributors));
   const chronicleText =
     params.chronicleText && params.chronicleText.trim().length > 0

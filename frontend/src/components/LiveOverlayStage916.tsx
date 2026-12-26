@@ -266,7 +266,15 @@ export const LiveOverlayStage916: React.FC<LiveOverlayStage916Props> = ({
     const mult = interruptActiveRef.current ? 3 : 1;
     const finalDamage = Math.round(rawDamage * mult);
 
-    setBossHp((prev) => Math.max(0, prev - finalDamage));
+    setBossHp((prev) => {
+      const next = Math.max(0, prev - finalDamage);
+      if (isDemoModeRef.current && next === 0 && prev > 0) {
+        setTimeout(() => {
+          setBossHp((curr) => (curr === 0 ? BOSS_FLOOR_1_MAX_HP : curr));
+        }, 3000);
+      }
+      return next;
+    });
     setSessionTotalDamage((prev) => prev + finalDamage);
 
     pendingDamageRef.current += finalDamage;
@@ -423,7 +431,7 @@ export const LiveOverlayStage916: React.FC<LiveOverlayStage916Props> = ({
           const deltaDiamonds = event.deltaCount * unitDiamonds;
           const dmg =
             deltaDiamonds > 0
-              ? applyDamageLocally(deltaDiamonds * 12_500 * multiplier, Math.max(5, deltaDiamonds * 2))
+              ? applyDamageLocally(deltaDiamonds * 450 * multiplier, Math.max(5, deltaDiamonds * 2))
               : 0;
 
           setScores(race.current.credit(event.uniqueId, dmg));
@@ -465,7 +473,7 @@ export const LiveOverlayStage916: React.FC<LiveOverlayStage916Props> = ({
               totalRepeatCount: event.totalRepeatCount,
               diamondCost: event.diamondCost,
               damageDealt:
-                event.totalRepeatCount * unitDiamonds * 12_500 * multiplier * (interruptActiveRef.current ? 3 : 1),
+                event.totalRepeatCount * unitDiamonds * 450 * multiplier * (interruptActiveRef.current ? 3 : 1),
             });
 
             if (giftBannerTimerRef.current) {
@@ -845,33 +853,26 @@ export const LiveOverlayStage916: React.FC<LiveOverlayStage916Props> = ({
               {SECTS.map(key => <div key={key} style={{ width: percentages[key] + '%', backgroundColor: SECT_META[key].color }} />)}
             </div>
           </div>
-          {/* 3-Minute Pattern Interrupt Countdown Banner */}
+          {/* 3-Minute Pattern Interrupt Compact Countdown Strip */}
           {isInterruptOn && (
-            <div className="pointer-events-none absolute inset-x-3 top-10 z-20 flex items-center justify-between rounded-[5px] border border-pt-brass bg-pt-stone/95 px-3 py-1.5">
-              <div className="flex items-center gap-2">
-                <Zap className="h-4 w-4 text-pt-brass-bright" />
-                <div>
-                  <div className="text-[11px] font-black uppercase tracking-wider text-pt-brass-bright">
-                    THIÊN KIẾP PHÁ GIÁP x3
-                  </div>
-                  <div className="text-[10px] text-pt-ivory/85">
-                    Thả tim &amp; Gõ 1-4 nhân 3 sát thương ngay!
-                  </div>
-                </div>
+            <div className="pointer-events-none absolute inset-x-2 top-9 z-20 flex items-center justify-between rounded-[4px] border border-pt-brass bg-pt-stone/92 px-2.5 py-1">
+              <div className="flex min-w-0 items-center gap-1.5">
+                <Zap className="h-3.5 w-3.5 shrink-0 text-pt-brass-bright" />
+                <span className="truncate text-[10px] font-black uppercase tracking-wider text-pt-brass-bright">
+                  THIÊN KIẾP PHÁ GIÁP ×3 · THẢ TIM &amp; GÕ 1–4
+                </span>
               </div>
-              <span className="font-tech text-lg font-black text-pt-brass-bright tabular-nums">
+              <span className="shrink-0 font-tech text-xs font-black text-pt-brass-bright tabular-nums">
                 {interruptActiveSec}s
               </span>
             </div>
           )}
 
-          {/* Gift Thunder Highlight Banner */}
+          {/* Gift Thunder Highlight Banner (docked low so Taotie Boss stays unobstructed) */}
           {giftBanner && (
             <div
               key={giftBanner.id}
-              className={`pointer-events-none absolute inset-x-3 z-20 flex items-center gap-2.5 rounded-[5px] border border-pt-brass bg-pt-basalt/95 px-3 py-2 ${
-                isInterruptOn ? 'top-24' : 'top-10'
-              }`}
+              className="pointer-events-none absolute inset-x-2 bottom-8 z-20 flex items-center gap-2 rounded-[5px] border border-pt-brass bg-pt-basalt/95 px-2.5 py-1.5"
             >
               {giftBanner.avatarUrl ? (
                 <img
