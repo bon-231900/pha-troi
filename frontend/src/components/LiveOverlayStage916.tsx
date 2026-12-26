@@ -48,12 +48,47 @@ const RESONANCE_GOAL = 250;
 
 const SECT_META: Record<
   TikTokSectId,
-  { label: string; short: string; color: string; stance: StanceKey }
+  {
+    label: string;
+    short: string;
+    color: string;
+    stance: StanceKey;
+    skinId: string;
+    bannerTitle: string;
+  }
 > = {
-  thunder: { label: 'Lôi Đỉnh', short: 'LÔI', color: '#9ac8d9', stance: 'Q' },
-  fire: { label: 'Xích Lô', short: 'HỎA', color: '#ec976c', stance: 'W' },
-  gravity: { label: 'Trấn Nhạc', short: 'TRỌNG', color: '#D99B26', stance: 'E' },
-  mystic: { label: 'Huyền Chung', short: 'HUYỀN', color: '#93b6a0', stance: 'R' },
+  thunder: {
+    label: 'Lôi Đỉnh',
+    short: 'LÔI',
+    color: '#9ac8d9',
+    stance: 'Q',
+    skinId: 'skin_thunder_god',
+    bannerTitle: 'LÔI ĐỈNH GIÁNG SÉT',
+  },
+  fire: {
+    label: 'Xích Lô',
+    short: 'HỎA',
+    color: '#ec976c',
+    stance: 'W',
+    skinId: 'skin_flame_lord',
+    bannerTitle: 'XÍCH LÔ LỬA BÙNG',
+  },
+  gravity: {
+    label: 'Trấn Nhạc',
+    short: 'TRỌNG',
+    color: '#D99B26',
+    stance: 'E',
+    skinId: 'skin_mountain_robe',
+    bannerTitle: 'TRẤN NHẠC PHÁ GIÁP',
+  },
+  mystic: {
+    label: 'Huyền Chung',
+    short: 'HUYỀN',
+    color: '#93b6a0',
+    stance: 'R',
+    skinId: 'skin_mystic_fairy',
+    bannerTitle: 'HUYỀN CHUNG CỘNG HƯỞNG',
+  },
 };
 
 interface ActivePeerSlot extends RemotePeerInfo {
@@ -143,6 +178,7 @@ export const LiveOverlayStage916: React.FC<LiveOverlayStage916Props> = ({
   const [bossHp, setBossHp] = useState<number>(BOSS_FLOOR_1_MAX_HP);
   const [bossMaxHp, setBossMaxHp] = useState<number>(BOSS_FLOOR_1_MAX_HP);
   const [activeStance, setActiveStance] = useState<StanceKey>('Q');
+  const [activeSect, setActiveSect] = useState<TikTokSectId>('thunder');
   const [resonanceCharge, setResonanceCharge] = useState<number>(0);
   const resonanceChargeRef = useRef<number>(0);
   const [sessionTotalDamage, setSessionTotalDamage] = useState<number>(0);
@@ -379,25 +415,54 @@ export const LiveOverlayStage916: React.FC<LiveOverlayStage916Props> = ({
           const peer = upsertPeerSlot(event.uniqueId, event.nickname, event.sect);
           if (event.sect) {
             race.current.select(event.uniqueId, event.sect);
+            setActiveSect(event.sect);
             setActiveStance(sectToStanceKey(event.sect));
           }
 
           if (event.isStrikeCommand || event.sect) {
             const dmg = applyDamageLocally(event.sect ? 1_450 : 950, event.sect === 'gravity' ? 4 : 2);
             setScores(race.current.credit(event.uniqueId, dmg));
-            playLiveSfx(event.sect ? 'PERFECT' : 'GREAT', peer.stance, interruptActiveRef.current);
+            playLiveSfx(event.sect ? 'PERFECT' : 'GREAT', peer.stance, Boolean(event.sect) || interruptActiveRef.current, Boolean(event.sect));
             stageRef.current?.triggerRemotePeerStrike({
               peerId: peer.peerId,
               name: peer.name,
               slotIndex: peer.slotIndex,
               stance: peer.stance,
               damage: dmg,
-              isGolden: interruptActiveRef.current,
+              isGolden: Boolean(event.sect) || interruptActiveRef.current,
               isCrit: Boolean(event.sect),
             });
 
             if (event.sect) {
               const sectInfo = SECT_META[event.sect];
+              // Distinct visual signature for 1 (Thunder), 2 (Fire), 3 (Gravity), 4 (Mystic)
+              stageRef.current?.triggerHeroStrike(event.sect !== 'gravity');
+              if (event.sect === 'thunder') {
+                stageRef.current?.triggerThunderStorm(2, 1.5);
+              } else if (event.sect === 'fire') {
+                stageRef.current?.triggerThunderStorm(1, 1.25);
+              } else if (event.sect === 'gravity') {
+                stageRef.current?.triggerPeerWave();
+              } else if (event.sect === 'mystic') {
+                soundEngine.playComboStreakSound(10);
+                stageRef.current?.triggerPeerWave();
+                stageRef.current?.triggerThunderStorm(1, 1.15);
+              }
+              stageRef.current?.spawnCombatNumber(
+                dmg,
+                'PERFECT',
+                interruptActiveRef.current ? 3 : 2,
+                event.sect === 'fire' || event.sect === 'thunder',
+                event.sect === 'mystic' || interruptActiveRef.current,
+                peer.stance
+              );
+              stageRef.current?.spawnCombatText(
+                sectInfo.bannerTitle,
+                `${event.nickname} nhập ${sectInfo.label} · -${formatCompactNumber(dmg)} HP`,
+                sectInfo.color,
+                sectInfo.color,
+                event.sect !== 'fire'
+              );
               pushTicker(
                 'chat',
                 event.nickname,
@@ -405,6 +470,15 @@ export const LiveOverlayStage916: React.FC<LiveOverlayStage916Props> = ({
                 sectInfo.color
               );
             } else {
+              stageRef.current?.triggerHeroStrike(false);
+              stageRef.current?.spawnCombatNumber(
+                dmg,
+                'GREAT',
+                interruptActiveRef.current ? 3 : 1,
+                false,
+                interruptActiveRef.current,
+                peer.stance
+              );
               pushTicker('chat', event.nickname, event.comment, '#ece5d8');
             }
           } else {
@@ -876,6 +950,7 @@ export const LiveOverlayStage916: React.FC<LiveOverlayStage916Props> = ({
               bossHp={bossHp}
               bossMaxHp={bossMaxHp}
               activeStance={activeStance}
+              equippedSkinId={SECT_META[activeSect].skinId}
               gameState="playing"
               playerName={room ? `@${room}` : 'Đúc Thần Đài'}
               vaultId={vaultId}
@@ -890,9 +965,17 @@ export const LiveOverlayStage916: React.FC<LiveOverlayStage916Props> = ({
           <div className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-pt-ink/90 to-transparent" />
 
           <div aria-label="Sát thương theo phái" className="pointer-events-none absolute inset-x-2 top-1 z-20 rounded-[4px] border border-pt-hairline bg-pt-basalt/92 px-2 py-1 text-[10px] tabular-nums">
-            <div className="flex justify-between">
+            <div className="flex justify-between gap-1">
               {SECTS.map((key, i) => (
-                <span key={key} style={{ color: SECT_META[key].color }}>
+                <span
+                  key={key}
+                  className={
+                    activeSect === key
+                      ? 'rounded-[3px] bg-pt-stone-hover px-1 font-extrabold ring-1 ring-pt-brass/70'
+                      : 'px-0.5 opacity-80'
+                  }
+                  style={{ color: SECT_META[key].color }}
+                >
                   {i + 1} {SECT_META[key].label} {percentages[key]}%
                 </span>
               ))}
