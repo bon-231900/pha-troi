@@ -176,7 +176,7 @@ export const SkyOracleBanner: React.FC<SkyOracleBannerProps> = ({
       aria-live="polite"
       className={
         compact
-          ? 'mt-2.5 w-full rounded-[5px] bg-pt-basalt/94 px-4 py-2.5 text-left shadow-[var(--pt-shadow-lift)]'
+          ? 'xl:mt-2.5 w-full rounded-[5px] bg-pt-basalt/94 px-3 py-1.5 xl:px-3.5 xl:py-2.5 max-xl:[&>div]:hidden max-xl:[&>p]:line-clamp-2 max-xl:[&>p]:text-[12px] max-xl:[&>p]:leading-snug text-left shadow-[var(--pt-shadow-lift)]'
           : 'mt-2.5 w-full rounded-[5px] bg-pt-basalt/95 px-4 py-3 text-left shadow-[var(--pt-shadow-lift)]'
       }
       style={{
@@ -187,7 +187,7 @@ export const SkyOracleBanner: React.FC<SkyOracleBannerProps> = ({
       }}
     >
       <div className="mb-1.5 flex items-center justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1.5">
           <span
             aria-hidden="true"
             className="inline-block h-[6px] w-[6px] shrink-0 rounded-[2px]"
@@ -196,8 +196,8 @@ export const SkyOracleBanner: React.FC<SkyOracleBannerProps> = ({
           <span
             className={
               compact
-                ? 'truncate font-sans-vn text-[9.5px] font-semibold uppercase tracking-[0.15em]'
-                : 'truncate font-sans-vn text-[10px] font-semibold uppercase tracking-[0.16em]'
+                ? 'whitespace-nowrap font-sans-vn text-[9.5px] font-semibold uppercase tracking-[0.09em]'
+                : 'whitespace-nowrap font-sans-vn text-[10px] font-semibold uppercase tracking-[0.16em]'
             }
             style={{ color: moodMeta.accentHex }}
           >
@@ -205,13 +205,13 @@ export const SkyOracleBanner: React.FC<SkyOracleBannerProps> = ({
           </span>
         </div>
 
-        <div className="flex shrink-0 items-center gap-2 font-tech text-[10px] tracking-[0.06em] text-pt-ash">
+        <div className="flex min-w-0 items-center gap-1.5 font-tech text-[9.5px] tracking-[0.04em] text-pt-ash">
           {!compact && oracle.targetName ? (
             <span className="max-w-[160px] truncate text-pt-ivory/85">
               Đích danh: {oracle.targetName}
             </span>
           ) : null}
-          <span className="text-pt-ash-muted">
+          <span className="truncate text-pt-ash-muted">
             {oracle.vaultName} · {clampedHpPct}%
           </span>
         </div>

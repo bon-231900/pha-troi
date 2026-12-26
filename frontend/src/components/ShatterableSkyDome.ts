@@ -95,48 +95,45 @@ export const SKY_DOME_FRAGMENT_SHADER = `
   }
 
   void main() {
-    // Intact sky dome: discard cheaply so our painted 2.5D Celestial Moon, Aurora & Ink Clouds shine cleanly
-    if (uCrackProgress <= 0.08) {
-      discard;
-    }
-
     vec3 dir = normalize(vUnitDir);
-    vec2 zenithOffset = dir.xz - vec2(0.0, 0.12);
-    float distFromZenith = clamp(length(zenithOffset) * 1.35, 0.0, 1.0);
-
-    // Crack reach expands from zenith outward to the dome edges as uCrackProgress rises from 0.08 -> 0.85
-    float crackPhase = clamp((uCrackProgress - 0.08) / 0.77, 0.0, 1.0);
-    float maxReach = mix(0.24, 1.25, crackPhase);
-    float radialMask = smoothstep(maxReach, max(0.0, maxReach - 0.28), distFromZenith);
+    float distFromZenith = length(dir.xz - vec2(0.0, 0.12));
+    // Continuous stress, spreading, rupture and collapse at 100, 75, 40 and 15% HP.
+    float crackPhase = 0.17 * smoothstep(0.0, 0.25, uCrackProgress)
+                     + 0.30 * smoothstep(0.25, 0.60, uCrackProgress)
+                     + 0.33 * smoothstep(0.60, 0.85, uCrackProgress)
+                     + 0.20 * smoothstep(0.85, 1.0, uCrackProgress);
+    float maxReach = mix(0.50, 1.25, crackPhase);
+    float radialMask = 1.0 - smoothstep(maxReach - 0.28, maxReach, distFromZenith);
     if (radialMask <= 0.01) {
       discard;
     }
 
     // Single fast 3D Voronoi pass for crisp glowing fractures (saves ~60% fragment work vs dual pass)
-    vec3 vPrimary = voronoi3D(dir * 5.2);
+    vec3 warp = sin(dir.yzx * 58.0 + sin(dir.zxy * 109.0)) * 0.041;
+    vec3 vPrimary = voronoi3D(dir * 5.2 + warp);
     float edgePrimary = vPrimary.y - vPrimary.x;
 
     float cataclysm = clamp((uCrackProgress - 0.8) / 0.2, 0.0, 1.0);
     float primaryWidth = mix(0.025, 0.145, pow(crackPhase, 1.2)) + cataclysm * 0.065;
 
-    float primaryCrack = smoothstep(primaryWidth, primaryWidth * 0.12, edgePrimary) * radialMask;
+    float primaryCrack = (1.0 - smoothstep(primaryWidth * 0.12, primaryWidth, edgePrimary)) * radialMask;
     float crackHalo = exp(-edgePrimary * mix(22.0, 9.0, crackPhase)) * radialMask * (0.35 + 0.65 * crackPhase);
 
     vec3 deepMagmaOrange = vec3(1.0, 0.34, 0.06);
     vec3 brightDivineGold = vec3(1.0, 0.84, 0.28);
     vec3 whiteHotCore = vec3(1.0, 0.98, 0.9);
-    vec3 lightningCyan = vec3(0.0, 0.95, 1.0);
+    vec3 lacquerRed = vec3(0.83, 0.32, 0.22);
 
     vec3 fissureColor = mix(deepMagmaOrange, brightDivineGold, primaryCrack);
     fissureColor = mix(fissureColor, whiteHotCore, pow(primaryCrack, 2.4));
 
     if (cataclysm > 0.0) {
       float lightningArc = step(0.62, sin(vPrimary.z * 32.0 + uTime * 22.0)) * cataclysm;
-      fissureColor = mix(fissureColor, lightningCyan, lightningArc * 0.72);
+      fissureColor = mix(fissureColor, lacquerRed, lightningArc * 0.72);
     }
 
     vec3 outColor = deepMagmaOrange * crackHalo * (0.85 + cataclysm * 0.9) + fissureColor * primaryCrack * (1.35 + cataclysm * 0.95);
-    float outAlpha = clamp(primaryCrack * 0.95 + crackHalo * 0.45, 0.0, 1.0);
+    float outAlpha = (0.16 + 0.7 * crackPhase) * clamp(primaryCrack * 0.95 + crackHalo * 0.45, 0.0, 1.0);
     if (outAlpha <= 0.02) {
       discard;
     }
@@ -203,7 +200,7 @@ export function createShatterableSkyDome(): ShatterableSkyDomeController {
   shardGeo.rotateX(Math.PI / 2);
 
   const shardMat = new THREE.MeshStandardMaterial({
-    color: 0x1e293b,
+    color: 0x392719,
     metalness: 0.88,
     roughness: 0.25,
     emissive: new THREE.Color(0xff9500),
@@ -223,14 +220,14 @@ export function createShatterableSkyDome(): ShatterableSkyDomeController {
   shatterInstancedMesh.renderOrder = 4;
   group.add(shatterInstancedMesh);
 
-  // Color variation per Voronoi shard (Gold, Magma Orange, Electric Cyan, Dark Metallic Iron)
+  // Color variation per Voronoi shard (Gold, Magma Orange, Cinnabar, Dark Metallic Iron)
   const shardColor = new THREE.Color();
   for (let i = 0; i < SKY_SHATTER_FRAGMENT_COUNT; i++) {
     const r = i % 5;
     if (r === 0) shardColor.setHex(0xffd23f);
     else if (r === 1) shardColor.setHex(0xff5500);
-    else if (r === 2) shardColor.setHex(0x00f0ff);
-    else shardColor.setHex(0x334155);
+    else if (r === 2) shardColor.setHex(0xd4523b);
+    else shardColor.setHex(0x4c3e32);
     shatterInstancedMesh.setColorAt(i, shardColor);
   }
   if (shatterInstancedMesh.instanceColor) {

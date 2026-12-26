@@ -156,9 +156,9 @@ export const VAULT_25D_THEMES: readonly Vault25DTheme[] = [
   {
     vaultId: 1,
     name: CELESTIAL_VAULTS[0].name, // Thiết Vân Vòm (iron-orange)
-    fogHex: '#0c1220',
-    skyPrimaryHex: '#0a0f1d',
-    skySecondaryHex: '#182236',
+    fogHex: '#0d0b09',
+    skyPrimaryHex: '#17120e',
+    skySecondaryHex: '#261d15',
     crackHex: '#FF9E00',
     directionalHex: '#FF6B1A',
   },
@@ -177,7 +177,7 @@ export const VAULT_25D_THEMES: readonly Vault25DTheme[] = [
     fogHex: '#130c26',
     skyPrimaryHex: '#140b24',
     skySecondaryHex: '#2c134d',
-    crackHex: '#22D3EE',
+    crackHex: '#d99465',
     directionalHex: '#00F0FF',
   },
   {
@@ -186,8 +186,8 @@ export const VAULT_25D_THEMES: readonly Vault25DTheme[] = [
     fogHex: '#0a1c2e',
     skyPrimaryHex: '#081826',
     skySecondaryHex: '#123654',
-    crackHex: '#38BDF8',
-    directionalHex: '#7DD3FC',
+    crackHex: '#f4ce94',
+    directionalHex: '#f5dcc0',
   },
   {
     vaultId: 5,
@@ -204,8 +204,8 @@ export const VAULT_25D_THEMES: readonly Vault25DTheme[] = [
     fogHex: '#071b24',
     skyPrimaryHex: '#06181f',
     skySecondaryHex: '#103b4d',
-    crackHex: '#06B6D4',
-    directionalHex: '#22D3EE',
+    crackHex: '#cd8555',
+    directionalHex: '#d99465',
   },
   {
     vaultId: 7,
@@ -355,10 +355,10 @@ export function spawnGpuSparkBurst(
       attrs.colors[i3 + 1] = 0.84 + goldMix * 0.14;
       attrs.colors[i3 + 2] = 0.22 + goldMix * 0.45;
     } else {
-      const cyanMix = Math.random();
-      attrs.colors[i3] = 0.56 + cyanMix * 0.42;
-      attrs.colors[i3 + 1] = 0.88 + cyanMix * 0.11;
-      attrs.colors[i3 + 2] = 1.0;
+      const ember = Math.random();
+      attrs.colors[i3] = 1;
+      attrs.colors[i3 + 1] = 0.48 + ember * 0.36;
+      attrs.colors[i3 + 2] = 0.13 + ember * 0.23;
     }
 
     const duration = isSelf ? 0.85 + Math.random() * 0.65 : 0.75 + Math.random() * 0.55;

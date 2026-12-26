@@ -2826,7 +2826,7 @@ export default function App({
       if (trialW && slotKey === 'W' && skillCooldowns.W <= 0) {
         setTutorialSkillUsed(true);
         setTutorialStep(4);
-        canvasHandleRef.current?.spawnCombatText('TUYỆT KỸ BÙNG NỔ.', 'MỞ LÒ RÈN NHẬN QUÀ.', '#06B6D4', '#F59E0B', true);
+        canvasHandleRef.current?.spawnCombatText('TUYỆT KỸ BÙNG NỔ.', 'MỞ LÒ RÈN NHẬN QUÀ.', '#e3bc70', '#f59e0b', true);
         appendCombatLog('[HƯỚNG DẪN TÂN THỦ] Hoàn thành Bước 3. Hãy bấm nút [LÒ RÈN] (phím ] ) để nhận Gói Quà Nhập Môn.', 'gold');
       }
 
@@ -2846,7 +2846,7 @@ export default function App({
         if (cls.id === 'thunder') {
           soundEngine.playStanceSwitch('Q');
           canvasHandleRef.current?.triggerThunderStorm(4, 1.4);
-          canvasHandleRef.current?.spawnCombatText('ĐẠP LÔI', 'XUYÊN GIÁP · ' + vent.damage, '#00F0FF', '#FFFFFF', true);
+          canvasHandleRef.current?.spawnCombatText('ĐẠP LÔI', 'XUYÊN GIÁP · ' + vent.damage, '#e3bc70', '#fff8e7', true);
         } else if (cls.id === 'fire') {
           soundEngine.playStanceSwitch('W');
 
@@ -2884,7 +2884,7 @@ export default function App({
           setPlayerTotalDamage((prev) => prev + dmg);
           applyPersonalFractureDamage(dmg);
           canvasHandleRef.current?.triggerThunderStorm(8, 2.0);
-          canvasHandleRef.current?.spawnCombatText('BÁT LÔI TRỤY.', `8 LUỒNG SÉT -${dmg} DMG`, '#00F0FF', '#FFD700', true);
+          canvasHandleRef.current?.spawnCombatText('BÁT LÔI TRỤY.', `8 LUỒNG SÉT -${dmg} DMG`, '#e3bc70', '#c8a25a', true);
           appendCombatLog(`[BÁT LÔI TRỤY] Xả 8 luồng sét giáng -${dmg} DMG vào Bầu Trời.`, 'gold');
         } else if (cls.id === 'fire') {
           soundEngine.playGlobalBurstFanfare();
@@ -2927,7 +2927,7 @@ export default function App({
           setPlayerTotalDamage((prev) => prev + ultDmg);
           applyPersonalFractureDamage(ultDmg);
           canvasHandleRef.current?.triggerThunderStorm(14, 2.8);
-          canvasHandleRef.current?.spawnCombatText('CỬU THIÊN LÔI ẤN.', `CỘT LÔI TỐI THƯỢNG -${ultDmg} DMG`, '#00F0FF', '#FFD700', true);
+          canvasHandleRef.current?.spawnCombatText('CỬU THIÊN LÔI ẤN.', `CỘT LÔI TỐI THƯỢNG -${ultDmg} DMG`, '#e3bc70', '#c8a25a', true);
           appendCombatLog(`[CỬU THIÊN LÔI ẤN] Đại chiêu thức thứ 4. Triệu hồi cột lôi xé toạc Mái Vòm -${ultDmg} DMG (khuếch đại x2.2 Raid).`, 'gold');
         } else if (cls.id === 'fire') {
           soundEngine.playGlobalBurstFanfare();
@@ -3081,9 +3081,9 @@ export default function App({
       <div
         ref={counterWrapRef}
         style={{ display: 'none' }}
-        className="pointer-events-none fixed left-1/2 top-[54%] z-20 -translate-x-1/2 -translate-y-1/2 text-center"
+        className="pointer-events-none fixed right-1 top-[45%] md:right-[18%] z-20 -translate-y-1/2 text-center max-md:scale-75 origin-right"
       >
-        <div className="mx-auto size-20 rounded-full border-2 border-pt-brass-bright">
+        <div className="mx-auto mb-9 hidden size-9 rounded-full border-2 border-pt-brass-bright md:block">
           <div
             ref={counterRingRef}
             className="size-full rounded-full border-2 border-pt-cinnabar-bright motion-reduce:hidden"
@@ -3111,6 +3111,7 @@ export default function App({
           >
             <CelestialForgeStage25D
               ref={canvasHandleRef}
+              counterClock={live}
               bossHp={bossHp}
               bossMaxHp={currentVault.maxHp}
               activeStance={activeStance}
@@ -3232,7 +3233,7 @@ export default function App({
           </Suspense>
         )}
         {hudVisible && tutorialCompleted && gameState === 'playing' && (
-          <div className="w-[min(92vw,560px)]">
+          <div className="w-[min(92vw,560px)] xl:fixed xl:left-5 xl:top-12 xl:w-[min(22vw,300px)]">
             <SkyOracleBanner
               vaultId={currentVaultId}
               bossHpRatio={bossHpRatio}

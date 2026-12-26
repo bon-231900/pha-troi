@@ -9,22 +9,13 @@ import React, {
 import * as THREE from 'three';
 import {
   HERO_STRIKE_TOTAL_SEC,
-  HERO_STANCE_PALETTES,
   CHARACTER_SKINS,
   CELESTIAL_VAULTS,
   SPARK_GRAVITY,
   type StanceKey,
 } from '../game/rules';
-import {
-  type CutoutManifest,
-  type CutoutPartMeta,
-  type ForgeActorsAtlasManifest,
-  type ModularHeroPose,
-  type WeaponTierKey,
-  computeModularHeroPose,
-  getAtlasFrame,
-  getPeerFrameKey,
-} from '../game/modularCutout';
+import { forgeBolts, strikeInk } from './forgeBolts';
+import { WARNING_MS } from '../game/forgeRun';
 import {
   type QualityTier,
   QUALITY_TIER_SETTINGS,
@@ -46,14 +37,13 @@ import type {
 export interface CelestialForgeStage25DProps extends CommunityPanoramicForgeCanvasProps {
   qualityTier?: QualityTier;
   vaultId?: number;
+  counterClock?: React.RefObject<{ counter: number }>;
   onWebGLUnavailable?: () => void;
 }
 
 const MAX_PEERS = 24;
-const LIGHTNING_PILLAR_POOL_SIZE = 8;
-const LIGHTNING_PILLAR_DURATION_SEC = 0.35;
 const ANVIL_FLASH_DURATION_SEC = 0.15;
-const PX_TO_WORLD = 0.0030;
+const AMBIENT_FORGERS = 6;
 
 const STANCE_TO_SECT: Record<string, string> = {
   Q: 'thunder',
@@ -64,13 +54,6 @@ const STANCE_TO_SECT: Record<string, string> = {
   fire: 'fire',
   gravity: 'gravity',
   mystic: 'mystic',
-};
-
-const SECT_COLORS: Record<string, { glow: string; light: string; spark: string }> = {
-  thunder: { glow: '#00F0FF', light: '#38BDF8', spark: '#E0F2FE' },
-  fire: { glow: '#FF5500', light: '#FB923C', spark: '#FED7AA' },
-  gravity: { glow: '#A855F7', light: '#C084FC', spark: '#F3E8FF' },
-  mystic: { glow: '#10B981', light: '#34D399', spark: '#D1FAE5' },
 };
 
 const PLAQUE_PALETTES: Record<
@@ -87,10 +70,10 @@ const PLAQUE_PALETTES: Record<
     bg2: 'rgba(13, 11, 9, 0.97)',
   },
   thunder: {
-    gold: '#a8cedb',
-    rim: '#7eaec0',
+    gold: '#d2aa69',
+    rim: '#9a663c',
     glow: '#18140f',
-    gem: '#9bc4d1',
+    gem: '#e3bc70',
     text: '#ece5d8',
     bg1: 'rgba(26, 23, 20, 0.94)',
     bg2: 'rgba(13, 11, 9, 0.97)',
@@ -171,7 +154,7 @@ const SKY_BACKDROP_FRAGMENT_SHADER = `
       float d = length(local);
       float dotAlpha = smoothstep(0.11, 0.015, d);
       float twinkle = 0.5 + 0.5 * sin(uTime * 2.4 + starRand * 120.0);
-      col += vec3(0.85, 0.94, 1.0) * dotAlpha * twinkle * 0.55;
+      col += vec3(1.0, 0.84, 0.58) * dotAlpha * twinkle * 0.55;
     }
 
     gl_FragColor = vec4(col, 1.0);
@@ -249,13 +232,11 @@ const GPU_SPARK_FRAGMENT_SHADER = `
 // ============================================================================
 
 interface PeerAmphitheaterSlot {
-  id: number;
   x: number;
   y: number;
   z: number;
   scale: number;
   facing: 1 | -1;
-  speed: number;
   phase: number;
   isReal: boolean;
   name: string;
@@ -263,80 +244,15 @@ interface PeerAmphitheaterSlot {
 }
 
 function createAmphitheaterPeerSlots(): PeerAmphitheaterSlot[] {
-  const slots: PeerAmphitheaterSlot[] = [];
-  // Tier 1: 8 foreground promenade stations flanking the central altar
-  const tier1Angles = [-1.22, -0.96, -0.70, -0.44, 0.44, 0.70, 0.96, 1.22];
-  for (let i = 0; i < 8; i++) {
-    const ang = tier1Angles[i];
-    const radiusX = 4.6;
-    const radiusZ = 2.4;
-    const x = Math.sin(ang) * radiusX;
-    const z = -1.6 - Math.cos(ang) * radiusZ;
-    slots.push({
-      id: i,
-      x,
-      y: 0.08,
-      z,
-      scale: 0.95,
-      facing: x < 0 ? 1 : -1,
-      speed: 0.95 + (i % 4) * 0.08,
-      phase: (i * 0.17) % 1,
-      isReal: false,
-      name: '',
-      stance: (['Q', 'W', 'E', 'R'] as StanceKey[])[i % 4],
-    });
-  }
-
-  // Tier 2: 12 midground colosseum wing stations
-  const tier2Angles = [
-    -1.42, -1.24, -1.06, -0.88, -0.68, -0.48,
-    0.48, 0.68, 0.88, 1.06, 1.24, 1.42,
-  ];
-  for (let i = 0; i < 12; i++) {
-    const ang = tier2Angles[i];
-    const radiusX = 6.6;
-    const radiusZ = 3.2;
-    const x = Math.sin(ang) * radiusX;
-    const z = -4.2 - Math.cos(ang) * radiusZ;
-    slots.push({
-      id: 8 + i,
-      x,
-      y: 0.75 + (i % 2) * 0.25,
-      z,
-      scale: 0.82,
-      facing: x < 0 ? 1 : -1,
-      speed: 0.92 + (i % 5) * 0.07,
-      phase: (i * 0.23) % 1,
-      isReal: false,
-      name: '',
-      stance: (['Q', 'W', 'E', 'R'] as StanceKey[])[i % 4],
-    });
-  }
-
-  // Tier 3: 4 high mountain spire stations
-  const tier3Angles = [-1.30, -0.95, 0.95, 1.30];
-  for (let i = 0; i < 4; i++) {
-    const ang = tier3Angles[i];
-    const radiusX = 7.4;
-    const radiusZ = 2.6;
-    const x = Math.sin(ang) * radiusX;
-    const z = -6.6 - Math.cos(ang) * radiusZ;
-    slots.push({
-      id: 20 + i,
-      x,
-      y: 1.95 + (i === 1 || i === 2 ? 0.2 : 0),
-      z,
-      scale: 0.72,
-      facing: x < 0 ? 1 : -1,
-      speed: 1.0 + (i % 3) * 0.06,
-      phase: (i * 0.31) % 1,
-      isReal: false,
-      name: '',
-      stance: (['Q', 'W', 'E', 'R'] as StanceKey[])[i % 4],
-    });
-  }
-
-  return slots;
+  // Fill paired foreground seats first, alternating sides before receding into the wings.
+  return Array.from({ length: MAX_PEERS }, (_, id) => {
+    const pair = Math.floor(id / 2);
+    const facing = id % 2 ? -1 : 1;
+    return {
+      facing, x: 0, y: 0, z: -3 - Math.floor(pair / 3) * 1.1,
+      scale: 1, phase: pair % 2 * 0.5, isReal: false, name: '', stance: 'Q',
+    };
+  });
 }
 
 // ============================================================================
@@ -471,35 +387,6 @@ function drawXianxiaPlaque(
 // THREE.JS GEOMETRY & TEXTURE HELPERS
 // ============================================================================
 
-function buildCutoutPartGeometry(
-  part: CutoutPartMeta,
-  atlasW: number,
-  atlasH: number,
-  pxToWorld: number
-): THREE.PlaneGeometry {
-  const partScale = part.scale ?? 1;
-  const pw = part.w * partScale * pxToWorld;
-  const ph = part.h * partScale * pxToWorld;
-  const geo = new THREE.PlaneGeometry(pw, ph);
-
-  // Align local (0, 0) to the manifest pivot (Y-down pivotY converted to Y-up)
-  geo.translate((0.5 - part.pivotX) * pw, (part.pivotY - 0.5) * ph, 0);
-
-  const u0 = part.x / atlasW;
-  const u1 = (part.x + part.w) / atlasW;
-  const vTop = 1.0 - part.y / atlasH;
-  const vBot = 1.0 - (part.y + part.h) / atlasH;
-
-  const uvAttr = geo.attributes.uv;
-  for (let i = 0; i < uvAttr.count; i++) {
-    const u = uvAttr.getX(i);
-    const v = uvAttr.getY(i);
-    uvAttr.setXY(i, u0 + u * (u1 - u0), vBot + v * (vTop - vBot));
-  }
-  uvAttr.needsUpdate = true;
-  return geo;
-}
-
 function disposeObject3D(root: THREE.Object3D): void {
   const geometries = new Set<THREE.BufferGeometry>();
   const materials = new Set<THREE.Material>();
@@ -585,13 +472,12 @@ export const CelestialForgeStage25D = forwardRef<
     gameState,
     playerName = '',
     onHeroStrikeAction,
-    onPeerAutonomousDamage,
     className = '',
     equippedSkinId = 'skin_default',
-    weaponTier = 'weapon_tier_1',
     autoForgeGolemActive = false,
     qualityTier,
     vaultId,
+    counterClock,
     onWebGLUnavailable,
   },
   ref
@@ -612,12 +498,11 @@ export const CelestialForgeStage25D = forwardRef<
   const gameStateRef = useRef<string>(gameState);
   const playerNameRef = useRef<string>(playerName);
   const equippedSkinIdRef = useRef<string>(equippedSkinId);
-  const weaponTierRef = useRef<WeaponTierKey>(weaponTier);
+  const clockRef = useRef(counterClock);
   const autoForgeGolemActiveRef = useRef<boolean>(autoForgeGolemActive);
   const vaultIdRef = useRef<number | undefined>(vaultId);
   const qualityTierRef = useRef<QualityTier>(resolvedQualityTier);
   const onHeroStrikeActionRef = useRef(onHeroStrikeAction);
-  const onPeerAutonomousDamageRef = useRef(onPeerAutonomousDamage);
   const onWebGLUnavailableRef = useRef(onWebGLUnavailable);
 
   bossHpRef.current = bossHp;
@@ -626,12 +511,11 @@ export const CelestialForgeStage25D = forwardRef<
   gameStateRef.current = gameState;
   playerNameRef.current = playerName;
   equippedSkinIdRef.current = equippedSkinId;
-  weaponTierRef.current = weaponTier;
+  clockRef.current = counterClock;
   autoForgeGolemActiveRef.current = autoForgeGolemActive;
   vaultIdRef.current = vaultId;
   qualityTierRef.current = resolvedQualityTier;
   onHeroStrikeActionRef.current = onHeroStrikeAction;
-  onPeerAutonomousDamageRef.current = onPeerAutonomousDamage;
   onWebGLUnavailableRef.current = onWebGLUnavailable;
 
   // Imperative closures
@@ -934,7 +818,7 @@ export const CelestialForgeStage25D = forwardRef<
         texture.offset.set(1 / 6, 1 / 6);
         ink.map?.dispose();
         ink.map = texture;
-        ink.opacity = next === 0 ? 0.26 : 0.72;
+        ink.opacity = next === 0 ? 0.08 : 0.55;
         ink.needsUpdate = true;
         painting.visible = true;
       });
@@ -972,6 +856,7 @@ export const CelestialForgeStage25D = forwardRef<
     const cloudsTex = loadTexture('assets/art/sky_drifting_clouds.webp', true);
     const cloudsMat = new THREE.MeshBasicMaterial({
       map: cloudsTex,
+      color: 0xe9bc93,
       transparent: true,
       opacity: 0.24,
       blending: THREE.AdditiveBlending,
@@ -989,7 +874,9 @@ export const CelestialForgeStage25D = forwardRef<
     scene.add(hemiLight);
 
     // Light 1: Sky DirectionalLight + Front Hero Fill Light so Hero face/robes are bright & crisp
-    const skyDirLight = new THREE.DirectionalLight(initialTheme.directionalHex, 1.3);
+    // Preserve the legacy Vault 3 theme value for consumers, but light its forge with brass.
+    const forgeLight = (theme: typeof initialTheme) => theme.vaultId === 3 ? '#e3bc70' : theme.directionalHex;
+    const skyDirLight = new THREE.DirectionalLight(forgeLight(initialTheme), 1.3);
     skyDirLight.position.set(1.5, 9.5, 4.5);
     scene.add(skyDirLight);
 
@@ -1017,6 +904,7 @@ export const CelestialForgeStage25D = forwardRef<
     });
     const mountainsMat = new THREE.MeshBasicMaterial({
       map: mountainsTex,
+      color: 0xe9bf96,
       transparent: true,
       alphaTest: 0.05,
       depthWrite: false,
@@ -1030,6 +918,7 @@ export const CelestialForgeStage25D = forwardRef<
     const amphiGeo = new THREE.PlaneGeometry(22, 12.28);
     const amphiTex = loadTexture('assets/art/grand_amphitheater_terraces.webp', true);
     const amphiMat = new THREE.MeshBasicMaterial({
+      color: 0xe0b281,
       map: amphiTex,
       transparent: true,
       alphaTest: 0.05,
@@ -1065,7 +954,7 @@ export const CelestialForgeStage25D = forwardRef<
     // Central Rune Ring on Dais
     const runePoolGeo = new THREE.RingGeometry(0.45, 0.92, 48);
     const runePoolMat = new THREE.MeshBasicMaterial({
-      color: 0x00f0ff,
+      color: 0xc8a25a,
       transparent: true,
       opacity: 0.35,
       blending: THREE.AdditiveBlending,
@@ -1112,7 +1001,7 @@ export const CelestialForgeStage25D = forwardRef<
       fire: loadTexture('assets/art/props/prop_anvil_fire_bagua.webp', true),
       mountain: loadTexture('assets/art/props/prop_anvil_mountain_stone.webp', true),
     };
-    const anvilGeo = new THREE.PlaneGeometry(1.18, 1.18);
+    const anvilGeo = new THREE.PlaneGeometry(1.14, 0.70);
     const anvilMat = new THREE.MeshStandardMaterial({
       map: anvilTextures.lightning,
       transparent: true,
@@ -1121,8 +1010,8 @@ export const CelestialForgeStage25D = forwardRef<
       metalness: 0.62,
     });
     const anvilMesh = new THREE.Mesh(anvilGeo, anvilMat);
-    anvilMesh.position.set(0.46, 0.48, 0.26);
-    anvilMesh.renderOrder = 8;
+    anvilMesh.position.set(0.36, 0.23, 0.36);
+    anvilMesh.renderOrder = 13;
     scene.add(anvilMesh);
 
     // =========================================================================
@@ -1130,17 +1019,11 @@ export const CelestialForgeStage25D = forwardRef<
     // =========================================================================
     const peerSlots = createAmphitheaterPeerSlots();
     const peerStrikeTimers = new Float32Array(MAX_PEERS).fill(-1);
-    const remotePeersMap = new Map<number, RemotePeerInfo>();
+    const seatByPeer = new Map<string, number>();
 
-    let forgeAtlasManifest: ForgeActorsAtlasManifest | null = null;
-    const forgeAtlasTex = loadTexture('assets/art/atlases/forge_actors_atlas.webp', true);
-    const forgeAtlasNormalTex = tierSettings.enableNormalMaps
-      ? loadTexture('assets/art/atlases/forge_actors_atlas_n.webp', false)
-      : null;
-
-    const peerGeo = new THREE.PlaneGeometry(1.15, 0.96);
-    // Align bottom pivot of peer geometry to feet (y = 0)
-    peerGeo.translate(0, 0.46, 0);
+    const forgerStrip = loadTexture('assets/art/peer_ink_forger_strip.webp');
+    const peerGeo = new THREE.PlaneGeometry(1, 1);
+    peerGeo.translate(0, 236 / 256 - 0.5, 0);
 
     const peerUvRects = new Float32Array(MAX_PEERS * 4);
     const peerFacings = new Float32Array(MAX_PEERS).fill(1);
@@ -1157,7 +1040,7 @@ export const CelestialForgeStage25D = forwardRef<
     peerGeo.setAttribute('aFacing', peerFacingAttr);
     peerGeo.setAttribute('aAlpha', peerAlphaAttr);
 
-    const applyPeerAtlasShaderHook = (mat: THREE.MeshStandardMaterial | THREE.MeshBasicMaterial) => {
+    const applyPeerAtlasShaderHook = (mat: THREE.MeshBasicMaterial) => {
       mat.customProgramCacheKey = () => 'celestial-forge-peer-instanced-v1';
       mat.onBeforeCompile = (shader) => {
         shader.vertexShader = shader.vertexShader
@@ -1180,9 +1063,7 @@ export const CelestialForgeStage25D = forwardRef<
             #ifdef USE_MAP
               vMapUv = peerAtlasUv;
             #endif
-            #ifdef USE_NORMALMAP
-              vNormalMapUv = peerAtlasUv;
-            #endif`
+`
           );
 
         shader.fragmentShader = shader.fragmentShader
@@ -1194,28 +1075,15 @@ export const CelestialForgeStage25D = forwardRef<
           .replace(
             '#include <map_fragment>',
             `#include <map_fragment>
-            diffuseColor.a *= vPeerAlpha;`
+            diffuseColor.a *= vPeerAlpha;
+            diffuseColor.rgb *= mix(0.68, 1.65, step(0.95, vPeerAlpha));`
           );
       };
     };
 
-    const peerMat: THREE.MeshStandardMaterial | THREE.MeshBasicMaterial = tierSettings.enableNormalMaps
-      ? new THREE.MeshStandardMaterial({
-          map: forgeAtlasTex,
-          normalMap: forgeAtlasNormalTex,
-          normalScale: new THREE.Vector2(1.0, 1.0),
-          transparent: true,
-          alphaTest: 0.05,
-          roughness: 0.62,
-          metalness: 0.22,
-          side: THREE.DoubleSide,
-        })
-      : new THREE.MeshBasicMaterial({
-          map: forgeAtlasTex,
-          transparent: true,
-          alphaTest: 0.05,
-          side: THREE.DoubleSide,
-        });
+    const peerMat = new THREE.MeshBasicMaterial({
+      map: forgerStrip, transparent: true, alphaTest: 0.03, depthWrite: false,
+    });
     applyPeerAtlasShaderHook(peerMat);
 
     const peerInstancedMesh = new THREE.InstancedMesh(peerGeo, peerMat, MAX_PEERS);
@@ -1232,189 +1100,33 @@ export const CelestialForgeStage25D = forwardRef<
     peerInstancedMesh.instanceMatrix.needsUpdate = true;
     scene.add(peerInstancedMesh);
 
-    const loadForgeActorsManifest = async () => {
-      try {
-        const res = await fetch(`${cleanBase}assets/art/atlases/forge_actors_atlas.json`);
-        if (!res.ok || cancelled) return;
-        const manifest = (await res.json()) as ForgeActorsAtlasManifest;
-        if (!cancelled && manifest?.frames) {
-          forgeAtlasManifest = manifest;
-        }
-      } catch {
-        // Non-fatal: peers simply remain hidden until manifest loads
-      }
-    };
-    void loadForgeActorsManifest();
+    // One shared soft contact texture for the hero and the amphitheater.
+    const shade = document.createElement('canvas');
+    shade.width = shade.height = 128;
+    const pen = shade.getContext('2d')!;
+    const fade = pen.createRadialGradient(64,64,0,64,64,64);
+    fade.addColorStop(0, '#ffffff');
+    fade.addColorStop(0.50, '#ffffffd9');
+    fade.addColorStop(1, '#ffffff00');
+    pen.fillStyle = fade;
+    pen.fillRect(0,0,128,128);
+    const vignette = new THREE.CanvasTexture(shade);
+    const shadowMat = new THREE.MeshBasicMaterial({map: vignette, color: 0x0d0b09, transparent: true, depthWrite: false});
+    const shadowGeo = new THREE.PlaneGeometry(1, 0.16);
+    const shadows = new THREE.InstancedMesh(shadowGeo, shadowMat, MAX_PEERS + 1);
+    shadows.frustumCulled = false;
+    shadows.renderOrder = 6;
+    scene.add(shadows);
 
-    // =========================================================================
-    // LAYER 5: HERO MODULAR CUTOUT (WITH NORMAL MAP) + CUSTOM SKIN + GOLEM
-    // =========================================================================
+    // Six baked poses share a boot pivot at 92% of the frame height.
     const heroRootGroup = new THREE.Group();
-    heroRootGroup.position.set(-0.34, 0.04, 0.3);
+    heroRootGroup.position.set(-0.48, 0.04, 0.3);
     scene.add(heroRootGroup);
 
-    const cutoutJoints: {
-      manifest: CutoutManifest | null;
-      material: THREE.MeshStandardMaterial | THREE.MeshBasicMaterial | null;
-      torsoGroup: THREE.Group | null;
-      backCapeGroup: THREE.Group | null;
-      headGroup: THREE.Group | null;
-      hammerArmGroup: THREE.Group | null;
-      weaponSocketGroup: THREE.Group | null;
-      weapons: Partial<Record<WeaponTierKey, THREE.Mesh>>;
-      ready: boolean;
-    } = {
-      manifest: null,
-      material: null,
-      torsoGroup: null,
-      backCapeGroup: null,
-      headGroup: null,
-      hammerArmGroup: null,
-      weaponSocketGroup: null,
-      weapons: {},
-      ready: false,
-    };
-
-    const loadHeroCutoutBundle = async () => {
-      try {
-        const res = await fetch(`${cleanBase}assets/art/skins/skin_default/cutout_manifest.json`);
-        if (!res.ok || cancelled) return;
-        const manifest = (await res.json()) as CutoutManifest;
-        if (cancelled || !manifest?.regions) return;
-
-        const atlasFile = manifest.atlas || 'cutout_atlas.webp';
-        const normalFile = manifest.normalMap || 'cutout_normal.webp';
-        const colorTex = loadTexture(`assets/art/skins/skin_default/${atlasFile}`, true);
-        const normalTex = tierSettings.enableNormalMaps
-          ? loadTexture(`assets/art/skins/skin_default/${normalFile}`, false)
-          : null;
-
-        const mat = tierSettings.enableNormalMaps
-          ? new THREE.MeshStandardMaterial({
-              map: colorTex,
-              normalMap: normalTex,
-              normalScale: new THREE.Vector2(0.32, 0.32),
-              transparent: true,
-              alphaTest: 0.05,
-              roughness: 0.74,
-              metalness: 0.06,
-              emissive: new THREE.Color(0x16110c),
-              emissiveIntensity: 0.10,
-              side: THREE.DoubleSide,
-            })
-          : new THREE.MeshBasicMaterial({
-              map: colorTex,
-              transparent: true,
-              alphaTest: 0.05,
-              side: THREE.DoubleSide,
-            });
-
-        const atlasW = manifest.width || 1024;
-        const atlasH = manifest.height || 1024;
-        const regions = manifest.regions;
-
-        const cutoutContainer = new THREE.Group();
-        heroRootGroup.add(cutoutContainer);
-
-        const makePartMesh = (part: CutoutPartMeta, zOrder: number): THREE.Mesh => {
-          const geo = buildCutoutPartGeometry(part, atlasW, atlasH, PX_TO_WORLD);
-          const mesh = new THREE.Mesh(geo, mat);
-          mesh.renderOrder = 10 + zOrder;
-          return mesh;
-        };
-
-        if (regions.shadow) {
-          const shadowMesh = makePartMesh(regions.shadow, 0);
-          shadowMesh.position.set(
-            regions.shadow.offsetX * PX_TO_WORLD,
-            -regions.shadow.offsetY * PX_TO_WORLD,
-            -0.01
-          );
-          cutoutContainer.add(shadowMesh);
-        }
-
-        const torsoGroup = new THREE.Group();
-        cutoutContainer.add(torsoGroup);
-
-        const backCapeGroup = new THREE.Group();
-        if (regions.back_cape) {
-          backCapeGroup.position.set(
-            regions.back_cape.offsetX * PX_TO_WORLD,
-            -regions.back_cape.offsetY * PX_TO_WORLD,
-            0.008
-          );
-          backCapeGroup.add(makePartMesh(regions.back_cape, 1));
-          torsoGroup.add(backCapeGroup);
-        }
-
-        if (regions.torso) {
-          const torsoMesh = makePartMesh(regions.torso, 2);
-          torsoMesh.position.set(
-            regions.torso.offsetX * PX_TO_WORLD,
-            -regions.torso.offsetY * PX_TO_WORLD,
-            0.016
-          );
-          torsoGroup.add(torsoMesh);
-        }
-
-        const headGroup = new THREE.Group();
-        if (regions.head) {
-          headGroup.position.set(
-            regions.head.offsetX * PX_TO_WORLD,
-            -regions.head.offsetY * PX_TO_WORLD,
-            0.024
-          );
-          headGroup.add(makePartMesh(regions.head, 3));
-          torsoGroup.add(headGroup);
-        }
-
-        const hammerArmGroup = new THREE.Group();
-        const weaponSocketGroup = new THREE.Group();
-        if (regions.hammer_arm) {
-          hammerArmGroup.position.set(
-            regions.hammer_arm.offsetX * PX_TO_WORLD,
-            -regions.hammer_arm.offsetY * PX_TO_WORLD,
-            0.032
-          );
-          hammerArmGroup.add(makePartMesh(regions.hammer_arm, 4));
-
-          const sockX = (regions.hammer_arm.weaponSocket?.offsetX ?? 145.2) * PX_TO_WORLD;
-          const sockY = -(regions.hammer_arm.weaponSocket?.offsetY ?? 137.4) * PX_TO_WORLD;
-          weaponSocketGroup.position.set(sockX, sockY, 0.008);
-          hammerArmGroup.add(weaponSocketGroup);
-
-          const tierKeys: WeaponTierKey[] = ['weapon_tier_1', 'weapon_tier_2', 'weapon_tier_3'];
-          tierKeys.forEach((tierKey) => {
-            const wPart = regions[tierKey];
-            if (wPart) {
-              const wMesh = makePartMesh(wPart, 5);
-              wMesh.visible = tierKey === weaponTierRef.current;
-              weaponSocketGroup.add(wMesh);
-              cutoutJoints.weapons[tierKey] = wMesh;
-            }
-          });
-
-          torsoGroup.add(hammerArmGroup);
-        }
-
-        cutoutJoints.manifest = manifest;
-        cutoutJoints.material = mat;
-        cutoutJoints.torsoGroup = torsoGroup;
-        cutoutJoints.backCapeGroup = backCapeGroup;
-        cutoutJoints.headGroup = headGroup;
-        cutoutJoints.hammerArmGroup = hammerArmGroup;
-        cutoutJoints.weaponSocketGroup = weaponSocketGroup;
-        cutoutJoints.ready = true;
-      } catch {
-        // Fallback to spritesheet hero mesh below
-      }
-    };
-    void loadHeroCutoutBundle();
-
-    // Custom Skin / Fallback Spritesheet Hero Quad (6-frame horizontal strip)
     const skinTextureCache = new Map<string, THREE.Texture>();
-    const heroSheetGeo = new THREE.PlaneGeometry(360 * 0.0044, 480 * 0.0044);
-    heroSheetGeo.translate(0, (440 / 480 - 0.5) * 480 * 0.0044, 0);
+    const heroHeight = 480 * 0.0044 * 1.225;
+    const heroSheetGeo = new THREE.PlaneGeometry(heroHeight * 0.75, heroHeight);
+    heroSheetGeo.translate(0, (442 / 480 - 0.5) * heroHeight, 0);
     const defaultHeroSheetTex = loadTexture(
       CHARACTER_SKINS.skin_default.spritesheetPath,
       true
@@ -1430,9 +1142,9 @@ export const CelestialForgeStage25D = forwardRef<
       side: THREE.DoubleSide,
     });
     const heroSheetMesh = new THREE.Mesh(heroSheetGeo, heroSheetMat);
-    heroSheetMesh.position.set(0, 0.04, 0.02);
+    heroSheetMesh.position.set(0, 0, 0.02);
     heroSheetMesh.renderOrder = 12;
-    heroSheetMesh.visible = false;
+    heroSheetMat.emissiveMap = defaultHeroSheetTex;
     heroRootGroup.add(heroSheetMesh);
 
     const resolveSkinTexture = (skinId: string): THREE.Texture => {
@@ -1440,7 +1152,7 @@ export const CelestialForgeStage25D = forwardRef<
       if (existing) return existing;
       const relPath =
         CHARACTER_SKINS[skinId]?.spritesheetPath ??
-        `assets/art/skins/${skinId}/spritesheet_strip.webp?v=20261105_v3`;
+        `assets/art/skins/${skinId}/spritesheet_strip.webp?v=20261226_v2`;
       const normalized = relPath.startsWith('/') ? relPath.slice(1) : relPath;
       const tex = textureLoader.load(`${cleanSkinBase}${normalized}`);
       tex.colorSpace = THREE.SRGBColorSpace;
@@ -1462,7 +1174,7 @@ export const CelestialForgeStage25D = forwardRef<
     const golemCoreTex = loadTexture('assets/art/props/prop_altar_daoist_marker.webp', true);
     const golemCoreMat = new THREE.MeshBasicMaterial({
       map: golemCoreTex,
-      color: 0x7dd3fc,
+      color: 0xe3bc70,
       transparent: true,
       opacity: 0.92,
       blending: THREE.AdditiveBlending,
@@ -1491,7 +1203,7 @@ export const CelestialForgeStage25D = forwardRef<
       map: golemHammerTex,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
-      color: 0xbae6fd,
+      color: 0xffe2a6,
       transparent: true,
       opacity: 0.95,
       side: THREE.DoubleSide,
@@ -1543,81 +1255,6 @@ export const CelestialForgeStage25D = forwardRef<
     sparkPoints.renderOrder = 16;
     scene.add(sparkPoints);
 
-    // Pool of 3D Lightning Pillars shooting from Anvil / Peers toward Sky Dome
-    interface LightningPillarSlot {
-      group: THREE.Group;
-      coreMat: THREE.MeshBasicMaterial;
-      outerMat: THREE.MeshBasicMaterial;
-      active: boolean;
-      ageSec: number;
-      durationSec: number;
-    }
-
-    const pillarCoreGeo = new THREE.CylinderGeometry(0.06, 0.14, 1.0, 10, 1, true);
-    const pillarOuterGeo = new THREE.CylinderGeometry(0.24, 0.42, 1.0, 8, 6, true);
-    const pillarUpAxis = new THREE.Vector3(0, 1, 0);
-    const lightningPillars: LightningPillarSlot[] = [];
-
-    for (let i = 0; i < LIGHTNING_PILLAR_POOL_SIZE; i++) {
-      const group = new THREE.Group();
-      group.visible = false;
-      const coreMat = new THREE.MeshBasicMaterial({
-        color: 0xe6feff,
-        transparent: true,
-        opacity: 0.95,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-        side: THREE.DoubleSide,
-      });
-      const outerMat = new THREE.MeshBasicMaterial({
-        color: 0x00f0ff,
-        transparent: true,
-        opacity: 0.28,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-        side: THREE.DoubleSide,
-      });
-      const coreMesh = new THREE.Mesh(pillarCoreGeo, coreMat);
-      const outerMesh = new THREE.Mesh(pillarOuterGeo, outerMat);
-      group.add(coreMesh, outerMesh);
-      group.renderOrder = 15;
-      scene.add(group);
-      lightningPillars.push({
-        group,
-        coreMat,
-        outerMat,
-        active: false,
-        ageSec: 0,
-        durationSec: LIGHTNING_PILLAR_DURATION_SEC,
-      });
-    }
-    let pillarCursor = 0;
-
-    const spawnLightningPillar = (
-      fromPos: THREE.Vector3,
-      toPos: THREE.Vector3,
-      colorHex: string,
-      power = 1.0
-    ) => {
-      const slot = lightningPillars[pillarCursor];
-      pillarCursor = (pillarCursor + 1) % LIGHTNING_PILLAR_POOL_SIZE;
-
-      const delta = new THREE.Vector3().subVectors(toPos, fromPos);
-      const length = Math.max(0.5, delta.length());
-      const mid = new THREE.Vector3().addVectors(fromPos, toPos).multiplyScalar(0.5);
-
-      slot.group.position.copy(mid);
-      slot.group.quaternion.setFromUnitVectors(pillarUpAxis, delta.normalize());
-      slot.group.scale.set(power, length, power);
-      slot.coreMat.color.set('#FFFFFF');
-      slot.outerMat.color.set(colorHex);
-      slot.active = true;
-      slot.ageSec = 0;
-      slot.durationSec = LIGHTNING_PILLAR_DURATION_SEC;
-      slot.group.visible = true;
-    };
-
-    // =========================================================================
     // LAYER 7: 2D OVERLAY STATE (FLOATING NUMBERS, SHOCKWAVES, BADGES, PLAQUES)
     // =========================================================================
     const badgeHoangKim = new Image();
@@ -1660,7 +1297,7 @@ export const CelestialForgeStage25D = forwardRef<
     let screenShake = 0;
     let zoomPulse = 0;
     let anvilFlashTimer = 0;
-    let anvilFlashColor = '#00F0FF';
+    let anvilFlashColor = '#c8a25a';
     let skyFlashIntensity = 0;
 
     let targetMouseX = 0;
@@ -1677,9 +1314,32 @@ export const CelestialForgeStage25D = forwardRef<
     };
     window.addEventListener('mousemove', handleMouseMove);
 
-    const ANVIL_WORLD_POS = new THREE.Vector3(0.46, 0.52, 0.28);
-    const SKY_ZENITH_WORLD_POS = new THREE.Vector3(0, 7.6, -8.5);
-    const HERO_PLAQUE_WORLD_POS = new THREE.Vector3(-0.34, 2.78, 0.3);
+    const ANVIL_WORLD_POS = new THREE.Vector3(0.18, 0.56, 0.36);
+    const SKY_ZENITH_WORLD_POS = new THREE.Vector3(0, 4.3, -8.5);
+    const bolts = forgeBolts(projectWorldToScreen);
+    let recoil = 0;
+    const boss = new THREE.Group();
+    scene.add(boss);
+    function layer(file: string, size: number, aspect: number, order: number) {
+      const mat = new THREE.MeshBasicMaterial({
+        map: loadTexture('assets/art/boss/' + file + '.webp'),
+        transparent: true, depthWrite: false, fog: false,
+      });
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(size, size / aspect), mat);
+      mesh.renderOrder = order;
+      mesh.position.z = (order - 6) * 0.02;
+      boss.add(mesh);
+      return mesh;
+    }
+    const beast = layer('boss_vault1_taotie', 6.8, 4/3, 4);
+    const seal = layer('celestial_seal_ring', 1.86, 1, 5);
+    const core = layer('boss_core_emblem', 1.04, 1, 6);
+    const aura = new THREE.Mesh(new THREE.PlaneGeometry(8.2, 6), new THREE.MeshBasicMaterial({
+      map: vignette, blending: THREE.AdditiveBlending, transparent:true, depthWrite:false, fog:false,
+    }));
+    aura.position.y = 1.45;
+    aura.renderOrder = 3;
+    boss.add(aura);
 
     const uploadSparkBurst = (
       origin: 'SELF' | 'PEER',
@@ -1713,10 +1373,12 @@ export const CelestialForgeStage25D = forwardRef<
       syncBufferUpdateRange(sparkSizeAttr, res.startIndex, res.count, sparkAttrs.count);
     };
 
-    const getActiveSectColors = (stanceKey: StanceKey) => {
-      const sect = STANCE_TO_SECT[stanceKey] || 'thunder';
-      return SECT_COLORS[sect] || SECT_COLORS.thunder;
-    };
+    const getActiveSectColors = (stance: StanceKey) => strikeInk[stance] || strikeInk.Q;
+    function impact(from: THREE.Vector3, stance: StanceKey, strength: number, heavy = false) {
+      bolts.strike(from, Object.hasOwn(strikeInk, stance) ? stance : 'Q', strength, heavy);
+      recoil = Math.max(recoil, strength);
+      skyFlashIntensity = Math.max(skyFlashIntensity, strength * 0.45);
+    }
 
     spawnTouchRippleClosureRef.current = (x: number, y: number) => {
       const sc = getActiveSectColors(activeStanceRef.current);
@@ -1734,29 +1396,19 @@ export const CelestialForgeStage25D = forwardRef<
 
     executeHeroStrikeClosureRef.current = (forceGolden = false) => {
       const sc = getActiveSectColors(activeStanceRef.current);
-      const isCrit = Boolean(forceGolden);
+      const isCrit = forceGolden || activeStanceRef.current === 'R';
       heroStrikeTimer = 0;
       lastStrikeWasCrit = isCrit;
       screenShake = Math.max(screenShake, isCrit ? 0.38 : 0.16);
       zoomPulse = Math.max(zoomPulse, isCrit ? 0.85 : 0.25);
       anvilFlashTimer = ANVIL_FLASH_DURATION_SEC;
-      anvilFlashColor = isCrit ? '#e8bd76' : '#d4a24c';
+      anvilFlashColor = isCrit ? strikeInk.R.glow : sc.glow;
       skyFlashIntensity = isCrit ? 1.0 : 0.55;
 
       // GPU Ballistic Sparks
       uploadSparkBurst('SELF', isCrit ? 'PERFECT' : 'GREAT', ANVIL_WORLD_POS);
 
-      // 3D Lightning Pillar shooting toward Sky Dome
-      const targetSky = SKY_ZENITH_WORLD_POS.clone().add(
-        new THREE.Vector3((Math.random() - 0.5) * 2.2, (Math.random() - 0.5) * 0.8, 0)
-      );
-      spawnLightningPillar(ANVIL_WORLD_POS, targetSky, sc.glow, isCrit ? 1.35 : 0.85);
-      if (isCrit) {
-        const targetSky2 = SKY_ZENITH_WORLD_POS.clone().add(
-          new THREE.Vector3((Math.random() - 0.5) * 3.4, 0.4, 0)
-        );
-        spawnLightningPillar(ANVIL_WORLD_POS, targetSky2, sc.light, 1.05);
-      }
+      impact(ANVIL_WORLD_POS, activeStanceRef.current, isCrit ? 1.2 : 1, isCrit);
 
       // 2D Overlay Shockwave at projected Anvil impact
       const impactScreen = { x: viewW * 0.5, y: viewH * 0.65 };
@@ -1766,32 +1418,23 @@ export const CelestialForgeStage25D = forwardRef<
         x: impactScreen.x,
         y: impactScreen.y,
         radius: 12,
-        maxRadius: isCrit ? 98 : 74,
+        maxRadius: activeStanceRef.current === 'E' ? 136 : isCrit ? 98 : 74,
         alpha: 1.0,
-        color: sc.light,
+        color: sc.glow,
       });
     };
 
     triggerThunderStormClosureRef.current = (count = 4, power = 1.6) => {
-      const sc = getActiveSectColors(activeStanceRef.current);
+      heroStrikeTimer = 0;
       screenShake = Math.max(screenShake, 0.44);
       zoomPulse = 1.0;
       anvilFlashTimer = ANVIL_FLASH_DURATION_SEC;
-      anvilFlashColor = '#00F0FF';
+      anvilFlashColor = '#c8a25a';
       skyFlashIntensity = 1.6;
 
       uploadSparkBurst('SELF', 'PERFECT', ANVIL_WORLD_POS, Math.min(220, sparkAttrs.count));
 
-      const actualCount = Math.min(5, Math.max(1, count));
-      for (let i = 0; i < actualCount; i++) {
-        const from = ANVIL_WORLD_POS.clone().add(
-          new THREE.Vector3((Math.random() - 0.5) * 1.4, 0, (Math.random() - 0.5) * 0.5)
-        );
-        const to = SKY_ZENITH_WORLD_POS.clone().add(
-          new THREE.Vector3((Math.random() - 0.5) * 5.0, (Math.random() - 0.5) * 1.5, 0)
-        );
-        spawnLightningPillar(from, to, i % 2 === 0 ? '#00F0FF' : sc.glow, Math.min(1.6, power * 0.75));
-      }
+      impact(ANVIL_WORLD_POS, activeStanceRef.current, Math.min(1.5, power * 0.8), count > 1);
     };
 
     triggerPeerWaveClosureRef.current = () => {
@@ -1800,15 +1443,9 @@ export const CelestialForgeStage25D = forwardRef<
         if (!slot.isReal) return;
         anyReal = true;
         peerStrikeTimers[idx] = 0;
-        const sc = getActiveSectColors(slot.stance);
         const peerPos = new THREE.Vector3(slot.x, slot.y + 0.35, slot.z);
         uploadSparkBurst('PEER', 'GREAT', peerPos, 24);
-        spawnLightningPillar(
-          peerPos,
-          SKY_ZENITH_WORLD_POS.clone().add(new THREE.Vector3(slot.x * 0.45, 0, 0)),
-          sc.glow,
-          0.7
-        );
+        impact(peerPos, slot.stance, 0.64);
       });
       if (anyReal) {
         screenShake = Math.max(screenShake, 0.22);
@@ -1817,16 +1454,11 @@ export const CelestialForgeStage25D = forwardRef<
     };
 
     updateRemotePeersClosureRef.current = (peers: RemotePeerInfo[]) => {
-      remotePeersMap.clear();
-      for (const p of peers) {
-        const normalizedSlot =
-          ((Math.floor(p.slotIndex) % MAX_PEERS) + MAX_PEERS) % MAX_PEERS;
-        remotePeersMap.set(normalizedSlot, p);
-      }
-
+      seatByPeer.clear();
       peerSlots.forEach((slot, idx) => {
-        const rp = remotePeersMap.get(idx);
+        const rp = peers[idx];
         if (rp) {
+          seatByPeer.set(rp.peerId, idx);
           slot.isReal = true;
           slot.name = `★ ${rp.name}`;
           slot.stance = rp.stance;
@@ -1838,19 +1470,14 @@ export const CelestialForgeStage25D = forwardRef<
     };
 
     triggerRemotePeerStrikeClosureRef.current = (payload: RemotePeerStrikePayload) => {
-      const slotIdx = ((Math.floor(payload.slotIndex) % MAX_PEERS) + MAX_PEERS) % MAX_PEERS;
+      const slotIdx = seatByPeer.get(payload.peerId);
+      if (slotIdx === undefined) return;
       peerStrikeTimers[slotIdx] = 0;
       const slot = peerSlots[slotIdx];
-      const sc = getActiveSectColors(payload.stance);
       const peerPos = new THREE.Vector3(slot.x + slot.facing * 0.22, slot.y + 0.35, slot.z);
 
       uploadSparkBurst('PEER', payload.isCrit ? 'PERFECT' : 'NORMAL', peerPos, 20);
-      spawnLightningPillar(
-        peerPos,
-        SKY_ZENITH_WORLD_POS.clone().add(new THREE.Vector3(slot.x * 0.4, 0, 0)),
-        sc.glow,
-        0.65
-      );
+      impact(peerPos, payload.stance, payload.isCrit ? 0.75 : 0.58);
     };
 
     spawnCombatNumberClosureRef.current = (
@@ -1885,12 +1512,12 @@ export const CelestialForgeStage25D = forwardRef<
       }
       lastDamageSpawnMs = nowMs;
 
-      const side = damageBurstSlot % 2 === 0 ? -1 : 1;
+      const side = damageBurstSlot % 2 === 0 ? 1 : -1;
       const laneTier = Math.floor(damageBurstSlot / 2); // 0, 1, 2
       const jitterX = (Math.random() - 0.5) * 14;
       const jitterY = (Math.random() - 0.5) * 6;
 
-      let spawnX = impactScreen.x + side * (46 + laneTier * 36) + jitterX;
+      let spawnX = viewW / 2 + side * (viewW < 600 ? 122 : 164 + laneTier * 36) + jitterX;
       let spawnY = impactScreen.y - (32 + damageBurstSlot * 24) + jitterY;
 
       // Active anti-overlap repulsion against recently spawned damage numbers
@@ -1903,7 +1530,7 @@ export const CelestialForgeStage25D = forwardRef<
         }
       }
 
-      const vx = side * (64 + laneTier * 38 + (Math.random() - 0.5) * 14);
+      const vx = side * (viewW < 600 ? 24 : 64 + laneTier * 38 + (Math.random() - 0.5) * 14);
       const vy = -136 - (damageBurstSlot % 3) * 26 - Math.random() * 14;
 
       if (floatingTexts.length >= 24) floatingTexts.shift();
@@ -1932,22 +1559,23 @@ export const CelestialForgeStage25D = forwardRef<
         kind: 'skill',
         valueText: text,
         badgeText: subtext,
-        x: viewW * 0.5,
-        y: Math.max(80, viewH * 0.28),
+        x: viewW < 768 ? viewW * 0.5 : viewW * 0.77,
+        y: viewH * (viewW < 768 ? 0.51 : 0.43),
         vx: 0,
-        vy: -18,
+        vy: viewW < 768 ? -4 : -18,
         color,
         glowColor,
         ageSec: 0,
         durationSec: 1.8,
-        scale: isGolden ? 1.15 : 1.0,
+        scale: viewW < 768 ? 0.78 : isGolden ? 1.15 : 1.0,
       });
     };
 
     triggerAutoForgeStrikeClosureRef.current = (damage: number) => {
       golemStrikeTimer = 0;
+      impact(ANVIL_WORLD_POS, 'E', 0.52);
       anvilFlashTimer = Math.max(anvilFlashTimer, ANVIL_FLASH_DURATION_SEC * 0.75);
-      anvilFlashColor = '#38BDF8';
+      anvilFlashColor = '#e3bc70';
       uploadSparkBurst('PEER', 'GREAT', ANVIL_WORLD_POS, 22);
 
       const impactScreen = { x: viewW * 0.55, y: viewH * 0.65 };
@@ -1958,7 +1586,7 @@ export const CelestialForgeStage25D = forwardRef<
         radius: 8,
         maxRadius: 48,
         alpha: 0.75,
-        color: '#38BDF8',
+        color: '#e3bc70',
       });
 
       if (damage > 0 && floatingTexts.length < 22) {
@@ -1973,8 +1601,8 @@ export const CelestialForgeStage25D = forwardRef<
           y: impactScreen.y - 18,
           vx: 25 + Math.random() * 25,
           vy: -85 - Math.random() * 20,
-          color: '#38BDF8',
-          glowColor: '#0284C7',
+          color: '#e3bc70',
+          glowColor: '#b84231',
           ageSec: 0,
           durationSec: 0.85,
           scale: 0.78,
@@ -1994,10 +1622,8 @@ export const CelestialForgeStage25D = forwardRef<
       shockwaves.length = 0;
       touchRipples.length = 0;
       skyDome.resetSkyDome();
-      for (const p of lightningPillars) {
-        p.active = false;
-        p.group.visible = false;
-      }
+      bolts.clear();
+      recoil = 0;
       for (let i = 0; i < sparkAttrs.count; i++) {
         sparkAttrs.lifetimes[i * 2] = -100;
       }
@@ -2044,7 +1670,6 @@ export const CelestialForgeStage25D = forwardRef<
 
       const currentSettings = QUALITY_TIER_SETTINGS[qualityTierRef.current];
       const activeStanceKey = activeStanceRef.current;
-      const stancePalette = HERO_STANCE_PALETTES[activeStanceKey] || HERO_STANCE_PALETTES.Q;
       const activeTheme = resolveVaultTheme();
 
       // 1. Update Atmospheric Fog & 9-Tier Sky Backdrop + ShatterableSkyDome
@@ -2084,7 +1709,7 @@ export const CelestialForgeStage25D = forwardRef<
       skyFlashIntensity = Math.max(0, skyFlashIntensity - dt * 4.5);
 
       const shakeX = screenShake > 0.002 ? (Math.random() - 0.5) * screenShake : 0;
-      const shakeY = screenShake > 0.002 ? (Math.random() - 0.5) * screenShake : 0;
+      const shakeY = screenShake > 0.002 ? (Math.random() - 0.5) * screenShake * 0.44 : 0;
 
       camera.position.set(
         BASE_CAM_POS.x + currentMouseX * 0.45 + shakeX,
@@ -2097,7 +1722,7 @@ export const CelestialForgeStage25D = forwardRef<
         BASE_LOOK_AT.z
       );
 
-      const targetFov = BASE_FOV - zoomPulse * 2.4;
+      const targetFov = BASE_FOV - zoomPulse * 1.2;
       if (Math.abs(camera.fov - targetFov) > 0.05) {
         camera.fov = targetFov;
         camera.updateProjectionMatrix();
@@ -2105,12 +1730,14 @@ export const CelestialForgeStage25D = forwardRef<
 
       // Gently drift painted ink clouds & animate moon/aurora presence
       cloudsMesh.position.x = Math.sin(simTimeSec * 0.08) * 1.4;
-      auroraMat.opacity = 0.56 + Math.sin(simTimeSec * 0.6) * 0.08 + skyFlashIntensity * 0.16;
+      moonMesh.visible = templeMesh.visible = activeTheme.vaultId !== 1;
+      auroraMat.color.set('#efb777');
+      auroraMat.opacity = 0.40 + Math.sin(simTimeSec * 0.6) * 0.04 + skyFlashIntensity * 0.1;
       moonMat.opacity = crackProgress >= 0.72 ? 0.35 : 0.68;
 
       // 3. Dynamic 3-Light Rig & Central Anvil / Rune Pool
-      targetDirColor.set(activeTheme.directionalHex).lerp(
-        stanceColorTmp.set(stancePalette.rimHex),
+      targetDirColor.set(forgeLight(activeTheme)).lerp(
+        stanceColorTmp.set(getActiveSectColors(activeStanceKey).glow),
         0.35
       );
       skyDirLight.color.lerp(targetDirColor, 0.1);
@@ -2122,7 +1749,7 @@ export const CelestialForgeStage25D = forwardRef<
       if (anvilFlashTimer > 0) {
         anvilFlashTimer = Math.max(0, anvilFlashTimer - dt);
         const flashRatio = anvilFlashTimer / ANVIL_FLASH_DURATION_SEC;
-        // Restrained warm antique-gold specular pulse so the hero sprite never washes out into a pale-cyan silhouette
+        // Preserve robe detail through the impact pulse.
         anvilImpactLight.color.set(anvilFlashColor);
         anvilImpactLight.intensity = 0.45 + (lastStrikeWasCrit ? 3.2 : 2.1) * flashRatio;
       } else {
@@ -2141,97 +1768,49 @@ export const CelestialForgeStage25D = forwardRef<
         anvilMat.needsUpdate = true;
       }
 
-      runePoolMat.color.set(stancePalette.rimHex);
+      runePoolMat.color.set(getActiveSectColors(activeStanceKey).glow);
       runePoolMat.opacity = 0.28 + Math.sin(simTimeSec * 3.2) * 0.1 + skyFlashIntensity * 0.35;
 
-      // 4. Hero Modular Cutout / Skin Animation (with 40ms Hitstop & Cape Sin Wave)
+      // Reserve a band between the header and the hero, even on portrait displays.
+      const portrait = viewW / viewH < 0.85;
+      const breath = Math.sin(simTimeSec * 1.45);
+      const remaining = clockRef.current?.current?.counter ?? Infinity;
+      const warning = THREE.MathUtils.clamp(1 - remaining / WARNING_MS, 0, 1);
+      recoil = Math.max(0, recoil - dt * 3.2);
+      const kick = recoil * recoil;
+      const compactHeader = viewW < 1280;
+      const scale = compactHeader ? Math.min(0.70, viewW / viewH * 1.26, Math.max(0.42, (viewH - 400) / 470)) : 0.91;
+      amphiMesh.scale.set(portrait ? viewW / viewH * 0.68 : 1, portrait ? 0.54 : 1, 1);
+      amphiMesh.position.y = portrait ? 1.42 : 1.15;
+      SKY_ZENITH_WORLD_POS.y = (compactHeader ? 3.65 : 4.19) + breath * 0.055 + kick * 0.21;
+      boss.position.copy(SKY_ZENITH_WORLD_POS);
+      boss.scale.setScalar(scale * (1 - kick * 0.045));
+      beast.position.y = 1.29 + breath * 0.035;
+      beast.scale.set(1 + breath * 0.012, 0.78 + breath * 0.014, 1);
+      beast.material.color.setRGB(1 + kick, 1 + kick * 0.54, 1 + kick * 0.25);
+      seal.rotation.z = simTimeSec * 0.125 - kick * 0.12;
+      core.rotation.z = -simTimeSec * 0.08;
+      core.scale.setScalar(1 + breath * 0.035 + warning * 0.18 + kick * 0.12);
+      aura.material.color.set(warning ? '#b84231' : activeTheme.crackHex);
+      aura.material.opacity = 0.30 + 0.045 * breath + kick * 0.24 + warning * 0.5;
+
+      // Keep feet locked, including on the hit-stop frame.
       if (heroStrikeTimer >= 0) {
         heroStrikeTimer += dt;
-        if (heroStrikeTimer > HERO_STRIKE_TOTAL_SEC) {
-          heroStrikeTimer = -1;
-        }
+        if (heroStrikeTimer > HERO_STRIKE_TOTAL_SEC) heroStrikeTimer = -1;
       }
-
-      const currentSkinId = equippedSkinIdRef.current || 'skin_default';
-      const useModularCutout = currentSkinId === 'skin_default' && cutoutJoints.ready;
-
-      if (cutoutJoints.torsoGroup) {
-        cutoutJoints.torsoGroup.parent!.visible = useModularCutout;
+      const tex = resolveSkinTexture(equippedSkinIdRef.current || 'skin_default');
+      if (heroSheetMat.map !== tex) {
+        heroSheetMat.map = heroSheetMat.emissiveMap = tex;
+        heroSheetMat.needsUpdate = true;
       }
-      heroSheetMesh.visible = !useModularCutout;
-
-      if (useModularCutout && cutoutJoints.manifest) {
-        const pose: ModularHeroPose = computeModularHeroPose({
-          timeSec: simTimeSec,
-          strikeTimerSec: heroStrikeTimer,
-          strikeDurationSec: HERO_STRIKE_TOTAL_SEC,
-          isCrit: lastStrikeWasCrit,
-          stance: activeStanceKey,
-        });
-
-        const regions = cutoutJoints.manifest.regions;
-        if (cutoutJoints.torsoGroup) {
-          cutoutJoints.torsoGroup.position.y = -pose.torsoOffsetY * PX_TO_WORLD;
-          cutoutJoints.torsoGroup.scale.set(pose.scaleX, pose.scaleY, 1);
-        }
-        if (cutoutJoints.backCapeGroup && regions.back_cape) {
-          cutoutJoints.backCapeGroup.rotation.z = -pose.capeAngleRad;
-        }
-        if (cutoutJoints.headGroup && regions.head) {
-          cutoutJoints.headGroup.position.y =
-            -(regions.head.offsetY + (pose.headOffsetY - pose.torsoOffsetY)) * PX_TO_WORLD;
-          cutoutJoints.headGroup.rotation.z = -pose.headAngleRad;
-        }
-        if (cutoutJoints.hammerArmGroup) {
-          cutoutJoints.hammerArmGroup.rotation.z = -pose.armAngleRad;
-        }
-        if (cutoutJoints.weaponSocketGroup) {
-          cutoutJoints.weaponSocketGroup.rotation.z = -pose.weaponAngleRad;
-        }
-
-        // Progressive weapon tier visibility
-        const activeTier = weaponTierRef.current;
-        (['weapon_tier_1', 'weapon_tier_2', 'weapon_tier_3'] as WeaponTierKey[]).forEach((tk) => {
-          const wMesh = cutoutJoints.weapons[tk];
-          if (wMesh) {
-            wMesh.visible = tk === activeTier;
-          }
-        });
-
-        // Restrained warm antique-gold rim highlight pulse (<= 0.24) preserving full sprite brushwork detail
-        if (cutoutJoints.material instanceof THREE.MeshStandardMaterial) {
-          if (currentSettings.enableRimGlow && (pose.phase === 'IMPACT' || pose.isHitstop)) {
-            cutoutJoints.material.emissive.setHex(0xd8a855);
-            cutoutJoints.material.emissiveIntensity = Math.min(0.24, 0.08 + pose.rimIntensity * 0.12);
-          } else {
-            cutoutJoints.material.emissive.setHex(0x16110c);
-            cutoutJoints.material.emissiveIntensity = 0.10;
-          }
-        }
-      } else {
-        const tex = resolveSkinTexture(currentSkinId);
-        if (heroSheetMat.map !== tex) {
-          heroSheetMat.map = tex;
-          heroSheetMat.needsUpdate = true;
-        }
-        let heroFrameIdx = 0;
-        if (heroStrikeTimer >= 0) {
-          const p = Math.min(1, heroStrikeTimer / HERO_STRIKE_TOTAL_SEC);
-          if (p < 0.18) heroFrameIdx = 1;
-          else if (p < 0.38) heroFrameIdx = 2;
-          else if (p < 0.62) heroFrameIdx = 3;
-          else if (p < 0.82) heroFrameIdx = 4;
-          else heroFrameIdx = 5;
-        }
-        tex.offset.set(heroFrameIdx / 6, 0);
-        if (heroFrameIdx === 3) {
-          heroSheetMat.emissive.setHex(0xd8a855);
-          heroSheetMat.emissiveIntensity = 0.20;
-        } else {
-          heroSheetMat.emissive.setHex(0x16110c);
-          heroSheetMat.emissiveIntensity = 0.06;
-        }
-      }
+      const p = heroStrikeTimer / HERO_STRIKE_TOTAL_SEC;
+      const heroFrame = p < 0 ? 0 : p < 0.14 ? 1 : p < 0.28 ? 2 : p < 0.59 ? 3 : p < 0.80 ? 4 : 5;
+      tex.offset.set(heroFrame / 6, 0);
+      heroSheetMat.emissive.setHex(0xffba62);
+      heroSheetMat.emissiveIntensity = heroFrame === 3 ? 0.36 : 0.06;
+      // Allow space above the hammer for the full overhead pose.
+      heroRootGroup.scale.setScalar(portrait ? 0.93 : 1.12);
 
       // 5. Auto-Forge Golem 3D Construct
       const golemVisible = autoForgeGolemActiveRef.current;
@@ -2256,96 +1835,52 @@ export const CelestialForgeStage25D = forwardRef<
         golemCoreMat.opacity = gProg >= 0 ? 1.0 : 0.82;
       }
 
-      // 6. Single-Draw-Call InstancedMesh Update for up to 24 Remote Peers
-      if (forgeAtlasManifest) {
-        let matrixDirty = false;
-        let attrDirty = false;
-
-        for (let i = 0; i < MAX_PEERS; i++) {
-          const slot = peerSlots[i];
-          if (peerStrikeTimers[i] >= 0) {
-            peerStrikeTimers[i] += dt;
-            if (peerStrikeTimers[i] > 0.45) peerStrikeTimers[i] = -1;
-          }
-
-          if (!slot.isReal) {
-            if (peerAlphas[i] !== 0) {
-              peerAlphas[i] = 0;
-              peerDummy.position.set(0, -100, 0);
-              peerDummy.scale.set(0, 0, 0);
-              peerDummy.updateMatrix();
-              peerInstancedMesh.setMatrixAt(i, peerDummy.matrix);
-              matrixDirty = true;
-              attrDirty = true;
-            }
-            continue;
-          }
-
-          // Animate 6-frame strike cadence
-          let frameIdx = 0;
-          if (peerStrikeTimers[i] >= 0) {
-            const sp = Math.min(1, peerStrikeTimers[i] / 0.45);
-            frameIdx = Math.min(5, Math.floor(sp * 6));
-          } else {
-            const cycleTime = 1.15 / slot.speed;
-            const prog = ((simTimeSec + slot.phase * 10) % cycleTime) / cycleTime;
-            if (prog < 0.25) frameIdx = 0;
-            else if (prog < 0.45) frameIdx = 1;
-            else if (prog < 0.62) frameIdx = 2;
-            else if (prog < 0.78) frameIdx = 3;
-            else if (prog < 0.90) frameIdx = 4;
-            else frameIdx = 5;
-          }
-
-          const frame = getAtlasFrame(forgeAtlasManifest, getPeerFrameKey(frameIdx));
-          if (frame) {
-            const i4 = i * 4;
-            peerUvRects[i4] = frame.u0;
-            peerUvRects[i4 + 1] = frame.v0;
-            peerUvRects[i4 + 2] = frame.u1;
-            peerUvRects[i4 + 3] = frame.v1;
-            peerFacings[i] = slot.facing;
-            peerAlphas[i] = 1.0;
-
-            const aspectScale = frame.w / Math.max(1, frame.h);
-            peerDummy.position.set(slot.x, slot.y, slot.z);
-            peerDummy.scale.set(slot.scale * aspectScale, slot.scale, 1);
-            peerDummy.updateMatrix();
-            peerInstancedMesh.setMatrixAt(i, peerDummy.matrix);
-            matrixDirty = true;
-            attrDirty = true;
-          }
+      // One instanced draw for the ambient smiths and up to 24 live stations.
+      const ambientCount = portrait ? 4 : AMBIENT_FORGERS;
+      const stations = Math.max(ambientCount, seatByPeer.size);
+      peerInstancedMesh.count = stations;
+      shadows.count = stations + 1;
+      const beat = nowMs / 600;
+      for (let i = 0; i < stations; i++) {
+        const slot = peerSlots[i];
+        const pair = Math.floor(i / 2);
+        const tier = Math.floor(pair / 3);
+        const seat = pair % 3;
+        slot.scale = (portrait ? 1.00 : 1.55) - seat * 0.095 - tier * 0.10;
+        slot.x = -slot.facing * (portrait
+          ? viewW / viewH * (3.03 + seat * 0.60 + tier * 0.08)
+          : 3.18 + seat * 1.53 + tier * 0.33);
+        slot.y = (portrait ? 0.65 + seat * 0.58 : 0.10 + seat * 0.28) + tier * 0.78;
+        if (peerStrikeTimers[i] >= 0) {
+          peerStrikeTimers[i] += dt;
+          if (peerStrikeTimers[i] > 0.45) peerStrikeTimers[i] = -1;
         }
-
-        if (matrixDirty) peerInstancedMesh.instanceMatrix.needsUpdate = true;
-        if (attrDirty) {
-          peerUvAttr.needsUpdate = true;
-          peerFacingAttr.needsUpdate = true;
-          peerAlphaAttr.needsUpdate = true;
-        }
+        const phase = slot.isReal ? Math.max(0, peerStrikeTimers[i]) / 0.45 : (beat + slot.phase + 0.5) % 1;
+        const frame = Math.min(5, Math.floor(phase * 6));
+        const j = i * 4;
+        peerUvRects[j] = frame / 6;
+        peerUvRects[j + 2] = (frame + 1) / 6;
+        peerUvRects[j + 3] = 1;
+        peerFacings[i] = slot.facing;
+        peerAlphas[i] = slot.isReal ? 1 : 0.90 - seat * 0.07;
+        peerDummy.position.set(slot.x, slot.y, slot.z);
+        peerDummy.scale.set(slot.scale, slot.scale, 1);
+        peerDummy.updateMatrix();
+        peerInstancedMesh.setMatrixAt(i, peerDummy.matrix);
+        shadows.setMatrixAt(i, peerDummy.matrix);
       }
+      peerDummy.position.copy(heroRootGroup.position);
+      peerDummy.scale.set(1.96, 2, 1);
+      peerDummy.updateMatrix();
+      shadows.setMatrixAt(stations, peerDummy.matrix);
+      shadows.instanceMatrix.needsUpdate = peerInstancedMesh.instanceMatrix.needsUpdate = true;
+      peerUvAttr.needsUpdate = peerFacingAttr.needsUpdate = peerAlphaAttr.needsUpdate = true;
 
-      // 7. Update GPU Sparks Uniforms & 3D Lightning Pillars
       sparkUniforms.uTime.value = simTimeSec;
       sparkUniforms.uPixelRatio.value = Math.min(
         currentSettings.maxDpr,
         window.devicePixelRatio || 1
       );
-
-      for (let i = 0; i < LIGHTNING_PILLAR_POOL_SIZE; i++) {
-        const p = lightningPillars[i];
-        if (!p.active) continue;
-        p.ageSec += dt;
-        if (p.ageSec >= p.durationSec) {
-          p.active = false;
-          p.group.visible = false;
-          continue;
-        }
-        const fade = Math.pow(1 - p.ageSec / p.durationSec, 1.5);
-        p.coreMat.opacity = 0.95 * fade;
-        p.outerMat.opacity = 0.28 * fade;
-        p.group.rotation.y += dt * 14.0;
-      }
 
       // Render WebGL Scene
       renderer.render(scene, camera);
@@ -2357,18 +1892,28 @@ export const CelestialForgeStage25D = forwardRef<
         overlayCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
         overlayCtx.clearRect(0, 0, viewW, viewH);
 
-        // Hero Nameplate
-        if (projectWorldToScreen(HERO_PLAQUE_WORLD_POS, screenProjTmp)) {
-          const heroName = playerNameRef.current.trim() || 'Thợ Rèn Chính';
-          drawXianxiaPlaque(
-            overlayCtx,
-            screenProjTmp.x,
-            screenProjTmp.y,
-            `${heroName} · [${stancePalette.nameVn}]`,
-            activeStanceKey,
-            true,
-            true
-          );
+        // Faint hot grains rise from the terrace hammers on each downbeat.
+        projectWorldToScreen(SKY_ZENITH_WORLD_POS, screenProjTmp);
+        const tx = screenProjTmp.x, ty = screenProjTmp.y;
+        for (let i = 0; i < ambientCount; i++) {
+          const slot = peerSlots[i];
+          if (slot.isReal) continue;
+          const t = (beat + slot.phase) % 1;
+          peerPlaqueWorldTmp.set(slot.x + slot.facing * 0.24, slot.y + 0.12, slot.z);
+          projectWorldToScreen(peerPlaqueWorldTmp, screenProjTmp);
+          const {x, y} = screenProjTmp;
+          overlayCtx.strokeStyle = 'rgba(227,188,112,' + (0.6 - t*0.4) + ')';
+          overlayCtx.lineWidth = 1.3;
+          overlayCtx.beginPath();
+          overlayCtx.moveTo(x+(tx-x)*t,y+(ty-y)*t);
+          overlayCtx.lineTo(x+(tx-x)*(t+0.026),y+(ty-y)*(t+0.026));
+          overlayCtx.stroke();
+        }
+        bolts.draw(overlayCtx, dt, SKY_ZENITH_WORLD_POS, ANVIL_WORLD_POS, warning, viewW, viewH);
+
+        if (!portrait) {
+          drawXianxiaPlaque(overlayCtx, viewW / 2, viewH * 0.862,
+            playerNameRef.current.slice(0, 25) || 'Thợ Rèn Chính', activeStanceKey, true);
         }
 
         // Keep remote labels clear of the hero and each other in the narrow live view.
@@ -2381,18 +1926,23 @@ export const CelestialForgeStage25D = forwardRef<
             if (viewW < 600) {
               const x = screenProjTmp.x;
               const side = x < viewW / 2 ? 1 : 2;
-              if (x < 76 || x > viewW - 76 || Math.abs(x - viewW / 2) < 116 || (labeledSides & side)) continue;
+              if (labeledSides & side) continue;
+              screenProjTmp.x = Math.max(55, Math.min(viewW - 55, x));
               labeledSides |= side;
             }
+            const labelScale = portrait ? 0.72 : 0.86;
+            overlayCtx.save();
+            overlayCtx.scale(labelScale, labelScale);
             drawXianxiaPlaque(
               overlayCtx,
-              screenProjTmp.x,
-              screenProjTmp.y,
-              viewW < 600 && slot.name.length > 14 ? slot.name.slice(0, 13) + '…' : slot.name,
+              screenProjTmp.x / labelScale,
+              screenProjTmp.y / labelScale,
+              slot.name.length > 13 ? slot.name.slice(0, 12) + '…' : slot.name,
               slot.stance,
               false,
               true
             );
+            overlayCtx.restore();
           }
         }
 
@@ -2541,6 +2091,8 @@ export const CelestialForgeStage25D = forwardRef<
       badgeBaoKich.onload = null;
 
       skyDome.dispose();
+      shadows.dispose();
+      peerInstancedMesh.dispose();
       disposeObject3D(scene);
       loadedTextures.forEach((tex) => tex.dispose());
       renderer.dispose();
@@ -2573,8 +2125,6 @@ export const CelestialForgeStage25D = forwardRef<
         ref={webglCanvasRef}
         data-testid="celestial-stage-25d-canvas"
         tabIndex={0}
-        onTouchStart={handleTouch}
-        onClick={handleClick}
         className="block w-full h-full cursor-pointer outline-none"
       />
       <canvas
