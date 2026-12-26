@@ -3601,46 +3601,57 @@ export default function App() {
   // MODE 1: TikTok LIVE 9:16 OBS Overlay (full-screen, skips gameplay panels & duplicate 3D stage)
   if (appMode === 'live') {
     return (
-      <Suspense
-        fallback={
-          <div className="fixed inset-0 bg-[#060914] text-[#ece8df] flex items-center justify-center font-tech text-xs tracking-[0.2em] uppercase">
-            ĐANG KHỞI TẠO CHẾ ĐỘ TIKTOK LIVE 9:16...
-          </div>
-        }
+      <div
+        key="mode-live"
+        className="relative min-h-screen h-screen w-screen overflow-hidden bg-[#060914]"
       >
-        <LiveOverlayStage916
-          initialRoom={liveRouteConfig.room}
-          initialBridgeUrl={liveRouteConfig.bridge}
-          demoMode={liveRouteConfig.demo}
-          onExit={handleReturnToHub}
-        />
-      </Suspense>
+        <Suspense
+          fallback={
+            <div className="fixed inset-0 bg-[#060914] text-[#ece8df] flex items-center justify-center font-tech text-xs tracking-[0.2em] uppercase">
+              ĐANG KHỞI TẠO CHẾ ĐỘ TIKTOK LIVE 9:16...
+            </div>
+          }
+        >
+          <LiveOverlayStage916
+            initialRoom={liveRouteConfig.room}
+            initialBridgeUrl={liveRouteConfig.bridge}
+            demoMode={liveRouteConfig.demo}
+            onExit={handleReturnToHub}
+          />
+        </Suspense>
+      </div>
     );
   }
 
   // MODE 2: Interactive Drops Hub (Default landing route `/`)
   if (appMode === 'hub' || gameState === 'title') {
     return (
-      <Suspense
-        fallback={
-          <div className="fixed inset-0 bg-[#060914] text-[#d4a24c] flex items-center justify-center font-tech text-xs tracking-[0.22em] uppercase">
-            PHÁ TRỜI · PHATROI.COM
-          </div>
-        }
+      <div
+        key="mode-hub"
+        className="relative min-h-screen w-screen bg-[#060914]"
       >
-        <LandingHub
-          onStartDrop1={handleEnterDrop1FromHub}
-          onOpenLiveMode={handleOpenLiveMode}
-          googleProfile={googleUser}
-          onGoogleLogin={handleGoogleLogin}
-        />
-      </Suspense>
+        <Suspense
+          fallback={
+            <div className="fixed inset-0 bg-[#060914] text-[#d4a24c] flex items-center justify-center font-tech text-xs tracking-[0.22em] uppercase">
+              PHÁ TRỜI · PHATROI.COM
+            </div>
+          }
+        >
+          <LandingHub
+            onStartDrop1={handleEnterDrop1FromHub}
+            onOpenLiveMode={handleOpenLiveMode}
+            googleProfile={googleUser}
+            onGoogleLogin={handleGoogleLogin}
+          />
+        </Suspense>
+      </div>
     );
   }
 
   // MODE 3: Drop #01 Gameplay (`/?mode=play`)
   return (
     <div
+      key="mode-play"
       className="relative min-h-screen h-screen w-screen overflow-hidden bg-[#04060C] text-slate-100 select-none font-sans"
       data-stance={activeStance}
       data-overdrive={overdriveActive ? 'true' : 'false'}
