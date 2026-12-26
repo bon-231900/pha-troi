@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   EventNormalizer,
+  giftTier,
   parseChatCommand,
   sanitizeText,
 } from './eventNormalizer.js';
@@ -281,4 +282,14 @@ test('Sanitizer strips XSS/HTML/control chars and masks toxic profanity without 
   // Ensure legitimate Vietnamese words are NEVER falsely masked
   const cleanVn = sanitizeText('Búa lớn lắm dù cách đánh đủ mạnh để phá vòm trời!');
   assert.equal(cleanVn, 'Búa lớn lắm dù cách đánh đủ mạnh để phá vòm trời!');
+});
+
+test('Gift tiers use unit price and new sect names keep the command aliases', () => {
+  assert.deepEqual([1, 9, 10, 99, 100, 1000].map(giftTier),
+    ['break', 'break', 'surge', 'surge', 'counter', 'counter']);
+  assert.equal(parseChatCommand('!1').sect, 'thunder');
+  assert.equal(parseChatCommand('Xích Lô').sect, 'fire');
+  assert.equal(parseChatCommand('Trấn Nhạc').sect, 'gravity');
+  assert.equal(parseChatCommand('trận này hay quá').sect, undefined);
+  assert.equal(parseChatCommand('Huyền Chung').sect, 'mystic');
 });

@@ -43,11 +43,11 @@ export const CharacterSelectionModal: React.FC<CharacterSelectionModalProps> = (
   const getClassIcon = (classId: PlayerClassId) => {
     switch (classId) {
       case 'thunder':
-        return <Zap className="w-5 h-5 text-cyan-400" />;
+        return <Zap className="w-5 h-5 text-[#e8bd76]" />;
       case 'fire':
         return <Flame className="w-5 h-5 text-orange-400" />;
       case 'gravity':
-        return <Mountain className="w-5 h-5 text-purple-400" />;
+        return <Mountain className="w-5 h-5 text-[#e8bd76]" />;
       case 'mystic':
         return <Music className="w-5 h-5 text-emerald-400" />;
     }
@@ -123,19 +123,19 @@ export const CharacterSelectionModal: React.FC<CharacterSelectionModalProps> = (
   }, [selectedSlotIndex, slots, onCreateNewInSlot]);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/92 backdrop-blur-2xl select-none overflow-y-auto">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-[#060914]/92  select-none overflow-y-auto">
       {/* Background ambient accents */}
       <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-cyan-500/10 rounded-full filter blur-3xl pointer-events-none" />
       <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-amber-500/10 rounded-full filter blur-3xl pointer-events-none" />
 
-      <div className="relative w-full max-w-5xl bg-[#060914] border border-amber-500/35 rounded-3xl shadow-2xl p-5 sm:p-8 flex flex-col gap-6 text-slate-100 max-h-[95vh] overflow-y-auto">
+      <div className="relative w-full max-w-5xl bg-[#060914] border border-[#d4a24c]/35 rounded-md shadow-2xl p-5 sm:p-8 flex flex-col gap-6 text-slate-100 max-h-[95vh] overflow-y-auto">
         {/* Header */}
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between border-b border-slate-800/80 pb-4 gap-3">
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={onBackToTitle}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900/80 hover:bg-slate-800 border border-slate-700 text-xs font-tech text-slate-300 hover:text-amber-300 transition-colors cursor-pointer"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0c101a]/80 hover:bg-slate-800 border border-slate-700 text-xs font-tech text-slate-300 hover:text-[#e8bd76] transition-colors cursor-pointer"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Màn Hình Chính</span>
@@ -144,8 +144,8 @@ export const CharacterSelectionModal: React.FC<CharacterSelectionModalProps> = (
             <div>
               <div className="flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
-                <h1 className="text-base sm:text-lg font-bold font-display tracking-wider text-amber-200">
-                  HỒ SƠ TU SĨ · TAM ĐẠI ĐẠO CƠ
+                <h1 className="text-base sm:text-lg font-bold font-display tracking-wider text-[#e8bd76]">
+                  HỒ SƠ THỢ RÈN · TAM ĐẠI ĐẠO CƠ
                 </h1>
               </div>
               <p className="text-xs text-slate-400 font-tech">
@@ -155,7 +155,7 @@ export const CharacterSelectionModal: React.FC<CharacterSelectionModalProps> = (
           </div>
 
           <div className="text-xs font-tech text-slate-400 flex items-center gap-2">
-            <span className="text-amber-400/80">Quy tắc Độc Nhất:</span>
+            <span className="text-[#e8bd76]/80">Quy tắc Độc Nhất:</span>
             <span>Mỗi slot lưu giữ trọn vẹn môn phái & bảo vật độc lập</span>
           </div>
         </div>
@@ -172,10 +172,10 @@ export const CharacterSelectionModal: React.FC<CharacterSelectionModalProps> = (
                 <div
                   key={idx}
                   onClick={() => handleSelectSlot(idx)}
-                  className={`group relative rounded-2xl border transition-all duration-200 flex flex-col justify-between p-5 cursor-pointer overflow-hidden ${
+                  className={`group relative rounded-md border transition-all duration-200 flex flex-col justify-between p-5 cursor-pointer overflow-hidden ${
                     isSelected
                       ? 'bg-gradient-to-b from-[#0D162B] to-[#070B16] border-amber-400/90 ring-2 ring-amber-400/30 shadow-xl shadow-amber-500/10'
-                      : 'bg-slate-950/60 border-slate-800/90 hover:border-slate-700 hover:bg-slate-900/50'
+                      : 'bg-[#060914]/60 border-slate-800/90 hover:border-slate-700 hover:bg-[#0c101a]/50'
                   }`}
                 >
                   {/* Subtle Top Gradient Line */}
@@ -187,14 +187,14 @@ export const CharacterSelectionModal: React.FC<CharacterSelectionModalProps> = (
                   {/* Slot Top Meta */}
                   <div>
                     <div className="flex items-center justify-between mb-3">
-                      <span className="text-[11px] font-tech font-bold px-2 py-0.5 rounded bg-slate-900 border border-slate-800 text-slate-300">
+                      <span className="text-[11px] font-tech font-bold px-2 py-0.5 rounded bg-[#0c101a] border border-slate-800 text-slate-300">
                         SLOT #{slotNumber}
                       </span>
                       <div className="flex items-center gap-1.5">
                         <span className={`text-[11px] font-tech font-semibold px-2 py-0.5 rounded border ${cls.badgeBg}`}>
                           {cls.name}
                         </span>
-                        <div className="w-6 h-6 rounded-md bg-slate-900/80 border border-slate-800 flex items-center justify-center">
+                        <div className="w-6 h-6 rounded-md bg-[#0c101a]/80 border border-slate-800 flex items-center justify-center">
                           {getClassIcon(profile.classId)}
                         </div>
                       </div>
@@ -206,7 +206,7 @@ export const CharacterSelectionModal: React.FC<CharacterSelectionModalProps> = (
                         const skin = getSkinOrDefault(profile.equippedSkinId, profile.classId);
                         return (
                           <>
-                            <div className="w-12 h-16 rounded-xl overflow-hidden bg-slate-900 border border-slate-700/80 shrink-0 relative shadow">
+                            <div className="w-12 h-16 rounded-md overflow-hidden bg-[#0c101a] border border-slate-700/80 shrink-0 relative shadow">
                               <img
                                 src={`${import.meta.env.BASE_URL || './'}${skin.cardPath}`}
                                 alt={skin.name}
@@ -216,12 +216,12 @@ export const CharacterSelectionModal: React.FC<CharacterSelectionModalProps> = (
                             </div>
                             <div className="min-w-0 flex-1">
                               <h2
-                                className="text-base sm:text-lg font-bold text-amber-200 drop-shadow truncate"
+                                className="text-base sm:text-lg font-bold text-[#e8bd76] drop-shadow truncate"
                                 style={{ fontFamily: "'Lora', Georgia, serif" }}
                               >
                                 {profile.characterName}
                               </h2>
-                              <div className="text-[11px] text-amber-400 font-tech font-semibold truncate">
+                              <div className="text-[11px] text-[#e8bd76] font-tech font-semibold truncate">
                                 {skin.name}
                               </div>
                               <div className="text-[10px] text-slate-400 font-tech truncate">
@@ -237,7 +237,7 @@ export const CharacterSelectionModal: React.FC<CharacterSelectionModalProps> = (
                     <div className="space-y-1.5 py-3 border-y border-slate-800/80 text-xs font-tech">
                       <div className="flex justify-between items-center text-slate-300">
                         <span className="text-slate-400">Cấp Độ:</span>
-                        <span className="font-bold text-amber-300">Lv. {profile.level}</span>
+                        <span className="font-bold text-[#e8bd76]">Lv. {profile.level}</span>
                       </div>
                       <div className="flex justify-between items-center text-slate-300">
                         <span className="text-slate-400">Vòm Trời:</span>
@@ -245,11 +245,11 @@ export const CharacterSelectionModal: React.FC<CharacterSelectionModalProps> = (
                       </div>
                       <div className="flex justify-between items-center text-slate-300">
                         <span className="text-slate-400">Tổng Sát Thương:</span>
-                        <span className="font-mono text-cyan-300">{formatDamage(profile.progress.playerTotalDamage || 0)}</span>
+                        <span className="font-mono text-[#e8bd76]">{formatDamage(profile.progress.playerTotalDamage || 0)}</span>
                       </div>
                       <div className="flex justify-between items-center text-slate-300">
-                        <span className="text-slate-400">Linh Thạch:</span>
-                        <span className="font-mono text-amber-400">{(profile.progress.linhThach || 0).toLocaleString()} 💎</span>
+                        <span className="text-slate-400">Tinh Thạch:</span>
+                        <span className="font-mono text-[#e8bd76]">{(profile.progress.linhThach || 0).toLocaleString()} </span>
                       </div>
                     </div>
 
@@ -266,7 +266,7 @@ export const CharacterSelectionModal: React.FC<CharacterSelectionModalProps> = (
                         e.stopPropagation();
                         handleEnterGame(slotNumber);
                       }}
-                      className="flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 text-xs font-tech font-bold uppercase tracking-wider shadow-md hover:shadow-amber-500/20 transition-all cursor-pointer active:scale-95"
+                      className="flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-md bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 text-xs font-tech font-bold uppercase tracking-wider shadow-md hover:shadow-amber-500/20 transition-all cursor-pointer active:scale-95"
                     >
                       <Play className="w-3.5 h-3.5 fill-current" />
                       <span>XUẤT TRẬN</span>
@@ -278,7 +278,7 @@ export const CharacterSelectionModal: React.FC<CharacterSelectionModalProps> = (
                         e.stopPropagation();
                         setDeleteConfirmSlot(slotNumber);
                       }}
-                      className="p-2.5 rounded-xl bg-slate-900 hover:bg-red-950/50 text-slate-400 hover:text-red-400 border border-slate-800 hover:border-red-800/60 text-xs cursor-pointer transition-colors"
+                      className="p-2.5 rounded-md bg-[#0c101a] hover:bg-red-950/50 text-slate-400 hover:text-red-400 border border-slate-800 hover:border-red-800/60 text-xs cursor-pointer transition-colors"
                       title="Giải thể đạo cơ (Xóa nhân vật)"
                     >
                       <Trash2 className="w-4 h-4" />
@@ -293,21 +293,21 @@ export const CharacterSelectionModal: React.FC<CharacterSelectionModalProps> = (
               <div
                 key={idx}
                 onClick={() => handleSelectSlot(idx)}
-                className={`group relative rounded-2xl border-2 border-dashed transition-all duration-200 flex flex-col items-center justify-center p-8 min-h-[310px] text-center cursor-pointer ${
+                className={`group relative rounded-md border-2 border-dashed transition-all duration-200 flex flex-col items-center justify-center p-8 min-h-[310px] text-center cursor-pointer ${
                   isSelected
-                    ? 'bg-slate-900/40 border-amber-400/80 ring-2 ring-amber-400/20'
-                    : 'bg-slate-950/40 border-slate-800/80 hover:border-slate-700 hover:bg-slate-900/30'
+                    ? 'bg-[#0c101a]/40 border-amber-400/80 ring-2 ring-amber-400/20'
+                    : 'bg-[#060914]/40 border-slate-800/80 hover:border-slate-700 hover:bg-[#0c101a]/30'
                 }`}
               >
-                <div className="text-[11px] font-tech font-bold px-2 py-0.5 rounded bg-slate-900 border border-slate-800 text-slate-400 mb-4">
+                <div className="text-[11px] font-tech font-bold px-2 py-0.5 rounded bg-[#0c101a] border border-slate-800 text-slate-400 mb-4">
                   SLOT #{slotNumber} · TRỐNG
                 </div>
 
-                <div className="w-14 h-14 rounded-2xl bg-slate-900/80 border border-slate-800 flex items-center justify-center text-slate-500 group-hover:text-amber-400 group-hover:border-amber-400/60 transition-colors mb-3">
+                <div className="w-14 h-14 rounded-md bg-[#0c101a]/80 border border-slate-800 flex items-center justify-center text-slate-500 group-hover:text-[#e8bd76] group-hover:border-amber-400/60 transition-colors mb-3">
                   <Plus className="w-7 h-7" />
                 </div>
 
-                <h3 className="text-sm font-bold font-tech text-slate-300 group-hover:text-amber-300 transition-colors mb-1">
+                <h3 className="text-sm font-bold font-tech text-slate-300 group-hover:text-[#e8bd76] transition-colors mb-1">
                   ĐẠO CƠ TRỐNG
                 </h3>
                 <p className="text-xs text-slate-500 font-tech max-w-[200px] mb-5">
@@ -320,10 +320,10 @@ export const CharacterSelectionModal: React.FC<CharacterSelectionModalProps> = (
                     e.stopPropagation();
                     onCreateNewInSlot(slotNumber);
                   }}
-                  className="flex items-center gap-2 py-2 px-4 rounded-xl bg-slate-800 hover:bg-amber-500 text-slate-200 hover:text-slate-950 text-xs font-tech font-bold tracking-wider transition-all cursor-pointer"
+                  className="flex items-center gap-2 py-2 px-4 rounded-md bg-slate-800 hover:bg-amber-500 text-slate-200 hover:text-slate-950 text-xs font-tech font-bold tracking-wider transition-all cursor-pointer"
                 >
                   <Sparkles className="w-3.5 h-3.5" />
-                  <span>KHỞI TẠO TU SĨ MỚI</span>
+                  <span>KHỞI TẠO THỢ RÈN MỚI</span>
                 </button>
               </div>
             );
@@ -331,7 +331,7 @@ export const CharacterSelectionModal: React.FC<CharacterSelectionModalProps> = (
         </div>
 
         {/* Footer info banner */}
-        <div className="p-3 rounded-xl bg-slate-900/50 border border-slate-800/60 flex flex-col sm:flex-row items-center justify-between text-xs font-tech text-slate-400 gap-2">
+        <div className="p-3 rounded-md bg-[#0c101a]/50 border border-slate-800/60 flex flex-col sm:flex-row items-center justify-between text-xs font-tech text-slate-400 gap-2">
           <div className="flex items-center gap-2">
             <Shield className="w-4 h-4 text-emerald-400 shrink-0" />
             <span>Tự động đồng bộ và bảo lưu vĩnh viễn trên trình duyệt này.</span>
@@ -345,14 +345,14 @@ export const CharacterSelectionModal: React.FC<CharacterSelectionModalProps> = (
       {/* Delete Confirmation Modal */}
       {deleteConfirmSlot !== null && (
         <div className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-          <div className="w-full max-w-md bg-slate-950 border border-red-500/50 rounded-2xl p-6 text-slate-100 shadow-2xl flex flex-col gap-4">
+          <div className="w-full max-w-md bg-[#060914] border border-red-500/50 rounded-md p-6 text-slate-100 shadow-2xl flex flex-col gap-4">
             <div className="flex items-center gap-3 text-red-400">
               <AlertTriangle className="w-6 h-6" />
               <h3 className="text-base font-bold font-tech">XÁC NHẬN GIẢI THỂ ĐẠO CƠ</h3>
             </div>
 
             <p className="text-xs text-slate-300 leading-relaxed font-tech">
-              Bạn có chắc chắn muốn giải thể vĩnh viễn đệ tử tại <strong className="text-amber-300">SLOT #{deleteConfirmSlot}</strong>? Toàn bộ cấp độ, trang bị và linh thạch của slot này sẽ bị tiêu biến và không thể khôi phục.
+              Bạn có chắc chắn muốn giải thể vĩnh viễn đệ tử tại <strong className="text-[#e8bd76]">SLOT #{deleteConfirmSlot}</strong>? Toàn bộ cấp độ, trang bị và tinh thạch của slot này sẽ bị tiêu biến và không thể khôi phục.
             </p>
 
             <div className="flex items-center justify-end gap-3 pt-2">

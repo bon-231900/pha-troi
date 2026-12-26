@@ -36,12 +36,16 @@ Local Node.js + TypeScript WebSocket bridge that reads live TikTok events (`chat
 | Viewer Action | In-Game Effect on Đúc Thần Đài |
 | :--- | :--- |
 | Comment `1` or `lôi` | Join **Lôi Đỉnh** (Thunder) & summon lightning strike |
-| Comment `2` or `hỏa` | Join **Viêm Dương** (Fire) & ignite forge strike |
-| Comment `3` or `trọng` | Join **Trọng Lực** (Gravity) & deal heavy armor break |
-| Comment `4` or `huyền` | Join **Huyền Âm** (Mystic) & resonate across the arena |
+| Comment `2` or `hỏa` | Join **Xích Lô** (Fire) & ignite forge strike |
+| Comment `3` or `trọng` | Join **Trấn Nhạc** (Gravity) & deal heavy armor break |
+| Comment `4` or `huyền` | Join **Huyền Chung** (Mystic) & resonate across the arena |
 | Comment `!pha`, `phá`, `đập`, `búa` | Trigger a community forge strike |
 | Tap Hearts (Likes) | Batched every 250ms into **Cộng Hưởng Vạn Dân** strikes |
 | Send Gifts (Rose, Heart, Donut, Galaxy...) | Deduplicated streak delta triggers **Thiên Lôi Phá Giáp** + spotlight banner |
+
+The overlay uses the cost of one gift to select its tier. Below 10 diamonds the standard armor break applies. From 10 to 99, damage is multiplied by 1.8. At 100 or above, damage is multiplied by 5. Only the new units in a streak count. The end notification does not replay damage.
+
+The four sects compete on damage credited to viewers who picked a side. Batched likes credit only the counts attributed to identified members in topUsers. Switching sides affects future hits only.
 
 ---
 

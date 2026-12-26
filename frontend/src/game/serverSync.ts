@@ -60,6 +60,21 @@ class ServerSyncClient {
     }
   }
 
+  public async daily(body?: object): Promise<import('../../../shared/daily').Board> {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 3200);
+    try {
+      const response = await fetch(this.primaryBaseUrl + '/daily', {
+        method: body ? 'POST' : 'GET', signal: controller.signal, cache: 'no-store',
+        ...(body && {body: JSON.stringify(body), headers: {'Content-Type': 'application/json'}}),
+      });
+      const result = await response.json();
+      if (!response.ok || !/^\d{4}-\d{2}-\d{2}$/.test(result.day) ||
+          !(Array.isArray(result.top) || result.token)) throw new Error('daily unavailable');
+      return result;
+    } finally { clearTimeout(timer); }
+  }
+
   public isServerConnected(): boolean {
     return this.isConnected;
   }
@@ -160,7 +175,7 @@ class ServerSyncClient {
 
       if (res.ok) {
         const json = await res.json() as { success: boolean; leaderboard?: LeaderboardEntry[] };
-        if (json && json.leaderboard) {
+        if (json && Array.isArray(json.leaderboard)) {
           return json.leaderboard;
         }
       }

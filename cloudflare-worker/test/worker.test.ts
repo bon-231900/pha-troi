@@ -878,3 +878,39 @@ describe('Fail-Closed SESSION_SECRET, Cloud Save/Load & Admin Reset', () => {
     assert.equal(rows[0].player_id, 'top1');
   });
 });
+
+it('replays a daily attempt once, ranks only the best and never exposes tickets or device IDs', async () => {
+  const {db,raw} = createTestD1();
+  const day = '2026-12-26';
+  const {END, challenge} = await import('../../shared/daily.ts');
+  let now = Date.parse(day+'T10:00:00Z');
+  const app = createApp({now:()=>now});
+  const call = (body?: object) => app.fetch(new Request('https://phatroi.com/api/daily',
+    body ? {method:'POST', body:JSON.stringify(body)} : {}), {DB:db});
+  const device = crypto.randomUUID();
+  const start = {action:'start',day,device};
+  const {token} = await (await call(start)).json() as {token:string};
+  assert.ok(token);
+  const submission = {action:'submit',day,device,token,seal:challenge(day).choices[0],name:'Linh',taps:Array(90).fill(0),score:999999};
+  assert.equal((await call(submission)).status,409);
+  now += END;
+  assert.equal((await call({...submission,seal:'bad'})).status,400);
+  assert.equal((await call({...submission,taps:[1]})).status,400);
+  const result = await (await call(submission)).json() as any;
+  assert.equal(result.rank,1);
+  assert.equal(result.top[0].parries,6);
+  assert.equal(result.top[0].perfect,90);
+  assert.ok(result.top[0].score < 12000);
+  assert.equal((await call(submission)).status,409);
+  const next = await (await call(start)).json() as any;
+  now += END;
+  await call({...submission,token:next.token,taps:Array(90).fill(null)});
+  const board = await (await call()).json() as any;
+  assert.deepEqual(board.top,result.top);
+  assert.equal(JSON.stringify(board).includes(device),false);
+  assert.equal(JSON.stringify(board).includes(token),false);
+  now += 86400000;
+  assert.equal((await call(start)).status,409);
+  assert.deepEqual((await (await call()).json() as any).top,[]);
+  raw.close();
+});

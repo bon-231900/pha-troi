@@ -1,0 +1,645 @@
+{
+  "generator": "ImageGen (built-in)",
+  "references": {
+    "A": "ui/skills/skill_thunder_q.webp",
+    "B": "items/item_hammer.webp",
+    "C": "brush-reference.webp"
+  },
+  "assets": {
+    "ui/skills/skill_thunder_q.webp": {
+      "prompt": "Create a beautiful fine art detail for an original dark Vietnamese mythical forge. Perfect square, edge to edge smooth almost-black charcoal lacquer. Isolated centrally, a SINGLE elegant archaic metalworker's hammer angled from lower left to upper right, head tilted. Render the hammer as an understated, almost flat Japanese togidashi maki-e gold-and-silver powder painting on black lacquer. The silhouette is filled with muted desaturated champagne and warm pale silver dust; satin fine grains, a few small chips in the gilding, a single fine branching hairline lightning thread running across the broad hammerhead into the space toward lower right. The grip has 3 spare diagonal dark marks. Highly stylised, a piece of museum lacquer ornament. Perfectly balanced asymmetry, clear shape and graceful taper, 16 percent quiet negative space on all edges, lamplight on powder, no other motif. No saturated yellow, neon or blue, no cartoon game icons, no carved chunky gold bevels, no borders, no lettering, no UI, no seals, no background environment, no logo.",
+      "transparent": false,
+      "output": [
+        256,
+        256
+      ],
+      "contentWidth": 256,
+      "quality": 92,
+      "bytes": 6066
+    },
+    "ui/skills/skill_thunder_w.webp": {
+      "prompt": "New art for the same collection. Use the reference ONLY for the exact understated aesthetic, muted champagne gold dust tones, negative space and near-black lacquer background. Replace the subject entirely with a single swept falcon wing in flight ending in one silver zig-zag fork of lightning. Original square image, single clear, strong silhouette occupying 80 percent of canvas. Flat Japanese togidashi maki-e painting with softly varied antique gold powder density, quiet pale silver accents, reduced details, graceful forms and rich negative space, like the reference. Highly legible when small. No other objects or weapons. No bright yellow, no neon, no dramatic shine, no thick relief or heavy gold edges, no border, text, writing, letters or watermark.",
+      "reference": "A",
+      "transparent": false,
+      "output": [
+        256,
+        256
+      ],
+      "contentWidth": 256,
+      "quality": 92,
+      "bytes": 8020
+    },
+    "ui/skills/skill_thunder_e.webp": {
+      "prompt": "New art for the same collection. Use the reference ONLY for the exact understated aesthetic, muted champagne gold dust tones, negative space and near-black lacquer background. Replace the subject entirely with three jagged lightning bolts descending together from a single wispy curved cloud. Original square image, single clear, strong silhouette occupying 80 percent of canvas. Flat Japanese togidashi maki-e painting with softly varied antique gold powder density, quiet pale silver accents, reduced details, graceful forms and rich negative space, like the reference. Highly legible when small. No other objects or weapons. No bright yellow, no neon, no dramatic shine, no thick relief or heavy gold edges, no border, text, writing, letters or watermark.",
+      "reference": "A",
+      "transparent": false,
+      "output": [
+        256,
+        256
+      ],
+      "contentWidth": 256,
+      "quality": 92,
+      "bytes": 7870
+    },
+    "ui/skills/skill_thunder_r.webp": {
+      "prompt": "New art for the same collection. Use the reference ONLY for the exact understated aesthetic, muted champagne gold dust tones, negative space and near-black lacquer background. Replace the subject entirely with one slender eight-pointed radiant thunder star bisected by a single jagged lightning vein. Original square image, single clear, strong silhouette occupying 80 percent of canvas. Flat Japanese togidashi maki-e painting with softly varied antique gold powder density, quiet pale silver accents, reduced details, graceful forms and rich negative space, like the reference. Highly legible when small. No other objects or weapons. No bright yellow, no neon, no dramatic shine, no thick relief or heavy gold edges, no border, text, writing, letters or watermark.",
+      "reference": "A",
+      "transparent": false,
+      "output": [
+        256,
+        256
+      ],
+      "contentWidth": 256,
+      "quality": 92,
+      "bytes": 6898
+    },
+    "ui/skills/skill_flame_q.webp": {
+      "prompt": "New art for the same collection. Use the reference ONLY for the exact understated aesthetic, muted champagne gold dust tones, negative space and near-black lacquer background. Replace the subject entirely with a slender long-handled diagonal forging mallet with a pointed head ending in two sweeping tongues of flame painted in pale copper-gold. Original square image, single clear, strong silhouette occupying 80 percent of canvas. Flat Japanese togidashi maki-e painting with softly varied antique gold powder density, quiet pale silver accents, reduced details, graceful forms and rich negative space, like the reference. Highly legible when small. No other objects or weapons. No bright yellow, no neon, no dramatic shine, no thick relief or heavy gold edges, no border, text, writing, letters or watermark.",
+      "reference": "A",
+      "transparent": false,
+      "output": [
+        256,
+        256
+      ],
+      "contentWidth": 256,
+      "quality": 92,
+      "bytes": 4566
+    },
+    "ui/skills/skill_flame_w.webp": {
+      "prompt": "New art for the same collection. Use the reference ONLY for the exact understated aesthetic, muted champagne gold dust tones, negative space and near-black lacquer background. Replace the subject entirely with a single teardrop falling between two graceful plumes of rising steam. Original square image, single clear, strong silhouette occupying 80 percent of canvas. Flat Japanese togidashi maki-e painting with softly varied antique gold powder density, quiet pale silver accents, reduced details, graceful forms and rich negative space, like the reference. Highly legible when small. No other objects or weapons. No bright yellow, no neon, no dramatic shine, no thick relief or heavy gold edges, no border, text, writing, letters or watermark.",
+      "reference": "A",
+      "transparent": false,
+      "output": [
+        256,
+        256
+      ],
+      "contentWidth": 256,
+      "quality": 92,
+      "bytes": 5462
+    },
+    "ui/skills/skill_flame_e.webp": {
+      "prompt": "New art for the same collection. Use the reference ONLY for the exact understated aesthetic, muted champagne gold dust tones, negative space and near-black lacquer background. Replace the subject entirely with a dark round furnace bursting apart in golden fragments, a tall spray of fire in its center. Original square image, single clear, strong silhouette occupying 80 percent of canvas. Flat Japanese togidashi maki-e painting with softly varied antique gold powder density, quiet pale silver accents, reduced details, graceful forms and rich negative space, like the reference. Highly legible when small. No other objects or weapons. No bright yellow, no neon, no dramatic shine, no thick relief or heavy gold edges, no border, text, writing, letters or watermark.",
+      "reference": "A",
+      "transparent": false,
+      "output": [
+        256,
+        256
+      ],
+      "contentWidth": 256,
+      "quality": 92,
+      "bytes": 11750
+    },
+    "ui/skills/skill_flame_r.webp": {
+      "prompt": "New art for the same collection. Use the reference ONLY for the exact understated aesthetic, muted champagne gold dust tones, negative space and near-black lacquer background. Replace the subject entirely with a noble wide three-legged bronze cauldron with a crown of rising flames. Original square image, single clear, strong silhouette occupying 80 percent of canvas. Flat Japanese togidashi maki-e painting with softly varied antique gold powder density, quiet pale silver accents, reduced details, graceful forms and rich negative space, like the reference. Highly legible when small. No other objects or weapons. No bright yellow, no neon, no dramatic shine, no thick relief or heavy gold edges, no border, text, writing, letters or watermark.",
+      "reference": "A",
+      "transparent": false,
+      "output": [
+        256,
+        256
+      ],
+      "contentWidth": 256,
+      "quality": 92,
+      "bytes": 11662
+    },
+    "ui/skills/skill_mountain_q.webp": {
+      "prompt": "New art for the same collection. Use the reference ONLY for the exact understated aesthetic, muted champagne gold dust tones, negative space and near-black lacquer background. Replace the subject entirely with a blocky upright massive square sledgehammer with a short thick wrapped grip, mountain outline cut into its head. Original square image, single clear, strong silhouette occupying 80 percent of canvas. Flat Japanese togidashi maki-e painting with softly varied antique gold powder density, quiet pale silver accents, reduced details, graceful forms and rich negative space, like the reference. Highly legible when small. No other objects or weapons. No bright yellow, no neon, no dramatic shine, no thick relief or heavy gold edges, no border, text, writing, letters or watermark.",
+      "reference": "A",
+      "transparent": false,
+      "output": [
+        256,
+        256
+      ],
+      "contentWidth": 256,
+      "quality": 92,
+      "bytes": 7524
+    },
+    "ui/skills/skill_mountain_w.webp": {
+      "prompt": "New art for the same collection. Use the reference ONLY for the exact understated aesthetic, muted champagne gold dust tones, negative space and near-black lacquer background. Replace the subject entirely with a coiled serpent knot binding a faceted keystone. Original square image, single clear, strong silhouette occupying 80 percent of canvas. Flat Japanese togidashi maki-e painting with softly varied antique gold powder density, quiet pale silver accents, reduced details, graceful forms and rich negative space, like the reference. Highly legible when small. No other objects or weapons. No bright yellow, no neon, no dramatic shine, no thick relief or heavy gold edges, no border, text, writing, letters or watermark.",
+      "reference": "A",
+      "transparent": false,
+      "output": [
+        256,
+        256
+      ],
+      "contentWidth": 256,
+      "quality": 92,
+      "bytes": 10240
+    },
+    "ui/skills/skill_mountain_e.webp": {
+      "prompt": "New art for the same collection. Use the reference ONLY for the exact understated aesthetic, muted champagne gold dust tones, negative space and near-black lacquer background. Replace the subject entirely with three towering mountain peaks broken apart by a single wedge of negative space. Original square image, single clear, strong silhouette occupying 80 percent of canvas. Flat Japanese togidashi maki-e painting with softly varied antique gold powder density, quiet pale silver accents, reduced details, graceful forms and rich negative space, like the reference. Highly legible when small. No other objects or weapons. No bright yellow, no neon, no dramatic shine, no thick relief or heavy gold edges, no border, text, writing, letters or watermark.",
+      "reference": "A",
+      "transparent": false,
+      "output": [
+        256,
+        256
+      ],
+      "contentWidth": 256,
+      "quality": 92,
+      "bytes": 11856
+    },
+    "ui/skills/skill_mountain_r.webp": {
+      "prompt": "New art for the same collection. Use the reference ONLY for the exact understated aesthetic, muted champagne gold dust tones, negative space and near-black lacquer background. Replace the subject entirely with a bold falling rocky monolith crushing a fine broken circle, a few stone shards. Original square image, single clear, strong silhouette occupying 80 percent of canvas. Flat Japanese togidashi maki-e painting with softly varied antique gold powder density, quiet pale silver accents, reduced details, graceful forms and rich negative space, like the reference. Highly legible when small. No other objects or weapons. No bright yellow, no neon, no dramatic shine, no thick relief or heavy gold edges, no border, text, writing, letters or watermark.",
+      "reference": "A",
+      "transparent": false,
+      "output": [
+        256,
+        256
+      ],
+      "contentWidth": 256,
+      "quality": 92,
+      "bytes": 8460
+    },
+    "ui/skills/skill_music_q.webp": {
+      "prompt": "New art for the same collection. Use the reference ONLY for the exact understated aesthetic, muted champagne gold dust tones, negative space and near-black lacquer background. Replace the subject entirely with a slim diagonal ceremonial bell mallet with a round ball head and a pair of curved sound waves. Original square image, single clear, strong silhouette occupying 80 percent of canvas. Flat Japanese togidashi maki-e painting with softly varied antique gold powder density, quiet pale silver accents, reduced details, graceful forms and rich negative space, like the reference. Highly legible when small. No other objects or weapons. No bright yellow, no neon, no dramatic shine, no thick relief or heavy gold edges, no border, text, writing, letters or watermark.",
+      "reference": "A",
+      "transparent": false,
+      "output": [
+        256,
+        256
+      ],
+      "contentWidth": 256,
+      "quality": 92,
+      "bytes": 4808
+    },
+    "ui/skills/skill_music_w.webp": {
+      "prompt": "New art for the same collection. Use the reference ONLY for the exact understated aesthetic, muted champagne gold dust tones, negative space and near-black lacquer background. Replace the subject entirely with one flared ancient temple bell with an elegant suspended clapper. Original square image, single clear, strong silhouette occupying 80 percent of canvas. Flat Japanese togidashi maki-e painting with softly varied antique gold powder density, quiet pale silver accents, reduced details, graceful forms and rich negative space, like the reference. Highly legible when small. No other objects or weapons. No bright yellow, no neon, no dramatic shine, no thick relief or heavy gold edges, no border, text, writing, letters or watermark.",
+      "reference": "A",
+      "transparent": false,
+      "output": [
+        256,
+        256
+      ],
+      "contentWidth": 256,
+      "quality": 92,
+      "bytes": 8350
+    },
+    "ui/skills/skill_music_e.webp": {
+      "prompt": "New art for the same collection. Use the reference ONLY for the exact understated aesthetic, muted champagne gold dust tones, negative space and near-black lacquer background. Replace the subject entirely with a set of three hanging chime bells on a graceful arched rail. Original square image, single clear, strong silhouette occupying 80 percent of canvas. Flat Japanese togidashi maki-e painting with softly varied antique gold powder density, quiet pale silver accents, reduced details, graceful forms and rich negative space, like the reference. Highly legible when small. No other objects or weapons. No bright yellow, no neon, no dramatic shine, no thick relief or heavy gold edges, no border, text, writing, letters or watermark.",
+      "reference": "A",
+      "transparent": false,
+      "output": [
+        256,
+        256
+      ],
+      "contentWidth": 256,
+      "quality": 92,
+      "bytes": 8290
+    },
+    "ui/skills/skill_music_r.webp": {
+      "prompt": "New art for the same collection. Use the reference ONLY for the exact understated aesthetic, muted champagne gold dust tones, negative space and near-black lacquer background. Replace the subject entirely with a single luminous upright two pronged tuning fork with two elegant rippling sound waves radiating on each side. Original square image, single clear, strong silhouette occupying 80 percent of canvas. Flat Japanese togidashi maki-e painting with softly varied antique gold powder density, quiet pale silver accents, reduced details, graceful forms and rich negative space, like the reference. Highly legible when small. No other objects or weapons. No bright yellow, no neon, no dramatic shine, no thick relief or heavy gold edges, no border, text, writing, letters or watermark.",
+      "reference": "A",
+      "transparent": false,
+      "output": [
+        256,
+        256
+      ],
+      "contentWidth": 256,
+      "quality": 92,
+      "bytes": 5172
+    },
+    "sigils/sigil_stat_agi.webp": {
+      "prompt": "New art for the same collection. Use the reference ONLY for the exact understated aesthetic, muted champagne gold dust tones, negative space and near-black lacquer background. Replace the subject entirely with one soaring bird wing with three curved feathers swept up. Original square image, single clear, strong silhouette occupying 80 percent of canvas. Flat Japanese togidashi maki-e painting with softly varied antique gold powder density, quiet pale silver accents, reduced details, graceful forms and rich negative space, like the reference. Highly legible when small. No other objects or weapons. No bright yellow, no neon, no dramatic shine, no thick relief or heavy gold edges, no border, text, writing, letters or watermark.",
+      "reference": "A",
+      "transparent": false,
+      "output": [
+        256,
+        256
+      ],
+      "contentWidth": 256,
+      "quality": 92,
+      "bytes": 10150
+    },
+    "sigils/sigil_stat_int.webp": {
+      "prompt": "New art for the same collection. Use the reference ONLY for the exact understated aesthetic, muted champagne gold dust tones, negative space and near-black lacquer background. Replace the subject entirely with one open third eye with a bright pupil in the shape of a diamond. Original square image, single clear, strong silhouette occupying 80 percent of canvas. Flat Japanese togidashi maki-e painting with softly varied antique gold powder density, quiet pale silver accents, reduced details, graceful forms and rich negative space, like the reference. Highly legible when small. No other objects or weapons. No bright yellow, no neon, no dramatic shine, no thick relief or heavy gold edges, no border, text, writing, letters or watermark.",
+      "reference": "A",
+      "transparent": false,
+      "output": [
+        256,
+        256
+      ],
+      "contentWidth": 256,
+      "quality": 92,
+      "bytes": 7064
+    },
+    "sigils/sigil_stat_pen.webp": {
+      "prompt": "New art for the same collection. Use the reference ONLY for the exact understated aesthetic, muted champagne gold dust tones, negative space and near-black lacquer background. Replace the subject entirely with an upright broad arrowhead piercing a cracked shield. Original square image, single clear, strong silhouette occupying 80 percent of canvas. Flat Japanese togidashi maki-e painting with softly varied antique gold powder density, quiet pale silver accents, reduced details, graceful forms and rich negative space, like the reference. Highly legible when small. No other objects or weapons. No bright yellow, no neon, no dramatic shine, no thick relief or heavy gold edges, no border, text, writing, letters or watermark.",
+      "reference": "A",
+      "transparent": false,
+      "output": [
+        256,
+        256
+      ],
+      "contentWidth": 256,
+      "quality": 92,
+      "bytes": 6592
+    },
+    "sigils/sigil_stat_spr.webp": {
+      "prompt": "New art for the same collection. Use the reference ONLY for the exact understated aesthetic, muted champagne gold dust tones, negative space and near-black lacquer background. Replace the subject entirely with a symmetrical five-petal lotus with a pearl above it. Original square image, single clear, strong silhouette occupying 80 percent of canvas. Flat Japanese togidashi maki-e painting with softly varied antique gold powder density, quiet pale silver accents, reduced details, graceful forms and rich negative space, like the reference. Highly legible when small. No other objects or weapons. No bright yellow, no neon, no dramatic shine, no thick relief or heavy gold edges, no border, text, writing, letters or watermark.",
+      "reference": "A",
+      "transparent": false,
+      "output": [
+        256,
+        256
+      ],
+      "contentWidth": 256,
+      "quality": 92,
+      "bytes": 8876
+    },
+    "sigils/sigil_stat_str.webp": {
+      "prompt": "New art for the same collection. Use the reference ONLY for the exact understated aesthetic, muted champagne gold dust tones, negative space and near-black lacquer background. Replace the subject entirely with a clenched fist raised vertically. Original square image, single clear, strong silhouette occupying 80 percent of canvas. Flat Japanese togidashi maki-e painting with softly varied antique gold powder density, quiet pale silver accents, reduced details, graceful forms and rich negative space, like the reference. Highly legible when small. No other objects or weapons. No bright yellow, no neon, no dramatic shine, no thick relief or heavy gold edges, no border, text, writing, letters or watermark.",
+      "reference": "A",
+      "transparent": false,
+      "output": [
+        256,
+        256
+      ],
+      "contentWidth": 256,
+      "quality": 92,
+      "bytes": 7894
+    },
+    "items/item_hammer.webp": {
+      "prompt": "Square cinematic still of one ancient ceremonial smith's warhammer diagonally suspended in smoky black void. The main silhouette fills 77 percent of square with breathing room. Narrow elongated wrapped grip extends toward lower left, a powerful rectangular hammerhead across the top, blackened forged steel with a single thin incised champagne brass band of interlocking tiny triangles. Incredible material realism: fragment of ivory silver moonlight on chiseled edge, red-brown leather, dark worn iron pitting. A single pale broken vein of light splits the hammerhead like a fork of lightning. Understated, solemn, expensive, moody and sacred; a museum weapon shot for an auteur dark fantasy film, not flashy. Three quarter view, almost monochrome, rich shadow. No text, UI, embellishments, frame, watermark, people, sign, gold ornament, saturated colors, glowing aura or cartoon graphics.",
+      "transparent": false,
+      "output": [
+        256,
+        256
+      ],
+      "contentWidth": 256,
+      "quality": 92,
+      "bytes": 7698
+    },
+    "items/item_anvil.webp": {
+      "prompt": "A new museum object in the exact cinematic style of the reference, which is for mood, materials and lighting ONLY. The subject must be a heavy old smith anvil with a flat top, tapering horn and wide foot. Replace the reference object completely. Original square format, centered, one complete object takes up 86 percent of frame. Faint charcoal mist against pitch black background, gently gradated. Somber ancient Vietnamese celestial smithy. Soft warm silver raking light along worn edges makes the silhouette stand out. Material realism, iron with intricate pitting, hand-worked details, a narrow chased silver or subdued champagne metal inlay of interlocking triangles. Quietly luxurious. No bright gold, neon, cartoons, game UI, typography, border, person or additional objects.",
+      "reference": "B",
+      "transparent": false,
+      "output": [
+        256,
+        256
+      ],
+      "contentWidth": 256,
+      "quality": 92,
+      "bytes": 11208
+    },
+    "items/item_bellows.webp": {
+      "prompt": "A new museum object in the exact cinematic style of the reference, which is for mood, materials and lighting ONLY. The subject must be an ancient pear-shaped wood and black leather pleated hand bellows with iron nozzle angled down to lower left. Replace the reference object completely. Original square format, centered, one complete object takes up 86 percent of frame. Faint charcoal mist against pitch black background, gently gradated. Somber ancient Vietnamese celestial smithy. Soft warm silver raking light along worn edges makes the silhouette stand out. Material realism, iron with intricate pitting, hand-worked details, a narrow chased silver or subdued champagne metal inlay of interlocking triangles. Quietly luxurious. No bright gold, neon, cartoons, game UI, typography, border, person or additional objects.",
+      "reference": "B",
+      "transparent": false,
+      "output": [
+        256,
+        256
+      ],
+      "contentWidth": 256,
+      "quality": 92,
+      "bytes": 11746
+    },
+    "items/item_apron.webp": {
+      "prompt": "A new museum object in the exact cinematic style of the reference, which is for mood, materials and lighting ONLY. The subject must be an empty hanging chestnut leather blacksmith apron, neck loop, rivets, one pocket, front view. Replace the reference object completely. Original square format, centered, one complete object takes up 86 percent of frame. Faint charcoal mist against pitch black background, gently gradated. Somber ancient Vietnamese celestial smithy. Soft warm silver raking light along worn edges makes the silhouette stand out. Material realism, iron with intricate pitting, hand-worked details, a narrow chased silver or subdued champagne metal inlay of interlocking triangles. Quietly luxurious. No bright gold, neon, cartoons, game UI, typography, border, person or additional objects.",
+      "reference": "B",
+      "transparent": false,
+      "output": [
+        256,
+        256
+      ],
+      "contentWidth": 256,
+      "quality": 92,
+      "bytes": 10788
+    },
+    "items/item_gauntlets.webp": {
+      "prompt": "A new museum object in the exact cinematic style of the reference, which is for mood, materials and lighting ONLY. The subject must be a single dark smith glove clenched in a fist with a large protective cuff, thick leather and dark iron plates, side view. Replace the reference object completely. Original square format, centered, one complete object takes up 86 percent of frame. Faint charcoal mist against pitch black background, gently gradated. Somber ancient Vietnamese celestial smithy. Soft warm silver raking light along worn edges makes the silhouette stand out. Material realism, iron with intricate pitting, hand-worked details, a narrow chased silver or subdued champagne metal inlay of interlocking triangles. Quietly luxurious. No bright gold, neon, cartoons, game UI, typography, border, person or additional objects.",
+      "reference": "B",
+      "transparent": false,
+      "output": [
+        256,
+        256
+      ],
+      "contentWidth": 256,
+      "quality": 92,
+      "bytes": 13246
+    },
+    "items/item_relic.webp": {
+      "prompt": "A new museum object in the exact cinematic style of the reference, which is for mood, materials and lighting ONLY. The subject must be a round pierced iron disc talisman suspended from a short cord with one small tassel. Replace the reference object completely. Original square format, centered, one complete object takes up 86 percent of frame. Faint charcoal mist against pitch black background, gently gradated. Somber ancient Vietnamese celestial smithy. Soft warm silver raking light along worn edges makes the silhouette stand out. Material realism, iron with intricate pitting, hand-worked details, a narrow chased silver or subdued champagne metal inlay of interlocking triangles. Quietly luxurious. No bright gold, neon, cartoons, game UI, typography, border, person or additional objects.",
+      "reference": "B",
+      "transparent": false,
+      "output": [
+        256,
+        256
+      ],
+      "contentWidth": 256,
+      "quality": 92,
+      "bytes": 13126
+    },
+    "items/item_hammer_celestial.webp": {
+      "prompt": "A new museum object in the exact cinematic style of the reference, which is for mood, materials and lighting ONLY. The subject must be a celestial warhammer angled from lower left to upper right, deeply fluted edges on its square head, silver engraved wing bands and a central sun inlay of muted gold. Replace the reference object completely. Original square format, centered, one complete object takes up 86 percent of frame. Faint charcoal mist against pitch black background, gently gradated. Somber ancient Vietnamese celestial smithy. Soft warm silver raking light along worn edges makes the silhouette stand out. Material realism, iron with intricate pitting, hand-worked details, a narrow chased silver or subdued champagne metal inlay of interlocking triangles. Quietly luxurious. No bright gold, neon, cartoons, game UI, typography, border, person or additional objects.",
+      "reference": "B",
+      "transparent": false,
+      "output": [
+        256,
+        256
+      ],
+      "contentWidth": 256,
+      "quality": 92,
+      "bytes": 8950
+    },
+    "items/item_anvil_primordial.webp": {
+      "prompt": "A new museum object in the exact cinematic style of the reference, which is for mood, materials and lighting ONLY. The subject must be a primordial flat topped anvil with horn, coiled silver serpent relief around its base and a single fine gold kintsugi seam. Replace the reference object completely. Original square format, centered, one complete object takes up 86 percent of frame. Faint charcoal mist against pitch black background, gently gradated. Somber ancient Vietnamese celestial smithy. Soft warm silver raking light along worn edges makes the silhouette stand out. Material realism, iron with intricate pitting, hand-worked details, a narrow chased silver or subdued champagne metal inlay of interlocking triangles. Quietly luxurious. No bright gold, neon, cartoons, game UI, typography, border, person or additional objects.",
+      "reference": "B",
+      "transparent": false,
+      "output": [
+        256,
+        256
+      ],
+      "contentWidth": 256,
+      "quality": 92,
+      "bytes": 11320
+    },
+    "items/item_bellows_samadhi.webp": {
+      "prompt": "A new museum object in the exact cinematic style of the reference, which is for mood, materials and lighting ONLY. The subject must be pear-shaped ceremonial forge bellows in pleated oxblood leather adorned with a silver crane inlay, slim bronze nozzle, red embers at tip. Replace the reference object completely. Original square format, centered, one complete object takes up 86 percent of frame. Faint charcoal mist against pitch black background, gently gradated. Somber ancient Vietnamese celestial smithy. Soft warm silver raking light along worn edges makes the silhouette stand out. Material realism, iron with intricate pitting, hand-worked details, a narrow chased silver or subdued champagne metal inlay of interlocking triangles. Quietly luxurious. No bright gold, neon, cartoons, game UI, typography, border, person or additional objects.",
+      "reference": "B",
+      "transparent": false,
+      "output": [
+        256,
+        256
+      ],
+      "contentWidth": 256,
+      "quality": 92,
+      "bytes": 12550
+    },
+    "items/item_apron_celestial_mail.webp": {
+      "prompt": "A new museum object in the exact cinematic style of the reference, which is for mood, materials and lighting ONLY. The subject must be an empty hanging armorer apron of many overlapping small black iron scales, neck loop and a delicately engraved gilded buckle, front view. Replace the reference object completely. Original square format, centered, one complete object takes up 86 percent of frame. Faint charcoal mist against pitch black background, gently gradated. Somber ancient Vietnamese celestial smithy. Soft warm silver raking light along worn edges makes the silhouette stand out. Material realism, iron with intricate pitting, hand-worked details, a narrow chased silver or subdued champagne metal inlay of interlocking triangles. Quietly luxurious. No bright gold, neon, cartoons, game UI, typography, border, person or additional objects.",
+      "reference": "B",
+      "transparent": false,
+      "output": [
+        256,
+        256
+      ],
+      "contentWidth": 256,
+      "quality": 92,
+      "bytes": 14560
+    },
+    "items/item_gauntlets_dragonscale.webp": {
+      "prompt": "A new museum object in the exact cinematic style of the reference, which is for mood, materials and lighting ONLY. The subject must be one articulated gauntlet fist with layered dark dragon scales, satin silver talons, sculpted silver dragon cuff, three-quarter view. Replace the reference object completely. Original square format, centered, one complete object takes up 86 percent of frame. Faint charcoal mist against pitch black background, gently gradated. Somber ancient Vietnamese celestial smithy. Soft warm silver raking light along worn edges makes the silhouette stand out. Material realism, iron with intricate pitting, hand-worked details, a narrow chased silver or subdued champagne metal inlay of interlocking triangles. Quietly luxurious. No bright gold, neon, cartoons, game UI, typography, border, person or additional objects.",
+      "reference": "B",
+      "transparent": false,
+      "output": [
+        256,
+        256
+      ],
+      "contentWidth": 256,
+      "quality": 92,
+      "bytes": 14632
+    },
+    "items/item_relic_bagua_core.webp": {
+      "prompt": "A new museum object in the exact cinematic style of the reference, which is for mood, materials and lighting ONLY. The subject must be a ritual octagonal compass pendant suspended from a short cord with a small dark amber sphere inside engraved concentric rotating silver rings. Replace the reference object completely. Original square format, centered, one complete object takes up 86 percent of frame. Faint charcoal mist against pitch black background, gently gradated. Somber ancient Vietnamese celestial smithy. Soft warm silver raking light along worn edges makes the silhouette stand out. Material realism, iron with intricate pitting, hand-worked details, a narrow chased silver or subdued champagne metal inlay of interlocking triangles. Quietly luxurious. No bright gold, neon, cartoons, game UI, typography, border, person or additional objects.",
+      "reference": "B",
+      "transparent": false,
+      "output": [
+        256,
+        256
+      ],
+      "contentWidth": 256,
+      "quality": 92,
+      "bytes": 14630
+    },
+    "runes/gem_rune_fire.webp": {
+      "prompt": "A new museum object in the exact cinematic style of the reference, which is for mood, materials and lighting ONLY. The subject must be one polished precious carved blackstone gem in the shape of an oxblood red teardrop with a curling fiery gold vein, held in an intricate blackened silver setting, front view. Replace the reference object completely. Original square format, centered, one complete object takes up 86 percent of frame. Faint charcoal mist against pitch black background, gently gradated. Somber ancient Vietnamese celestial smithy. Soft warm silver raking light along worn edges makes the silhouette stand out. Material realism, iron with intricate pitting, hand-worked details, a narrow chased silver or subdued champagne metal inlay of interlocking triangles. Quietly luxurious. No bright gold, neon, cartoons, game UI, typography, border, person or additional objects.",
+      "reference": "B",
+      "transparent": false,
+      "output": [
+        256,
+        256
+      ],
+      "contentWidth": 256,
+      "quality": 92,
+      "bytes": 12204
+    },
+    "runes/gem_rune_thunder.webp": {
+      "prompt": "A new museum object in the exact cinematic style of the reference, which is for mood, materials and lighting ONLY. The subject must be one polished precious carved blackstone gem in the shape of a blue black diamond crystal bisected by a lightning shaped silver seam, held in an intricate blackened silver setting, front view. Replace the reference object completely. Original square format, centered, one complete object takes up 86 percent of frame. Faint charcoal mist against pitch black background, gently gradated. Somber ancient Vietnamese celestial smithy. Soft warm silver raking light along worn edges makes the silhouette stand out. Material realism, iron with intricate pitting, hand-worked details, a narrow chased silver or subdued champagne metal inlay of interlocking triangles. Quietly luxurious. No bright gold, neon, cartoons, game UI, typography, border, person or additional objects.",
+      "reference": "B",
+      "transparent": false,
+      "output": [
+        256,
+        256
+      ],
+      "contentWidth": 256,
+      "quality": 92,
+      "bytes": 12368
+    },
+    "runes/gem_rune_gravity.webp": {
+      "prompt": "A new museum object in the exact cinematic style of the reference, which is for mood, materials and lighting ONLY. The subject must be one polished precious carved blackstone gem in the shape of a hexagonal smoky quartz with an ochre mountain outline incised into it, held in an intricate blackened silver setting, front view. Replace the reference object completely. Original square format, centered, one complete object takes up 86 percent of frame. Faint charcoal mist against pitch black background, gently gradated. Somber ancient Vietnamese celestial smithy. Soft warm silver raking light along worn edges makes the silhouette stand out. Material realism, iron with intricate pitting, hand-worked details, a narrow chased silver or subdued champagne metal inlay of interlocking triangles. Quietly luxurious. No bright gold, neon, cartoons, game UI, typography, border, person or additional objects.",
+      "reference": "B",
+      "transparent": false,
+      "output": [
+        256,
+        256
+      ],
+      "contentWidth": 256,
+      "quality": 92,
+      "bytes": 11518
+    },
+    "runes/gem_rune_mystic.webp": {
+      "prompt": "A new museum object in the exact cinematic style of the reference, which is for mood, materials and lighting ONLY. The subject must be one polished precious carved blackstone gem in the shape of an oval of deep teal jade with three silver ripples, held in an intricate blackened silver setting, front view. Replace the reference object completely. Original square format, centered, one complete object takes up 86 percent of frame. Faint charcoal mist against pitch black background, gently gradated. Somber ancient Vietnamese celestial smithy. Soft warm silver raking light along worn edges makes the silhouette stand out. Material realism, iron with intricate pitting, hand-worked details, a narrow chased silver or subdued champagne metal inlay of interlocking triangles. Quietly luxurious. No bright gold, neon, cartoons, game UI, typography, border, person or additional objects.",
+      "reference": "B",
+      "transparent": false,
+      "output": [
+        256,
+        256
+      ],
+      "contentWidth": 256,
+      "quality": 92,
+      "bytes": 13950
+    },
+    "runes/gem_rune_fortune.webp": {
+      "prompt": "A new museum object in the exact cinematic style of the reference, which is for mood, materials and lighting ONLY. The subject must be one polished precious carved blackstone gem in the shape of a round amber disc with a square hollow and a four leaf sprig in bronze, held in an intricate blackened silver setting, front view. Replace the reference object completely. Original square format, centered, one complete object takes up 86 percent of frame. Faint charcoal mist against pitch black background, gently gradated. Somber ancient Vietnamese celestial smithy. Soft warm silver raking light along worn edges makes the silhouette stand out. Material realism, iron with intricate pitting, hand-worked details, a narrow chased silver or subdued champagne metal inlay of interlocking triangles. Quietly luxurious. No bright gold, neon, cartoons, game UI, typography, border, person or additional objects.",
+      "reference": "B",
+      "transparent": false,
+      "output": [
+        256,
+        256
+      ],
+      "contentWidth": 256,
+      "quality": 92,
+      "bytes": 16818
+    },
+    "props/prop_altar_daoist_marker.webp": {
+      "prompt": "A new museum object in the exact cinematic style of the reference, which is for mood, materials and lighting ONLY. The subject must be a single tall stone stele with a fine circular brass sun dial on its face standing on a heavy square pedestal, upright. Replace the reference object completely. Original square format, centered, one complete object takes up 86 percent of frame. Isolate the entire prop on genuine transparent alpha, no background, no ground, no shadow. Front three-quarter view from slightly above, base centered near bottom. Somber ancient Vietnamese celestial smithy. Soft warm silver raking light along worn edges makes the silhouette stand out. Material realism, iron with intricate pitting, hand-worked details, a narrow chased silver or subdued champagne metal inlay of interlocking triangles. Quietly luxurious. No bright gold, neon, cartoons, game UI, typography, border, person or additional objects.",
+      "reference": "B",
+      "transparent": true,
+      "output": [
+        256,
+        256
+      ],
+      "contentWidth": 256,
+      "quality": 92,
+      "bytes": 17826
+    },
+    "props/prop_anvil_fire_bagua.webp": {
+      "prompt": "A new museum object in the exact cinematic style of the reference, which is for mood, materials and lighting ONLY. The subject must be a forge anvil with broad flat top, a small red-hot forge seam on its face, ochre copper geometric compass medallion on octagonal pedestal. Replace the reference object completely. Original square format, centered, one complete object takes up 86 percent of frame. Isolate the entire prop on genuine transparent alpha, no background, no ground, no shadow. Front three-quarter view from slightly above, base centered near bottom. Somber ancient Vietnamese celestial smithy. Soft warm silver raking light along worn edges makes the silhouette stand out. Material realism, iron with intricate pitting, hand-worked details, a narrow chased silver or subdued champagne metal inlay of interlocking triangles. Quietly luxurious. No bright gold, neon, cartoons, game UI, typography, border, person or additional objects.",
+      "reference": "B",
+      "transparent": true,
+      "output": [
+        256,
+        256
+      ],
+      "contentWidth": 256,
+      "quality": 92,
+      "bytes": 26640
+    },
+    "props/prop_anvil_lightning_dragon.webp": {
+      "prompt": "A new museum object in the exact cinematic style of the reference, which is for mood, materials and lighting ONLY. The subject must be a massive flat-topped smith anvil of blued steel, with a beautifully sculpted silver oriental dragon curled around its pedestal and a single sharp white lightning vein. Replace the reference object completely. Original square format, centered, one complete object takes up 86 percent of frame. Isolate the entire prop on genuine transparent alpha, no background, no ground, no shadow. Front three-quarter view from slightly above, base centered near bottom. Somber ancient Vietnamese celestial smithy. Soft warm silver raking light along worn edges makes the silhouette stand out. Material realism, iron with intricate pitting, hand-worked details, a narrow chased silver or subdued champagne metal inlay of interlocking triangles. Quietly luxurious. No bright gold, neon, cartoons, game UI, typography, border, person or additional objects.",
+      "reference": "B",
+      "transparent": true,
+      "output": [
+        256,
+        256
+      ],
+      "contentWidth": 256,
+      "quality": 92,
+      "bytes": 24094
+    },
+    "props/prop_anvil_mountain_stone.webp": {
+      "prompt": "A new museum object in the exact cinematic style of the reference, which is for mood, materials and lighting ONLY. The subject must be a large basalt smith anvil, broad flat rectangular top, stepped pyramid base, fine gold mountain veins. Replace the reference object completely. Original square format, centered, one complete object takes up 86 percent of frame. Isolate the entire prop on genuine transparent alpha, no background, no ground, no shadow. Front three-quarter view from slightly above, base centered near bottom. Somber ancient Vietnamese celestial smithy. Soft warm silver raking light along worn edges makes the silhouette stand out. Material realism, iron with intricate pitting, hand-worked details, a narrow chased silver or subdued champagne metal inlay of interlocking triangles. Quietly luxurious. No bright gold, neon, cartoons, game UI, typography, border, person or additional objects.",
+      "reference": "B",
+      "transparent": true,
+      "output": [
+        256,
+        256
+      ],
+      "contentWidth": 256,
+      "quality": 92,
+      "bytes": 24404
+    },
+    "props/prop_furnace_bronze_brazier.webp": {
+      "prompt": "A new museum object in the exact cinematic style of the reference, which is for mood, materials and lighting ONLY. The subject must be an elegant wide bronze bowl brazier on three stout legs with glowing coals and a tall flame of warm restrained persimmon ink brush strokes, engraved rim. Replace the reference object completely. Original square format, centered, one complete object takes up 86 percent of frame. Isolate the entire prop on genuine transparent alpha, no background, no ground, no shadow. Front three-quarter view from slightly above, base centered near bottom. Somber ancient Vietnamese celestial smithy. Soft warm silver raking light along worn edges makes the silhouette stand out. Material realism, iron with intricate pitting, hand-worked details, a narrow chased silver or subdued champagne metal inlay of interlocking triangles. Quietly luxurious. No bright gold, neon, cartoons, game UI, typography, border, person or additional objects.",
+      "reference": "B",
+      "transparent": true,
+      "output": [
+        256,
+        256
+      ],
+      "contentWidth": 256,
+      "quality": 92,
+      "bytes": 27122
+    },
+    "sky_states/sky_state_1_pristine.webp": {
+      "prompt": "A newly painted widescreen 16:9 landscape-format transparent parallax layer for a mythical Vietnamese celestial forge. Use the reference for the DRY BRUSH TECHNIQUE ONLY. The old subject and its black paper background must be completely removed. Paint only the following: A single extremely light, delicate and nearly complete drybrushed circle in ivory, paired with two thin antique gold orbital ellipses, tiny simple compass ticks. No damage. Front view, center the circle horizontally, with center at 38 percent from top. Diameter is 56 percent of image height. Keep bottom quarter empty. Absolutely no solid plate behind it. Interior and exterior must be transparent with only a few fine brushstrokes. No landscape or additional elements. Expressive classical East Asian ink wash, bristle trails, calligraphic strokes with energy and elegant negative space. Bone white and pale silver ink touched with discreet muted gold leaf. Isolate the marks and forms on true TRANSPARENT ALPHA. No opaque background or sheet of paper. No hammer, weapon, character, letters, seals, frame, border, UI, typography or watermark.",
+      "reference": "C",
+      "transparent": true,
+      "output": [
+        1920,
+        1080
+      ],
+      "contentWidth": 1280,
+      "quality": 87,
+      "bytes": 108494
+    },
+    "sky_states/sky_state_2_incipient.webp": {
+      "prompt": "A newly painted widescreen 16:9 landscape-format transparent parallax layer for a mythical Vietnamese celestial forge. Use the reference for the DRY BRUSH TECHNIQUE ONLY. The old subject and its black paper background must be completely removed. Paint only the following: One thin ivory brush circle with a delicate antique gold orbital ellipse, a tiny single branching gold fissure breaking its top rim. Front view, center the circle horizontally, with center at 38 percent from top. Diameter is 56 percent of image height. Keep bottom quarter empty. Absolutely no solid plate behind it. Interior and exterior must be transparent with only a few fine brushstrokes. No landscape or additional elements. Expressive classical East Asian ink wash, bristle trails, calligraphic strokes with energy and elegant negative space. Bone white and pale silver ink touched with discreet muted gold leaf. Isolate the marks and forms on true TRANSPARENT ALPHA. No opaque background or sheet of paper. No hammer, weapon, character, letters, seals, frame, border, UI, typography or watermark.",
+      "reference": "C",
+      "transparent": true,
+      "output": [
+        1920,
+        1080
+      ],
+      "contentWidth": 1280,
+      "quality": 87,
+      "bytes": 121224
+    },
+    "sky_states/sky_state_3_spreading.webp": {
+      "prompt": "A newly painted widescreen 16:9 landscape-format transparent parallax layer for a mythical Vietnamese celestial forge. Use the reference for the DRY BRUSH TECHNIQUE ONLY. The old subject and its black paper background must be completely removed. Paint only the following: One ivory dry-brush circle and golden orbital ellipse, now cut by three thin sharp lightning fractures from the upper left. Front view, center the circle horizontally, with center at 38 percent from top. Diameter is 56 percent of image height. Keep bottom quarter empty. Absolutely no solid plate behind it. Interior and exterior must be transparent with only a few fine brushstrokes. No landscape or additional elements. Expressive classical East Asian ink wash, bristle trails, calligraphic strokes with energy and elegant negative space. Bone white and pale silver ink touched with discreet muted gold leaf. Isolate the marks and forms on true TRANSPARENT ALPHA. No opaque background or sheet of paper. No hammer, weapon, character, letters, seals, frame, border, UI, typography or watermark.",
+      "reference": "C",
+      "transparent": true,
+      "output": [
+        1920,
+        1080
+      ],
+      "contentWidth": 1280,
+      "quality": 87,
+      "bytes": 193412
+    },
+    "sky_states/sky_state_4_severe.webp": {
+      "prompt": "A newly painted widescreen 16:9 landscape-format transparent parallax layer for a mythical Vietnamese celestial forge. Use the reference for the DRY BRUSH TECHNIQUE ONLY. The old subject and its black paper background must be completely removed. Paint only the following: The ivory drybrush circle and delicate gold orbital ellipse, broken by six long zigzag lightning fissures of silver and ochre stretching radially outwards across the upper half of the canvas. Front view, center the circle horizontally, with center at 38 percent from top. Diameter is 56 percent of image height. Keep bottom quarter empty. Absolutely no solid plate behind it. Interior and exterior must be transparent with only a few fine brushstrokes. No landscape or additional elements. Expressive classical East Asian ink wash, bristle trails, calligraphic strokes with energy and elegant negative space. Bone white and pale silver ink touched with discreet muted gold leaf. Isolate the marks and forms on true TRANSPARENT ALPHA. No opaque background or sheet of paper. No hammer, weapon, character, letters, seals, frame, border, UI, typography or watermark.",
+      "reference": "C",
+      "transparent": true,
+      "output": [
+        1920,
+        1080
+      ],
+      "contentWidth": 1280,
+      "quality": 87,
+      "bytes": 201542
+    },
+    "sky_states/sky_state_5_cataclysm.webp": {
+      "prompt": "A newly painted widescreen 16:9 landscape-format transparent parallax layer for a mythical Vietnamese celestial forge. Use the reference for the DRY BRUSH TECHNIQUE ONLY. The old subject and its black paper background must be completely removed. Paint only the following: A broken white brushstroke circle overwhelmed by thin gold and pale ivory branching lightning cracks spreading to left and right. Golden flecks and flying white bristle strokes at the ends of the cracks. Front view, center the circle horizontally, with center at 38 percent from top. Diameter is 56 percent of image height. Keep bottom quarter empty. Absolutely no solid plate behind it. Interior and exterior must be transparent with only a few fine brushstrokes. No landscape or additional elements. Expressive classical East Asian ink wash, bristle trails, calligraphic strokes with energy and elegant negative space. Bone white and pale silver ink touched with discreet muted gold leaf. Isolate the marks and forms on true TRANSPARENT ALPHA. No opaque background or sheet of paper. No hammer, weapon, character, letters, seals, frame, border, UI, typography or watermark.",
+      "reference": "C",
+      "transparent": true,
+      "output": [
+        1920,
+        1080
+      ],
+      "contentWidth": 1280,
+      "quality": 77,
+      "bytes": 199362
+    },
+    "sky_states/sky_state_6_shattered.webp": {
+      "prompt": "A newly painted widescreen 16:9 landscape-format transparent parallax layer for a mythical Vietnamese celestial forge. Use the reference for the DRY BRUSH TECHNIQUE ONLY. The old subject and its black paper background must be completely removed. Paint only the following: A hole of pure transparency in the middle of an exploding ring of jagged white brushstroke fragments. Shattering glass-like strokes and splintered radial dry-brush lightning, pale jagged gold accents across the canvas. Front view, center the circle horizontally, with center at 38 percent from top. Diameter is 56 percent of image height. Keep bottom quarter empty. Absolutely no solid plate behind it. Interior and exterior must be transparent with only a few fine brushstrokes. No landscape or additional elements. Expressive classical East Asian ink wash, bristle trails, calligraphic strokes with energy and elegant negative space. Bone white and pale silver ink touched with discreet muted gold leaf. Isolate the marks and forms on true TRANSPARENT ALPHA. No opaque background or sheet of paper. No hammer, weapon, character, letters, seals, frame, border, UI, typography or watermark.",
+      "reference": "C",
+      "transparent": true,
+      "output": [
+        1920,
+        1080
+      ],
+      "contentWidth": 1280,
+      "quality": 58,
+      "bytes": 219290
+    },
+    "bg_floating_temple.webp": {
+      "prompt": "A newly painted widescreen 16:9 landscape-format transparent parallax layer for a mythical Vietnamese celestial forge. Use the reference for the DRY BRUSH TECHNIQUE ONLY. The old subject and its black paper background must be completely removed. Paint only the following: A single floating crag with a slender tiered Vietnamese temple on top, wind-bent pine, faint mist, muted blue-black and ivory ink wash, a tiny window in pale gold. Centered, 6% clear space all around. No land or sky. Expressive classical East Asian ink wash, bristle trails, calligraphic strokes with energy and elegant negative space. Bone white and pale silver ink touched with discreet muted gold leaf. Isolate the marks and forms on true TRANSPARENT ALPHA. No opaque background or sheet of paper. No hammer, weapon, character, letters, seals, frame, border, UI, typography or watermark.",
+      "reference": "C",
+      "transparent": true,
+      "output": [
+        1920,
+        1080
+      ],
+      "contentWidth": 1408,
+      "quality": 68,
+      "bytes": 211392
+    },
+    "grand_amphitheater_terraces.webp": {
+      "prompt": "A newly painted widescreen 16:9 landscape-format transparent parallax layer for a mythical Vietnamese celestial forge. Use the reference for the DRY BRUSH TECHNIQUE ONLY. The old subject and its black paper background must be completely removed. Paint only the following: Wide symmetrical empty semicircular amphitheater of monumental blue-black basalt masonry, seen slightly from above. Left and right steps curving towards center. A clean empty octagonal landing at x50% y49%, stairs descending forward. A handful of warm brass inlaid lines and soft moonlit brush edges on blue gray stones. Architecture fills the bottom up to midway, touches side edges. Top half fades to transparent, no sky, no mountain, no buildings beyond. Realistic spatial depth. Expressive classical East Asian ink wash, bristle trails, calligraphic strokes with energy and elegant negative space. Bone white and pale silver ink touched with discreet muted gold leaf. Isolate the marks and forms on true TRANSPARENT ALPHA. No opaque background or sheet of paper. No hammer, weapon, character, letters, seals, frame, border, UI, typography or watermark.",
+      "reference": "C",
+      "transparent": true,
+      "output": [
+        1920,
+        1080
+      ],
+      "contentWidth": 1920,
+      "quality": 40,
+      "bytes": 216662
+    },
+    "foreground_pillars.webp": {
+      "prompt": "A newly painted widescreen 16:9 landscape-format transparent parallax layer for a mythical Vietnamese celestial forge. Use the reference for the DRY BRUSH TECHNIQUE ONLY. The old subject and its black paper background must be completely removed. Paint only the following: Two charcoal ink wash stone pillars, tall slender chipped dark basalt columns with muted brass cloud motifs along the outermost LEFT and RIGHT 10 percent of canvas edges ONLY. Full height top to bottom, with mostly transparent space between them. NO lintel, no floor, no connecting elements, no landscape. Expressive classical East Asian ink wash, bristle trails, calligraphic strokes with energy and elegant negative space. Bone white and pale silver ink touched with discreet muted gold leaf. Isolate the marks and forms on true TRANSPARENT ALPHA. No opaque background or sheet of paper. No hammer, weapon, character, letters, seals, frame, border, UI, typography or watermark.",
+      "reference": "C",
+      "transparent": true,
+      "output": [
+        1920,
+        1080
+      ],
+      "contentWidth": 1920,
+      "quality": 78,
+      "bytes": 210260
+    },
+    "sky_celestial_moon.webp": {
+      "prompt": "A newly painted widescreen 16:9 landscape-format transparent parallax layer for a mythical Vietnamese celestial forge. Use the reference for the DRY BRUSH TECHNIQUE ONLY. The old subject and its black paper background must be completely removed. Paint only the following: A single perfectly round softly eclipsed moon in ash-grey ink wash with an ivory silver dry-brushed crescent on the right curving into a fine broken muted gold halo. Moon is centered, diameter 78% of frame height, transparent around it. No stars, sky or landscape. Expressive classical East Asian ink wash, bristle trails, calligraphic strokes with energy and elegant negative space. Bone white and pale silver ink touched with discreet muted gold leaf. Isolate the marks and forms on true TRANSPARENT ALPHA. No opaque background or sheet of paper. No hammer, weapon, character, letters, seals, frame, border, UI, typography or watermark.",
+      "reference": "C",
+      "transparent": true,
+      "output": [
+        1920,
+        1080
+      ],
+      "contentWidth": 1920,
+      "quality": 40,
+      "bytes": 209366
+    }
+  },
+  "brushReferencePrompt": "One dynamic calligraphic ink-brush painting on edge-to-edge square almost-black fibrous paper. In a few broad, decisive sweeps of bone-white ink and mist-gray dry brush, depict one blacksmith's forging hammer swung in a descending diagonal, handle to lower left, its head large and weighty. Single fine pale brass lightning zigzag streak breaking down from striking surface of hammer. A graceful, energetic wisp of drybrush gesture in its wake. Highly legible simple silhouette with frayed bristle trails. Sophisticated art direction inspired by classical East Asian ink wash scroll painting and contemporary design. Centered in quiet generous negative space, motif covers 75 percent, strong restrained composition. No written words, no stamp, no characters, no borders, no type, no logos, no 3D object, no chunky bevel or metallic shading, no UI."
+}

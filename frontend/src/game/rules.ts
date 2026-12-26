@@ -1,3 +1,4 @@
+import { whiteHot, type Relic } from './forgeRun.ts';
 export type StanceKey = 'Q' | 'W' | 'E' | 'R';
 export type DivineStanceId = 'THUNDER' | 'FIRE' | 'GRAVITY' | 'MYSTIC';
 
@@ -34,7 +35,7 @@ export const HAMMER_STANCES: Record<StanceKey, HammerStance> = {
   W: {
     key: 'W',
     stanceId: 'FIRE',
-    name: 'Viêm Dương',
+    name: 'Xích Lô',
     title: 'Thiên Hỏa Phần Thiên',
     role: 'Khói lửa đỏ cam · Thiêu đốt HP x1.65',
     color: '#FF3B30',
@@ -47,7 +48,7 @@ export const HAMMER_STANCES: Record<StanceKey, HammerStance> = {
   E: {
     key: 'E',
     stanceId: 'GRAVITY',
-    name: 'Trọng Lực',
+    name: 'Trấn Nhạc',
     title: 'Tử Tinh Phá Giáp',
     role: 'Hào quang tím chấn địa · Phá Giáp x2.5',
     color: '#A855F7',
@@ -60,7 +61,7 @@ export const HAMMER_STANCES: Record<StanceKey, HammerStance> = {
   R: {
     key: 'R',
     stanceId: 'MYSTIC',
-    name: 'Huyền Âm',
+    name: 'Huyền Chung',
     title: 'Ngọc Bích Cộng Hưởng',
     role: 'Sóng âm ngọc bích · Tích Cực Nhịp x2.2',
     color: '#10B981',
@@ -105,7 +106,7 @@ export function getOverdriveTier(charge: number): OverdriveTierInfo {
       tier: 3,
       tierCharge: Math.min(8, clamped - 16),
       tierMax: 8,
-      label: 'TẦNG 3: CỰC CẢNH (HỒNG HOANG)',
+      label: 'III · PHÁ THIÊN',
       color: '#EF4444',
       borderColor: '#DC2626',
       glowColor: 'rgba(239, 68, 68, 0.6)',
@@ -118,7 +119,7 @@ export function getOverdriveTier(charge: number): OverdriveTierInfo {
       tier: 2,
       tierCharge: Math.min(8, clamped - 8),
       tierMax: 8,
-      label: 'TẦNG 2: SIÊU TẢI (HUYỀN THIÊN)',
+      label: 'II · TÍCH LỰC',
       color: '#A855F7',
       borderColor: '#9333EA',
       glowColor: 'rgba(168, 85, 247, 0.5)',
@@ -130,7 +131,7 @@ export function getOverdriveTier(charge: number): OverdriveTierInfo {
     tier: 1,
     tierCharge: Math.min(8, clamped),
     tierMax: 8,
-    label: 'TẦNG 1: KHỞI NGUYÊN (HOÀNG KIM)',
+    label: 'I · HỎA KHỞI',
     color: '#F59E0B',
     borderColor: '#D97706',
     glowColor: 'rgba(245, 158, 11, 0.4)',
@@ -150,7 +151,7 @@ export interface ClassSkillMeta {
   id: string;
   name: string;
   typeTitle: string; // 'Thức Căn Bản' | 'Thức Điều Hòa' | 'Thức Bạo Phát' | 'Thức Chân Truyền'
-  unlockLevel: number; // 1, 20, 40, 80
+  unlockLevel: number; // 1, 3, 7, 12
   description: string;
   cooldownSec: number;
   overdriveCost: number; // 0, 8, 16
@@ -187,11 +188,11 @@ export interface PlayerClassMeta {
 export const PLAYER_CLASSES: Record<PlayerClassId, PlayerClassMeta> = {
   thunder: {
     id: 'thunder',
-    name: 'Hệ Lôi Đỉnh',
+    name: 'Lôi Đỉnh',
     sectTitle: 'Thiên Thai Phường · Lôi Thần Chùy',
     guildId: 'guild_thien_thai',
     stanceKey: 'Q',
-    icon: '⚡',
+    icon: '◈',
     color: '#00F0FF',
     badgeBg: 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40',
     textColor: 'text-cyan-400',
@@ -204,46 +205,46 @@ export const PLAYER_CLASSES: Record<PlayerClassId, PlayerClassMeta> = {
       Q: {
         slot: 'Q',
         id: 'thunder_q',
-        name: 'Lôi Đỉnh Chùy',
+        name: 'Lôi Chùy',
         typeTitle: 'Thức Căn Bản',
         unlockLevel: 1,
         description: 'Mỗi nhát Hoàng Kim tăng +10 ms cửa sổ nhịp, nạp 1.5 ô Overdrive và phóng tia sét phụ giáng 45% DMG.',
         cooldownSec: 0,
         overdriveCost: 0,
-        icon: '⚡',
+        icon: '◈',
       },
       W: {
         slot: 'W',
         id: 'thunder_w',
-        name: 'Lôi Quang Bộ',
+        name: 'Đạp Lôi',
         typeTitle: 'Thức Điều Hòa',
-        unlockLevel: 20,
-        description: 'Bảo toàn chuỗi Combo trong 3 nhát gõ tiếp theo nếu gõ trượt và chuyển 20% DEX thành Xuyên Giáp PEN.',
-        cooldownSec: 10,
+        unlockLevel: 3,
+        description: 'Xả tối đa 260°C, dập quá nhiệt, gây sát thương xuyên giáp. Xả từ 200°C hồi 4% độ bền.',
+        cooldownSec: 4,
         overdriveCost: 0,
-        icon: '💨',
+        icon: '◈',
       },
       E: {
         slot: 'E',
         id: 'thunder_e',
-        name: 'Bão Plasma Cuồng Kích',
+        name: 'Bát Lôi Trụy',
         typeTitle: 'Thức Bạo Phát',
-        unlockLevel: 40,
+        unlockLevel: 7,
         description: 'Phóng 8 luồng sét liên hoàn vào Mái Vòm, mỗi luồng tăng +12% Crit DMG theo chuỗi combo hiện tại.',
         cooldownSec: 5,
         overdriveCost: 8,
-        icon: '🌩️',
+        icon: '◈',
       },
       R: {
         slot: 'R',
         id: 'thunder_r',
-        name: 'Thiên Lôi Giáng Thế',
+        name: 'Cửu Thiên Lôi Ấn',
         typeTitle: 'Thức Chân Truyền',
-        unlockLevel: 80,
+        unlockLevel: 12,
         description: 'Triệu hồi cột sét khổng lồ nối 15 đồng minh trên server, nhân tổng sát thương cả nhóm thêm x2.2 trong 10 giây.',
         cooldownSec: 30,
         overdriveCost: 16,
-        icon: '👑',
+        icon: '◈',
       },
     },
     subClasses: {
@@ -261,11 +262,11 @@ export const PLAYER_CLASSES: Record<PlayerClassId, PlayerClassMeta> = {
   },
   fire: {
     id: 'fire',
-    name: 'Hệ Viêm Dương',
+    name: 'Xích Lô',
     sectTitle: 'Phần Thiên Các · Xích Hỏa Lô',
     guildId: 'guild_phan_thien',
     stanceKey: 'W',
-    icon: '🔥',
+    icon: '◈',
     color: '#FF4D00',
     badgeBg: 'bg-red-500/20 text-red-300 border-red-500/40',
     textColor: 'text-red-400',
@@ -278,46 +279,46 @@ export const PLAYER_CLASSES: Record<PlayerClassId, PlayerClassMeta> = {
       Q: {
         slot: 'Q',
         id: 'fire_q',
-        name: 'Viêm Dương Chùy',
+        name: 'Xích Chùy',
         typeTitle: 'Thức Căn Bản',
         unlockLevel: 1,
-        description: 'Mỗi nhát gõ tăng +6°C Hỏa Hẩu và khắc 1 tầng Tro Tàn (tối đa 50 tầng) đốt máu Boss liên tục theo chỉ số INT.',
+        description: 'Mỗi nhát gõ tăng +6°C Nhiệt lò và khắc 1 tầng Tro Tàn (tối đa 50 tầng) đốt máu Boss liên tục theo chỉ số INT.',
         cooldownSec: 0,
         overdriveCost: 0,
-        icon: '🔥',
+        icon: '◈',
       },
       W: {
         slot: 'W',
         id: 'fire_w',
-        name: 'Thuật Khống Hỏa',
+        name: 'Xả Hơi Tôi Lửa',
         typeTitle: 'Thức Điều Hòa',
-        unlockLevel: 20,
-        description: 'Chuyển hóa nhiệt dư thừa (>850°C) thành Lửa Xanh Tinh Luyện, ngăn quá nhiệt và bơm +50°C/hit vào Đại Hỏa Hẩu Server.',
-        cooldownSec: 8,
+        unlockLevel: 3,
+        description: 'Xả tối đa 260°C, dập quá nhiệt, gây sát thương xuyên giáp. Xả từ 200°C hồi 4% độ bền.',
+        cooldownSec: 4,
         overdriveCost: 0,
-        icon: '🛡️',
+        icon: '◈',
       },
       E: {
         slot: 'E',
         id: 'fire_e',
-        name: 'Hỏa Diệm Bùng Phát',
+        name: 'Lò Nổ Tro Tàn',
         typeTitle: 'Thức Bạo Phát',
-        unlockLevel: 40,
+        unlockLevel: 7,
         description: 'Kích nổ lập tức 50% số tầng Tro Tàn thành sát thương chuẩn và làm mềm vỏ Mái Vòm (-20% Giáp Boss trong 8 giây).',
         cooldownSec: 5,
         overdriveCost: 8,
-        icon: '💥',
+        icon: '◈',
       },
       R: {
         slot: 'R',
         id: 'fire_r',
-        name: 'Hỏa Ngục Đồng Quy',
+        name: 'Phần Thiên Đỉnh',
         typeTitle: 'Thức Chân Truyền',
-        unlockLevel: 80,
+        unlockLevel: 12,
         description: 'Biến mặt đe thành mặt trời rực cháy, bơm ngay +2,000°C và duy trì trạng thái Quá Nhiệt (giữ nhiệt không tụt) trong 15 giây.',
         cooldownSec: 30,
         overdriveCost: 16,
-        icon: '☀️',
+        icon: '◈',
       },
     },
     subClasses: {
@@ -329,17 +330,17 @@ export const PLAYER_CLASSES: Record<PlayerClassId, PlayerClassMeta> = {
       b: {
         name: 'Dung Lô Đại Sư',
         focus: 'INT + PEN',
-        desc: 'Mỗi 100°C đóng góp vào Đại Hỏa Hẩu Server giúp tăng +5% Xuyên Giáp PEN cho toàn bộ người chơi.',
+        desc: 'Mỗi 100°C đóng góp vào lò chung giúp tăng +5% Xuyên Giáp PEN cho toàn bộ người chơi.',
       },
     },
   },
   gravity: {
     id: 'gravity',
-    name: 'Hệ Trọng Lực',
+    name: 'Trấn Nhạc',
     sectTitle: 'Vạn Kiếm Sơn · Trọng Cương Chùy',
     guildId: 'guild_van_kiem',
     stanceKey: 'E',
-    icon: '🏔️',
+    icon: '◈',
     color: '#A855F7',
     badgeBg: 'bg-purple-500/20 text-purple-300 border-purple-500/40',
     textColor: 'text-purple-400',
@@ -352,46 +353,46 @@ export const PLAYER_CLASSES: Record<PlayerClassId, PlayerClassMeta> = {
       Q: {
         slot: 'Q',
         id: 'gravity_q',
-        name: 'Trọng Lực Chùy',
+        name: 'Trọng Chùy',
         typeTitle: 'Thức Căn Bản',
         unlockLevel: 1,
         description: 'Sát thương cơ bản x1.5 và +3 Điểm Phá Giáp/hit, đòn đánh nặng ngàn cân công phá lớp giáp Mái Vòm.',
         cooldownSec: 0,
         overdriveCost: 0,
-        icon: '🔨',
+        icon: '◈',
       },
       W: {
         slot: 'W',
         id: 'gravity_w',
-        name: 'Thái Sơn Áp Đỉnh',
+        name: 'Khóa Mạch',
         typeTitle: 'Thức Điều Hòa',
-        unlockLevel: 20,
-        description: 'Cường hóa búa bằng toàn bộ STR + PEN, chặn đứng 100% tốc độ Tự Hồi Giáp của Bầu Trời trong 4 giây.',
-        cooldownSec: 12,
+        unlockLevel: 3,
+        description: 'Xả tối đa 260°C, dập quá nhiệt, gây sát thương xuyên giáp. Xả từ 200°C hồi 4% độ bền.',
+        cooldownSec: 4,
         overdriveCost: 0,
-        icon: '⛰️',
+        icon: '◈',
       },
       E: {
         slot: 'E',
         id: 'gravity_e',
-        name: 'Địa Chấn Hư Không',
+        name: 'Trấn Địa Chấn',
         typeTitle: 'Thức Bạo Phát',
-        unlockLevel: 40,
+        unlockLevel: 7,
         description: 'Đập nứt không gian gây sát thương bằng 450% (STR + PEN) và trừ thẳng một lượng lớn điểm Phá Giáp của Mái Vòm.',
         cooldownSec: 5,
         overdriveCost: 8,
-        icon: '🌌',
+        icon: '◈',
       },
       R: {
         slot: 'R',
         id: 'gravity_r',
-        name: 'Hư Không Đoạt Mệnh',
+        name: 'Đoạn Khung Chùy',
         typeTitle: 'Thức Chân Truyền',
-        unlockLevel: 80,
+        unlockLevel: 12,
         description: 'Giáng đại chùy phán quyết; nếu Boss Vỡ Giáp hoặc dưới 30% HP, gây bạo kích tuyệt đối (x5.0 DMG) và đập tan Thiên Thạch Hộ Vòm.',
         cooldownSec: 30,
         overdriveCost: 16,
-        icon: '⚡',
+        icon: '◈',
       },
     },
     subClasses: {
@@ -409,11 +410,11 @@ export const PLAYER_CLASSES: Record<PlayerClassId, PlayerClassMeta> = {
   },
   mystic: {
     id: 'mystic',
-    name: 'Hệ Huyền Âm',
+    name: 'Huyền Chung',
     sectTitle: 'Đoạn Hồn Cốc · Bích Ngọc Đỉnh',
     guildId: 'guild_doan_hon',
     stanceKey: 'R',
-    icon: '🎶',
+    icon: '◈',
     color: '#10B981',
     badgeBg: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40',
     textColor: 'text-emerald-400',
@@ -426,58 +427,58 @@ export const PLAYER_CLASSES: Record<PlayerClassId, PlayerClassMeta> = {
       Q: {
         slot: 'Q',
         id: 'mystic_q',
-        name: 'Huyền Âm Chùy',
+        name: 'Âm Chùy',
         typeTitle: 'Thức Căn Bản',
         unlockLevel: 1,
-        description: 'Mỗi nhát gõ Hoàng Kim phát sóng âm tăng +25% Linh Thạch và hồi phục +10 Độ Bền Đại Đe Server.',
+        description: 'Mỗi nhát gõ Hoàng Kim phát sóng âm tăng +25% Tinh Thạch và hồi phục +10 Độ Bền Đại Đe Server.',
         cooldownSec: 0,
         overdriveCost: 0,
-        icon: '🎶',
+        icon: '◈',
       },
       W: {
         slot: 'W',
         id: 'mystic_w',
-        name: 'Ngọc Bích Hộ Thể',
+        name: 'Hồi Đe Cổ Chung',
         typeTitle: 'Thức Điều Hòa',
-        unlockLevel: 20,
-        description: 'Tạo lớp màng âm thanh cho bản thân và 5 đồng minh gần nhất, miễn nhiễm 1 lần phạt Miss / Dội Búa và hồi +100 Độ Bền Đại Đe.',
-        cooldownSec: 10,
+        unlockLevel: 3,
+        description: 'Xả tối đa 260°C, dập quá nhiệt, gây sát thương xuyên giáp. Xả từ 200°C hồi 4% độ bền.',
+        cooldownSec: 4,
         overdriveCost: 0,
-        icon: '🛡️',
+        icon: '◈',
       },
       E: {
         slot: 'E',
         id: 'mystic_e',
-        name: 'Tiếng Vang Vạn Dân',
+        name: 'Vạn Chung Cộng Hưởng',
         typeTitle: 'Thức Bạo Phát',
-        unlockLevel: 40,
+        unlockLevel: 7,
         description: 'Truyền năng lượng SPI cho toàn kênh, giúp tất cả người chơi đang online nhận ngay +2 ô Overdrive và +15% Crit Rate trong 8 giây.',
         cooldownSec: 5,
         overdriveCost: 8,
-        icon: '📢',
+        icon: '◈',
       },
       R: {
         slot: 'R',
         id: 'mystic_r',
-        name: 'Khúc Khải Hoàn Bất Diệt',
+        name: 'Định Nhịp Trường Minh',
         typeTitle: 'Thức Chân Truyền',
-        unlockLevel: 80,
+        unlockLevel: 12,
         description: 'Cố định trạng thái Vỡ Giáp của Bầu Trời thêm 8 giây và tăng +50% Tỷ lệ rơi đồ hiếm (Magic Find) cho toàn Raid trong 15 giây.',
         cooldownSec: 30,
         overdriveCost: 16,
-        icon: '✨',
+        icon: '◈',
       },
     },
     subClasses: {
       a: {
-        name: 'Thiên Âm Hộ Pháp',
+        name: 'Thiên Âm Trấn Giáp',
         focus: 'SPI + INT',
         desc: 'Tăng gấp đôi lượng Hồi Phục Độ Bền Đại Đe, tự động thanh tẩy hiệu ứng đóng băng/quá nhiệt cho 15 thợ rèn lân cận.',
       },
       b: {
         name: 'Khải Hoàn Nhạc Sư',
         focus: 'SPI + DEX',
-        desc: 'Kéo dài thời gian Boss Vỡ Giáp tối đa và tăng trực tiếp +25% Crit DMG cùng +30% Tỷ lệ rớt Tinh Hoa TH cho cả đội.',
+        desc: 'Kéo dài thời gian Boss Vỡ Giáp tối đa và tăng trực tiếp +25% Crit DMG cùng +30% Tỷ lệ rớt Hỏa Tủy TH cho cả đội.',
       },
     },
   },
@@ -520,7 +521,7 @@ export const CHARACTER_SKINS: Record<string, CharacterSkinMeta> = {
     rarityColor: '#E2E8F0',
     rarityBadgeBg: 'bg-slate-500/20 text-slate-200 border-slate-500/40',
     rarityBorder: 'border-slate-500',
-    icon: '⚡',
+    icon: '◈',
     paletteColor: '#E2E8F0',
     spritesheetPath: 'assets/art/skins/skin_default/spritesheet_strip.webp?v=20261106_whitehair',
     cardPath: 'assets/art/skins/skin_default/card.webp?v=20261226_ink',
@@ -537,7 +538,7 @@ export const CHARACTER_SKINS: Record<string, CharacterSkinMeta> = {
     rarityColor: '#00F0FF',
     rarityBadgeBg: 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40',
     rarityBorder: 'border-cyan-500',
-    icon: '⚡',
+    icon: '◈',
     paletteColor: '#00F0FF',
     spritesheetPath: 'assets/art/skins/skin_thunder_robe/spritesheet_strip.webp?v=20261105_v3',
     cardPath: 'assets/art/skins/skin_thunder_robe/card.webp?v=20261226_ink',
@@ -554,7 +555,7 @@ export const CHARACTER_SKINS: Record<string, CharacterSkinMeta> = {
     rarityColor: '#38BDF8',
     rarityBadgeBg: 'bg-sky-500/20 text-sky-300 border-sky-500/40',
     rarityBorder: 'border-sky-400',
-    icon: '⚡',
+    icon: '◈',
     paletteColor: '#38BDF8',
     spritesheetPath: 'assets/art/skins/skin_thunder_god/spritesheet_strip.webp?v=20261105_v3',
     cardPath: 'assets/art/skins/skin_thunder_god/card.webp?v=20261226_ink',
@@ -571,11 +572,11 @@ export const CHARACTER_SKINS: Record<string, CharacterSkinMeta> = {
     rarityColor: '#FF4D00',
     rarityBadgeBg: 'bg-red-500/20 text-red-300 border-red-500/40',
     rarityBorder: 'border-red-500',
-    icon: '🔥',
+    icon: '◈',
     paletteColor: '#FF4D00',
     spritesheetPath: 'assets/art/skins/skin_flame_robe/spritesheet_strip.webp?v=20261105_v3',
     cardPath: 'assets/art/skins/skin_flame_robe/card.webp?v=20261226_ink',
-    bonusStatText: 'Nhiệt Lửa Luyện Kim · Hỏa Hẩu rực lửa lò rèn',
+    bonusStatText: 'Nhiệt Lửa Luyện Kim · Nhiệt lò rực lửa lò rèn',
     isAvailable: false,
   },
   skin_flame_lord: {
@@ -588,7 +589,7 @@ export const CHARACTER_SKINS: Record<string, CharacterSkinMeta> = {
     rarityColor: '#FF4D00',
     rarityBadgeBg: 'bg-red-500/20 text-red-300 border-red-500/40',
     rarityBorder: 'border-red-500',
-    icon: '🔥',
+    icon: '◈',
     paletteColor: '#FF4D00',
     spritesheetPath: 'assets/art/skins/skin_flame_lord/spritesheet_strip.webp?v=20261105_v3',
     cardPath: 'assets/art/skins/skin_flame_lord/card.webp?v=20261226_ink',
@@ -605,11 +606,11 @@ export const CHARACTER_SKINS: Record<string, CharacterSkinMeta> = {
     rarityColor: '#A855F7',
     rarityBadgeBg: 'bg-purple-500/20 text-purple-300 border-purple-500/40',
     rarityBorder: 'border-purple-500',
-    icon: '🏔️',
+    icon: '◈',
     paletteColor: '#A855F7',
     spritesheetPath: 'assets/art/skins/skin_mountain_robe/spritesheet_strip.webp?v=20261105_v3',
     cardPath: 'assets/art/skins/skin_mountain_robe/card.webp?v=20261226_ink',
-    bonusStatText: 'Bàn Thạch Hộ Thể · Hào quang Trọng Lực tím hoàng kim',
+    bonusStatText: 'Bàn Thạch Hộ Thể · Hào quang Trấn Nhạc tím hoàng kim',
     isAvailable: false,
   },
   skin_mystic_robe: {
@@ -622,11 +623,11 @@ export const CHARACTER_SKINS: Record<string, CharacterSkinMeta> = {
     rarityColor: '#10B981',
     rarityBadgeBg: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40',
     rarityBorder: 'border-emerald-500',
-    icon: '🎵',
+    icon: '◈',
     paletteColor: '#10B981',
     spritesheetPath: 'assets/art/skins/skin_mystic_robe/spritesheet_strip.webp?v=20261105_v3',
     cardPath: 'assets/art/skins/skin_mystic_robe/card.webp?v=20261226_ink',
-    bonusStatText: 'Linh Khí Phục Hồi · Hào quang Bích Ngọc thoát tục',
+    bonusStatText: 'Nhiệt Lực Phục Hồi · Hào quang Bích Ngọc thoát tục',
     isAvailable: false,
   },
   skin_mystic_fairy: {
@@ -639,7 +640,7 @@ export const CHARACTER_SKINS: Record<string, CharacterSkinMeta> = {
     rarityColor: '#10B981',
     rarityBadgeBg: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40',
     rarityBorder: 'border-emerald-400',
-    icon: '🪷',
+    icon: '◈',
     paletteColor: '#10B981',
     spritesheetPath: 'assets/art/skins/skin_mystic_fairy/spritesheet_strip.webp?v=20261107_lotus_v2',
     cardPath: 'assets/art/skins/skin_mystic_fairy/card.webp?v=20261226_ink',
@@ -764,7 +765,7 @@ export const SHIELD_BREAK_DURATION_SEC = 30; // 30s phá giáp
 
 export const MIN_ANVIL_HEAT = 100; // 100°C base
 export const MAX_ANVIL_HEAT = 1000; // 1000°C max
-export const HEAT_DECAY_PER_SEC = 5; // -5°C per second idle decay
+export { HEAT_DECAY_PER_SEC } from './forgeRun.ts';
 
 export interface AtmosphericSealLayer {
   id: number;
@@ -845,8 +846,8 @@ export const CONTRIBUTION_TIERS: ContributionTier[] = [
     damageRequired: 1_000,
     rewardLinhThach: 100,
     rewardTinhHoa: 1,
-    perkDescription: 'Nhận 100 Linh Thạch & 1 Tinh Hoa Thần Hồn',
-    badge: '🥉',
+    perkDescription: 'Nhận 100 Tinh Thạch & 1 Hỏa Tủy Thần Hồn',
+    badge: '◈',
   },
   {
     id: 'tier_2',
@@ -855,7 +856,7 @@ export const CONTRIBUTION_TIERS: ContributionTier[] = [
     rewardLinhThach: 500,
     rewardTinhHoa: 3,
     perkDescription: 'Tăng vĩnh viễn +5% tốc độ tích Overdrive',
-    badge: '🥈',
+    badge: '◈',
   },
   {
     id: 'tier_3',
@@ -864,7 +865,7 @@ export const CONTRIBUTION_TIERS: ContributionTier[] = [
     rewardLinhThach: 2_500,
     rewardTinhHoa: 8,
     perkDescription: 'Mở khóa nhánh kỹ năng Thần Hồn bậc 2',
-    badge: '🥇',
+    badge: '◈',
   },
   {
     id: 'tier_4',
@@ -873,7 +874,7 @@ export const CONTRIBUTION_TIERS: ContributionTier[] = [
     rewardLinhThach: 10_000,
     rewardTinhHoa: 20,
     perkDescription: 'Danh hiệu Tông Sư · Tăng vĩnh viễn +20% sát thương',
-    badge: '👑',
+    badge: '◈',
   },
 ];
 
@@ -896,11 +897,11 @@ export function calculateForgeDamage(level: number): number {
 
 /**
  * Calculates upgrade cost according to: Cost(L) = round(10 * L^1.35)
- * L=1: 10 LT
- * L=2: 25 LT
- * L=5: 88 LT
- * L=10: 224 LT
- * L=20: 568 LT
+ * L=1: 10 TT
+ * L=2: 25 TT
+ * L=5: 88 TT
+ * L=10: 224 TT
+ * L=20: 568 TT
  */
 export function getForgeUpgradeCost(level: number, baseMultiplier: number = 1.0): number {
   const safeL = Math.max(1, level);
@@ -944,9 +945,9 @@ export const EQUIPMENT_SETS: Record<EquipmentSetId, EquipmentSetDef> = {
     name: 'Xích Diễm Phần Thiên',
     stanceKey: 'W',
     color: '#FF3B30',
-    twoPieceBonusDesc: '+4°C Hỏa Hẩu/hit (INT) & giảm 30% tốc độ nguội lò',
+    twoPieceBonusDesc: '+4°C Nhiệt lò/hit (INT) & giảm 30% tốc độ nguội lò',
     fourPieceBonusDesc: 'Sát thương Thiêu Đốt (Tro Tàn) có thể Bạo Kích theo 50% DEX Crit Rate',
-    sixPieceBonusDesc: 'Khi Hỏa Hẩu >= 800°C, đòn đánh bỏ qua thêm 20% Giáp Boss',
+    sixPieceBonusDesc: 'Khi Nhiệt lò >= 800°C, đòn đánh bỏ qua thêm 20% Giáp Boss',
   },
   set_gravity: {
     id: 'set_gravity',
@@ -959,12 +960,12 @@ export const EQUIPMENT_SETS: Record<EquipmentSetId, EquipmentSetDef> = {
   },
   set_mystic: {
     id: 'set_mystic',
-    name: 'Huyền Âm Vạn Dân',
+    name: 'Huyền Chung Vạn Dân',
     stanceKey: 'R',
     color: '#10B981',
-    twoPieceBonusDesc: '+30% Sản Lượng Linh Thạch & +15% Cộng Hưởng (SPI)',
-    fourPieceBonusDesc: 'Nhát gõ Hoàng Kim hồi +1°C Hỏa Hẩu & tăng +10% DMG thợ rèn lân cận',
-    sixPieceBonusDesc: 'Kéo dài trạng thái Vỡ Giáp +5s & nhân đôi tỷ lệ rơi Tinh Hoa (TH)',
+    twoPieceBonusDesc: '+30% Sản Lượng Tinh Thạch & +15% Cộng Hưởng (SPI)',
+    fourPieceBonusDesc: 'Nhát gõ Hoàng Kim hồi +1°C Nhiệt lò & tăng +10% DMG thợ rèn lân cận',
+    sixPieceBonusDesc: 'Kéo dài trạng thái Vỡ Giáp +5s & nhân đôi tỷ lệ rơi Hỏa Tủy (TH)',
   },
 };
 
@@ -1043,9 +1044,9 @@ export const RUNE_GEM_POOL: RuneGem[] = [
   { id: 'gem_thunder_3', name: 'Cửu Thiên Lôi Châu', type: 'thunder', tier: 'epic', statLabel: 'Bạo Kích & Phóng Sét Lan', statKey: 'critChancePct', value: 10, specialPerk: 'Phóng tia sét phụ sang đồng môn', color: '#67E8F9' },
 
   // Hỏa (Fire) - Tích Nhiệt & Cháy DoT
-  { id: 'gem_fire_1', name: 'Hỏa Tinh Phù', type: 'fire', tier: 'common', statLabel: 'Hỏa Hầu', statKey: 'heatGainPerHit', value: 2, color: '#FB923C' },
-  { id: 'gem_fire_2', name: 'Địa Hỏa Tinh Thạch', type: 'fire', tier: 'rare', statLabel: 'Hỏa Hầu & Đốt Cháy', statKey: 'heatGainPerHit', value: 5, specialPerk: '+3 Sát thương thiêu đốt', color: '#F97316' },
-  { id: 'gem_fire_3', name: 'Xích Diễm Ma Châu', type: 'fire', tier: 'epic', statLabel: 'Hỏa Hầu & Tích Lửa x2', statKey: 'heatGainPerHit', value: 10, specialPerk: 'Nhát Hoàng Kim tích x2 tầng cháy', color: '#EA580C' },
+  { id: 'gem_fire_1', name: 'Hỏa Tinh Phù', type: 'fire', tier: 'common', statLabel: 'Nhiệt', statKey: 'heatGainPerHit', value: 2, color: '#FB923C' },
+  { id: 'gem_fire_2', name: 'Địa Hỏa Tinh Thạch', type: 'fire', tier: 'rare', statLabel: 'Nhiệt & Đốt Cháy', statKey: 'heatGainPerHit', value: 5, specialPerk: '+3 Sát thương thiêu đốt', color: '#F97316' },
+  { id: 'gem_fire_3', name: 'Xích Diễm Ma Châu', type: 'fire', tier: 'epic', statLabel: 'Nhiệt & Tích Lửa x2', statKey: 'heatGainPerHit', value: 10, specialPerk: 'Nhát Hoàng Kim tích x2 tầng cháy', color: '#EA580C' },
 
   // Sơn (Gravity) - Sức Nặng & Phá Giáp
   { id: 'gem_gravity_1', name: 'Trọng Thạch Phù', type: 'gravity', tier: 'common', statLabel: 'Sát Thương Cơ Bản', statKey: 'flatDamage', value: 3, color: '#C084FC' },
@@ -1053,8 +1054,8 @@ export const RUNE_GEM_POOL: RuneGem[] = [
   { id: 'gem_gravity_3', name: 'Hỗn Độn Thạch Châu', type: 'gravity', tier: 'epic', statLabel: 'Sát Thương Thuần', statKey: 'flatDamage', value: 18, specialPerk: 'Bỏ qua 20% giáp trời', color: '#9333EA' },
 
   // Âm (Mystic) - Tỷ Lệ Bạo Kích & Kinh Tế
-  { id: 'gem_mystic_1', name: 'Huyền Âm Ngọc', type: 'mystic', tier: 'common', statLabel: 'Tỷ Lệ Bạo Kích', statKey: 'critChancePct', value: 3, color: '#34D399' },
-  { id: 'gem_mystic_2', name: 'Bích Tinh Linh Châu', type: 'mystic', tier: 'rare', statLabel: 'Bạo Kích & Linh Thạch', statKey: 'critChancePct', value: 6, specialPerk: '+25% Linh Thạch rơi', color: '#10B981' },
+  { id: 'gem_mystic_1', name: 'Huyền Chung Ngọc', type: 'mystic', tier: 'common', statLabel: 'Tỷ Lệ Bạo Kích', statKey: 'critChancePct', value: 3, color: '#34D399' },
+  { id: 'gem_mystic_2', name: 'Bích Tinh Linh Châu', type: 'mystic', tier: 'rare', statLabel: 'Bạo Kích & Tinh Thạch', statKey: 'critChancePct', value: 6, specialPerk: '+25% Tinh Thạch rơi', color: '#10B981' },
 
   // Vận (Fortune) - Thần Thoại Tối Thượng
   { id: 'gem_fortune_1', name: 'Thiên Mệnh Tinh Thạch', type: 'fortune', tier: 'legendary', statLabel: 'Toàn Diện & Magic Find', statKey: 'damageMultiplierPct', value: 25, specialPerk: 'Cực Phẩm: +25% Sát thương toàn thể & +35% Magic Find', color: '#F59E0B' },
@@ -1099,7 +1100,7 @@ export const SLOT_INFO: Record<EquipmentSlotKey, { name: string; icon: string; s
   anvil: { name: 'Thần Đe', icon: 'Shield', statLabel: 'Tỷ Lệ Bạo Kích', statUnit: '% Bạo Kích' },
   bellows: { name: 'Hỏa Lò', icon: 'Flame', statLabel: 'Bơm Nhiệt Lò Rèn', statUnit: '°C Lửa / nhát' },
   gauntlets: { name: 'Bao Tay Rèn', icon: 'Zap', statLabel: 'Tỷ Lệ Bạo Kích', statUnit: '% Bạo Kích' },
-  apron: { name: 'Tạp Dề Thiết Hộ', icon: 'Layers', statLabel: 'Thu Thập Tự Động', statUnit: 'Linh Thạch / phút' },
+  apron: { name: 'Tạp Dề Thiết Hộ', icon: 'Layers', statLabel: 'Thu Thập Tự Động', statUnit: 'Tinh Thạch / phút' },
   relic: { name: 'Định Thiên Pháp Bảo', icon: 'Sparkles', statLabel: 'Khuếch Đại Uy Lực', statUnit: '% Tổng Sát Thương' },
 };
 
@@ -1147,9 +1148,9 @@ export function formatItemDisplayStat(item?: EquipmentItem | null, slotKey?: Equ
     case 'apron':
       return {
         statLabel: 'Thu Thập Tự Động',
-        displayValue: `+${val} Linh Thạch / phút`,
-        unit: 'Linh Thạch / phút',
-        explanation: 'Tự động tích lũy Linh Thạch ngay cả khi rảnh tay hoặc AFK',
+        displayValue: `+${val} Tinh Thạch / phút`,
+        unit: 'Tinh Thạch / phút',
+        explanation: 'Tự động tích lũy Tinh Thạch ngay cả khi rảnh tay hoặc AFK',
       };
     case 'relic':
       return {
@@ -1187,7 +1188,7 @@ const BASE_ITEM_POOL: Record<EquipmentSlotKey, BaseItemDef[]> = {
   anvil: [
     { name: 'Đe Thép Cổ Vân', baseValue: 6, lore: 'Mặt đe tôi qua sương mây ngàn năm.', minRarity: 'common' },
     { name: 'Đe Tinh Cương', baseValue: 9, lore: 'Đe tinh luyện tăng độ đanh và nhạy bén khi nện búa.', minRarity: 'uncommon' },
-    { name: 'Đe Trọng Lực', baseValue: 12, lore: 'Hút linh khí đất mẹ, giữ phôi thép vững như thái sơn.', minRarity: 'rare' },
+    { name: 'Đe Trấn Nhạc', baseValue: 12, lore: 'Hút nhiệt lực đất mẹ, giữ phôi thép vững như thái sơn.', minRarity: 'rare' },
     { name: 'Đe Huyền Thiết', baseValue: 18, lore: 'Rung động cộng hưởng vang dội khắp đại công trường.', minRarity: 'epic' },
     { name: 'Thần Đe Cửu Trọng', baseValue: 26, lore: 'Âm vang như chuông đồng thức tỉnh vạn linh.', minRarity: 'legendary' },
     { name: 'Thái Hư Bất Diệt Đe', baseValue: 36, lore: 'Vĩnh viễn không sứt mẻ trước mọi cuồng phong vũ bão.', minRarity: 'mythic' },
@@ -1212,7 +1213,7 @@ const BASE_ITEM_POOL: Record<EquipmentSlotKey, BaseItemDef[]> = {
     { name: 'Tạp Dề Bì Hộ', baseValue: 15, lore: 'Tạp dề da dày dặn chống tia lửa bén.', minRarity: 'common' },
     { name: 'Tạp Dề Tinh Thiết', baseValue: 25, lore: 'Lót giáp sắt gia công bảo hộ thợ rèn kiên cố.', minRarity: 'uncommon' },
     { name: 'Tạp Dề Bách Luyện', baseValue: 35, lore: 'Lớp giáp gai hấp thu phản chấn từ vòm trời.', minRarity: 'rare' },
-    { name: 'Tạp Dề Long Lân', baseValue: 65, lore: 'Linh khí tự tuần hoàn sinh sôi tài nguyên ngay khi nghỉ tay.', minRarity: 'epic' },
+    { name: 'Tạp Dề Long Lân', baseValue: 65, lore: 'Nhiệt Lực tự tuần hoàn sinh sôi tài nguyên ngay khi nghỉ tay.', minRarity: 'epic' },
     { name: 'Huyền Minh Thiết Hộ', baseValue: 100, lore: 'Băng hỏa bất xâm, bảo bọc linh hồn thợ rèn.', minRarity: 'legendary' },
     { name: 'Thiên Cương Bất Hoại Y', baseValue: 160, lore: 'Giáp trụ bất diệt trước uy áp của Cổ Thần Cửu U.', minRarity: 'mythic' },
   ],
@@ -1239,21 +1240,21 @@ const PREFIX_POOL: AffixDef[] = [
   { name: 'Sắc Bén', statKey: 'flatDamage', minVal: 1, maxVal: 5, weight: 10, labelTemplate: (v) => `+${v} Sát thương cơ bản` },
   { name: 'Cuồng Nộ', statKey: 'damageMultiplier', minVal: 0.05, maxVal: 0.25, weight: 8, labelTemplate: (v) => `+${Math.round(v * 100)}% Tổng sát thương` },
   { name: 'Lôi Điện', statKey: 'critChancePct', minVal: 3, maxVal: 10, weight: 8, labelTemplate: (v) => `+${v}% Tỷ lệ Bạo Kích` },
-  { name: 'Xích Diễm', statKey: 'heatGainPerHit', minVal: 2, maxVal: 7, weight: 8, labelTemplate: (v) => `+${v} °C/hit Hỏa Hầu` },
+  { name: 'Xích Diễm', statKey: 'heatGainPerHit', minVal: 2, maxVal: 7, weight: 8, labelTemplate: (v) => `+${v} °C/hit Nhiệt` },
   { name: 'Trầm Trọng', statKey: 'resonanceBonus', minVal: 1, maxVal: 2, weight: 7, labelTemplate: (v) => `+${v} Điểm Phá Giáp / nhát` },
   { name: 'Huyền Ảo', statKey: 'critChancePct', minVal: 2, maxVal: 6, weight: 8, labelTemplate: (v) => `+${v}% Tỷ Lệ Bạo Kích` },
   { name: 'Kim Cang', statKey: 'heatDecayReductionPct', minVal: 10, maxVal: 30, weight: 7, labelTemplate: (v) => `Giảm ${v}% tốc độ nguội đe` },
-  { name: 'Hoàng Kim', statKey: 'linhThachPerHit', minVal: 1, maxVal: 3, weight: 9, labelTemplate: (v) => `+${v} Linh Thạch mỗi nhát` },
+  { name: 'Hoàng Kim', statKey: 'linhThachPerHit', minVal: 1, maxVal: 3, weight: 9, labelTemplate: (v) => `+${v} Tinh Thạch mỗi nhát` },
   { name: 'Thiên Mệnh', statKey: 'damageMultiplier', minVal: 0.2, maxVal: 0.45, weight: 3, labelTemplate: (v) => `+${Math.round(v * 100)}% Công phá Thiên Mệnh` },
 ];
 
 const SUFFIX_POOL: AffixDef[] = [
   { name: 'chi Bạo Kích', statKey: 'critChancePct', minVal: 4, maxVal: 12, weight: 10, labelTemplate: (v) => `+${v}% Tỷ lệ Bạo Kích` },
-  { name: 'chi Hỏa Hầu', statKey: 'heatDecayReductionPct', minVal: 15, maxVal: 35, weight: 8, labelTemplate: (v) => `Giảm ${v}% nguội đe rèn` },
+  { name: 'chi Nhiệt', statKey: 'heatDecayReductionPct', minVal: 15, maxVal: 35, weight: 8, labelTemplate: (v) => `Giảm ${v}% nguội đe rèn` },
   { name: 'chi Phá Giáp', statKey: 'resonanceBonus', minVal: 1, maxVal: 3, weight: 8, labelTemplate: (v) => `+${v} Điểm Phá Giáp` },
   { name: 'chi Phong Nhịp', statKey: 'critChancePct', minVal: 2, maxVal: 6, weight: 8, labelTemplate: (v) => `+${v}% Bạo Kích` },
-  { name: 'chi Tài Phú', statKey: 'linhThachPerHit', minVal: 2, maxVal: 5, weight: 9, labelTemplate: (v) => `+${v} Linh Thạch rơi` },
-  { name: 'chi Thần Hồn', statKey: 'essenceDropChancePct', minVal: 5, maxVal: 15, weight: 6, labelTemplate: (v) => `+${v}% Tỷ lệ nhặt Tinh Hoa` },
+  { name: 'chi Tài Phú', statKey: 'linhThachPerHit', minVal: 2, maxVal: 5, weight: 9, labelTemplate: (v) => `+${v} Tinh Thạch rơi` },
+  { name: 'chi Thần Hồn', statKey: 'essenceDropChancePct', minVal: 5, maxVal: 15, weight: 6, labelTemplate: (v) => `+${v}% Tỷ lệ nhặt Hỏa Tủy` },
   { name: 'chi Cực Nhịp', statKey: 'synergyChargeBonusPct', minVal: 10, maxVal: 30, weight: 7, labelTemplate: (v) => `+${v}% Tốc độ nạp Cực Nhịp` },
   { name: 'chi Hư Không', statKey: 'damageMultiplier', minVal: 0.1, maxVal: 0.35, weight: 5, labelTemplate: (v) => `+${Math.round(v * 100)}% Sát thương Hư Không` },
 ];
@@ -1484,7 +1485,7 @@ export function rollLootDrop(options: RollLootDropOptions): RollLootDropResult {
     return { item: null, newPityCount: anvilPityCount, isPityTriggered: false };
   }
 
-  // 1. Regular Material Drop: Iron Dust (Bụi Thiết)
+  // 1. Regular Material Drop: Iron Dust (Mạt Sắt)
   let ironDustChance = 0.10;
   if (grade === 'PERFECT') ironDustChance = 0.22;
   if (isOverdrive) ironDustChance = 0.35;
@@ -1497,7 +1498,7 @@ export function rollLootDrop(options: RollLootDropOptions): RollLootDropResult {
     ironDustDrop = Math.floor(Math.random() * (maxDust - minDust + 1)) + minDust;
   }
 
-  // 2. Super Rare Material: Tinh Hoa Thần Hồn (0.10% chance on PERFECT hits only)
+  // 2. Super Rare Material: Hỏa Tủy Thần Hồn (0.10% chance on PERFECT hits only)
   let tinhHoaDrop: number | undefined = undefined;
   if (grade === 'PERFECT' && Math.random() < 0.001) {
     tinhHoaDrop = 1;
@@ -1592,7 +1593,7 @@ export function openWorldRaidClearChest(options: {
     ironDustReward = 150;
   } else if (rank === 'A') {
     itemCount = 4;
-    rankTitle = 'Rương Hộ Pháp (Hạng A)';
+    rankTitle = 'Rương Trấn Giáp (Hạng A)';
     ironDustReward = 300;
   } else if (rank === 'S') {
     itemCount = 5;
@@ -1919,7 +1920,7 @@ export const INITIAL_EQUIPPED_SLOTS: Record<EquipmentSlotKey, EquipmentItem> = {
     suffixes: [{ id: 's_init_1', type: 'suffix', name: 'chi Bạo Kích', label: '+3% Bạo Kích', statKey: 'critChancePct', value: 3 }],
     loreDescription: 'Khối đe thép tôi qua vạn lớp nước suối mây, bề mặt đanh chắc tạo âm vang dội.',
     setId: 'set_mystic',
-    setName: 'Huyền Âm Vạn Dân',
+    setName: 'Huyền Chung Vạn Dân',
   },
   bellows: {
     id: 'starter_bellows',
@@ -1932,7 +1933,7 @@ export const INITIAL_EQUIPPED_SLOTS: Record<EquipmentSlotKey, EquipmentItem> = {
     baseStatLabel: 'Bơm Nhiệt Lò Rèn',
     baseStatValue: 3,
     baseStatUnit: '°C Lửa / nhát',
-    prefixes: [{ id: 'p_init_2', type: 'prefix', name: 'Xích Diễm', label: '+2 °C Hỏa Hầu', statKey: 'heatGainPerHit', value: 2 }],
+    prefixes: [{ id: 'p_init_2', type: 'prefix', name: 'Xích Diễm', label: '+2 °C Nhiệt', statKey: 'heatGainPerHit', value: 2 }],
     suffixes: [],
     loreDescription: 'May từ da hổ sấm, mỗi nhịp thổi bùng ngọn lửa đỏ rực công trường.',
     setId: 'set_fire',
@@ -1965,12 +1966,12 @@ export const INITIAL_EQUIPPED_SLOTS: Record<EquipmentSlotKey, EquipmentItem> = {
     itemLevel: 1,
     baseStatLabel: 'Thu Thập Tự Động',
     baseStatValue: 15,
-    baseStatUnit: 'Linh Thạch / phút',
+    baseStatUnit: 'Tinh Thạch / phút',
     prefixes: [],
     suffixes: [],
     loreDescription: 'Tạp dề lót giáp sắt mỏng, che chắn lồng ngực thợ rèn trước xung lực rực lửa.',
     setId: 'set_mystic',
-    setName: 'Huyền Âm Vạn Dân',
+    setName: 'Huyền Chung Vạn Dân',
   },
   relic: {
     id: 'starter_relic',
@@ -2096,7 +2097,7 @@ export function calculateArsenalBonuses(
         if (!gem) continue;
         if (gem.statKey === 'flatDamage') flatDamage += gem.value;
         else if (gem.statKey === 'critChancePct') critChancePct += gem.value;
-        else if (gem.statKey === 'perfectWindowMs') critChancePct += gem.value;
+        else if (gem.statKey === 'perfectWindowMs') perfectWindowMs += gem.value;
         else if (gem.statKey === 'heatGainPerHit') heatPerHitBonus += gem.value;
         else if (gem.statKey === 'damageMultiplierPct') damageMultiplier += gem.value / 100;
         else if (gem.statKey === 'magicFindPct') magicFindBonus += gem.value;
@@ -2115,7 +2116,7 @@ export function calculateArsenalBonuses(
           critChancePct += aff.value;
           break;
         case 'perfectWindowMs':
-          critChancePct += aff.value;
+          perfectWindowMs += aff.value;
           break;
         case 'heatGainPerHit':
           heatPerHitBonus += aff.value;
@@ -2159,13 +2160,13 @@ export function calculateArsenalBonuses(
   if (setCounts.set_fire >= 2) {
     heatPerHitBonus += 4;
     heatDecayReductionPct += 30;
-    activeSetPerks.push('Xích Diễm 2/6: +4°C Hỏa Hẩu/hit (INT) & giảm 30% tốc độ nguội lò');
+    activeSetPerks.push('Xích Diễm 2/6: +4°C Nhiệt lò/hit (INT) & giảm 30% tốc độ nguội lò');
   }
   if (setCounts.set_fire >= 4) {
     activeSetPerks.push('Xích Diễm 4/6: Sát thương Thiêu Đốt (Tro Tàn) có thể Bạo Kích');
   }
   if (setCounts.set_fire >= 6) {
-    activeSetPerks.push('Xích Diễm 6/6: Khi Hỏa Hẩu >= 800°C, đòn đánh bỏ qua thêm 20% Giáp Boss');
+    activeSetPerks.push('Xích Diễm 6/6: Khi Nhiệt lò >= 800°C, đòn đánh bỏ qua thêm 20% Giáp Boss');
   }
 
   if (setCounts.set_gravity >= 2) {
@@ -2180,13 +2181,13 @@ export function calculateArsenalBonuses(
 
   if (setCounts.set_mystic >= 2) {
     dropLinhThachBonus += 3;
-    activeSetPerks.push('Huyền Âm 2/6: +30% Sản Lượng Linh Thạch & +15% Cộng Hưởng (SPI)');
+    activeSetPerks.push('Huyền Chung 2/6: +30% Sản Lượng Tinh Thạch & +15% Cộng Hưởng (SPI)');
   }
   if (setCounts.set_mystic >= 4) {
-    activeSetPerks.push('Huyền Âm 4/6: Đòn Bạo Kích hồi +1°C Hỏa Hẩu & tăng +10% DMG thợ rèn lân cận');
+    activeSetPerks.push('Huyền Chung 4/6: Đòn Bạo Kích hồi +1°C Nhiệt lò & tăng +10% DMG thợ rèn lân cận');
   }
   if (setCounts.set_mystic >= 6) {
-    activeSetPerks.push('Huyền Âm 6/6: Kéo dài trạng thái Vỡ Giáp +5s & nhân đôi tỷ lệ rơi Tinh Hoa');
+    activeSetPerks.push('Huyền Chung 6/6: Kéo dài trạng thái Vỡ Giáp +5s & nhân đôi tỷ lệ rơi Hỏa Tủy');
   }
 
   // Ngũ Đại Thuộc Tính Rèn (Core Stats)
@@ -2274,6 +2275,10 @@ export interface StrikeInput {
   bossShieldPct: number; // 0 to 100
   spiritBonusMult: number; // >= 1.0
   globalBurstActive: boolean;
+  parry?: boolean;
+  relics?: Relic[];
+  overheated?: boolean;
+  durability?: number;
   anvilHeat?: number; // 100 to 1000 °C
   sealDamageReductionPct?: number; // 80, 60, 40, 0
   isShieldBroken?: boolean;
@@ -2336,11 +2341,14 @@ export function calculateStrikeOutcome(input: StrikeInput): StrikeOutcome {
 
   // Action RPG Combo multiplier (streak scales damage naturally up to +100%)
   const comboBonus = Math.min(1.0, (input.combo ?? 0) * 0.04);
-  const timingMult = 1.0 + comboBonus;
+  const timingMult = (1 + comboBonus) * (input.parry ? 5 : input.grade === 'PERFECT' ? 3.5 : 1);
   const nextCombo = input.combo + 1;
 
   // 2. 3-Tier Overdrive Charging (Up to 24 points: Tier 1: 8, Tier 2: 16, Tier 3: 24)
-  const baseChargeGain = input.stance === 'Q' ? 1.2 : 0.8;
+  const perfect = input.grade === 'PERFECT';
+  const relics = input.relics ?? [];
+  const baseChargeGain = (input.stance === 'Q' ? 1.2 : 0.8)
+    + (input.parry ? 4 : 0) + (perfect && relics.includes('sustain') ? 1 : 0);
   let nextOverdriveCharge = Math.min(OVERDRIVE_TOTAL_CAP, Number((input.overdriveCharge + baseChargeGain).toFixed(2)));
   let triggeredOverdrive = false;
 
@@ -2360,7 +2368,11 @@ export function calculateStrikeOutcome(input: StrikeInput): StrikeOutcome {
   const pen = arsenal?.coreStats.pen ?? 10;
 
   const currentHeat = Math.max(100, Math.min(1000, input.anvilHeat ?? 100));
-  let thermalMult = currentHeat < 400 ? 0.8 : currentHeat <= 700 ? 1.15 : 1.35;
+  const hot = whiteHot(currentHeat) && !input.overheated;
+  let thermalMult = input.overheated ? 0.6 : hot ? (relics.includes('white') ? 2.4 : 1.8) : 1;
+  if (currentHeat > 800 && relics.includes('temper')) thermalMult *= 1.35;
+  if (perfect && relics.includes('echo')) thermalMult *= 1.6;
+  if (input.durability === 0) thermalMult *= 0.75;
 
   // Glancing Hit (Dội Búa): If STR > 2.5 * INT
   const isGlancingHit = str > 2.5 * Math.max(1, intStat);
@@ -2394,7 +2406,7 @@ export function calculateStrikeOutcome(input: StrikeInput): StrikeOutcome {
   let armorFactor = 1.0;
 
   if (input.isShieldBroken || input.bossShieldPct <= 0) {
-    armorFactor = 1.5; // 1.5x vulnerability on shield break
+    armorFactor = 2.5;
   } else {
     const effectiveReduction = baseBossArmor * (1 - basePierce);
     armorFactor = Math.max(0.04, 1 - effectiveReduction);
@@ -2437,12 +2449,12 @@ export function calculateStrikeOutcome(input: StrikeInput): StrikeOutcome {
     (baseLinhThach + extraLTDrops) * (isOverdriveNow ? 2 : 1) * (stanceBonuses?.linhThachMult ?? 1.0)
   );
 
-  // Tinh Hoa Thần Hồn is strictly managed by procedural rollLootDrop (0.10% chance)
+  // Hỏa Tủy Thần Hồn is strictly managed by procedural rollLootDrop (0.10% chance)
   const tinhHoaEarned = 0;
 
   // Heat & Resonance
   const extraHeat = (arsenal ? arsenal.heatPerHitBonus : 0) + (stanceBonuses?.heatGainAdd ?? 0);
-  const heatGain = (isCrit ? 22 : 14) + extraHeat;
+  const heatGain = (perfect ? 70 : 45) + extraHeat;
 
   let baseResonance = input.stance === 'E' ? 2 : 1;
   if ((arsenal?.setCounts.set_gravity ?? 0) >= 2) baseResonance += 1;
@@ -2465,9 +2477,9 @@ export function calculateStrikeOutcome(input: StrikeInput): StrikeOutcome {
   if (isFrozenSky) {
     baseBreakGain = Math.max(1, Math.round(baseBreakGain * 0.6));
   }
-  const armorBreakGain = baseBreakGain;
+  const armorBreakGain = hot ? baseBreakGain * 1.25 : baseBreakGain;
 
-  // B. Đại Hỏa Hẩu Server (Heat Pumped)
+  // B. lò chung (Heat Pumped)
   let baseServerHeat = input.stance === 'W'
     ? (isCrit ? 25 : 12) + Math.round(intStat * 0.25)
     : (isCrit ? 6 : 2);
@@ -2500,7 +2512,7 @@ export function calculateStrikeOutcome(input: StrikeInput): StrikeOutcome {
   );
 
   const displayMultiplier = Number(
-    (timingMult * (isOverdriveNow ? 2 : 1) * (isCrit ? 2 : 1) * (isGlancingHit ? 0.65 : 1)).toFixed(1)
+    (timingMult * thermalMult * overdriveMult * critMult * (armorFactor > 1 ? armorFactor : 1)).toFixed(1)
   );
 
   return {
@@ -2514,7 +2526,7 @@ export function calculateStrikeOutcome(input: StrikeInput): StrikeOutcome {
     linhThachEarned,
     tinhHoaEarned,
     isCrit,
-    isGolden: false,
+    isGolden: perfect,
     isGlancingHit,
     effectivePiercePct: Math.round(basePierce * 100),
     armorBreakGain,
@@ -2562,7 +2574,7 @@ export const INITIAL_UPGRADES: ForgeUpgrade[] = [
   {
     id: 'nine_heavens_bellows',
     name: 'Ống Bễ Cửu Trọng',
-    subtitle: 'Tăng Nhiệt Lực (INT) & Hỏa Hầu Tối Đa (Cấp 1-100)',
+    subtitle: 'Tăng Nhiệt Lực (INT) & Nhiệt Tối Đa (Cấp 1-100)',
     level: 0,
     maxLevel: 100,
     baseCost: 35,
@@ -2572,7 +2584,7 @@ export const INITIAL_UPGRADES: ForgeUpgrade[] = [
   {
     id: 'ancient_anvil_rune',
     name: 'Cổ Văn Mặt Đe',
-    subtitle: 'Tăng Phá Giáp, Linh Thạch & Chống Dội Búa (Cấp 1-100)',
+    subtitle: 'Tăng Phá Giáp, Tinh Thạch & Chống Dội Búa (Cấp 1-100)',
     level: 0,
     maxLevel: 100,
     baseCost: 50,
@@ -2605,7 +2617,7 @@ export function checkForgeEquilibrium(
       minLevel,
       maxLevel: Math.max(...currentLevels),
       maxAllowedLevel,
-      reason: `Ràng buộc Đồng Bộ Lò Rèn: Cấp cao nhất không được vượt quá cấp thấp nhất (Cấp ${minLevel}) quá 15 cấp! Hãy nâng cấp các hạng mục khác để giữ cân bằng lò rèn.`,
+      reason: `Ràng buộc Đồng Bộ Lò Rèn: Cấp cao nhất không được vượt quá cấp thấp nhất (Cấp ${minLevel}) quá 15 cấp. Hãy nâng cấp các hạng mục khác để giữ cân bằng lò rèn.`,
     };
   }
   return { allowed: true, minLevel, maxLevel: Math.max(...currentLevels), maxAllowedLevel };
@@ -2684,7 +2696,7 @@ export const INITIAL_SPIRIT_NODES: SpiritNode[] = [
     id: 'node_shatter_star',
     name: 'Phá Quân Tinh Hồn',
     constellation: 'Trung Tinh · Phá Giáp',
-    description: 'Cộng hưởng trọng lực, tăng +45% tổng sát thương và phá giáp.',
+    description: 'Cộng hưởng trấn nhạc, tăng +45% tổng sát thương và phá giáp.',
     costTinhHoa: 5,
     bonusMult: 0.45,
     x: 50,
@@ -2750,7 +2762,7 @@ export const FORGER_RANKS: ForgerRank[] = [
     id: 'rank_1',
     tier: 1,
     title: 'Tân Thủ Thợ Rèn (Apprentice)',
-    badge: '🔨',
+    badge: '◈',
     damageRequired: 0,
     bonusDesc: 'Tân thủ khai lò tại thung lũng Thiên Thai.',
     damageMultiplier: 1.0,
@@ -2761,9 +2773,9 @@ export const FORGER_RANKS: ForgerRank[] = [
     id: 'rank_2',
     tier: 2,
     title: 'Thợ Rèn Tập Sự (Furnace Smith)',
-    badge: '🔥',
+    badge: '◈',
     damageRequired: 10_000,
-    bonusDesc: 'Tăng vĩnh viễn +5% Sát thương & +10% Tinh Hoa rơi.',
+    bonusDesc: 'Tăng vĩnh viễn +5% Sát thương & +10% Hỏa Tủy rơi.',
     damageMultiplier: 1.05,
     essenceBonusPct: 10,
     synergyRateBonusPct: 5,
@@ -2772,7 +2784,7 @@ export const FORGER_RANKS: ForgerRank[] = [
     id: 'rank_3',
     tier: 3,
     title: 'Thợ Rèn Chuyên Nghiệp (Ancient Forger)',
-    badge: '⚡',
+    badge: '◈',
     damageRequired: 100_000,
     bonusDesc: 'Tăng vĩnh viễn +12% Sát thương & mở khóa Kỹ Pháp Tầng 4 & 5.',
     damageMultiplier: 1.12,
@@ -2783,9 +2795,9 @@ export const FORGER_RANKS: ForgerRank[] = [
     id: 'rank_4',
     tier: 4,
     title: 'Tông Sư Phá Thiên (Heaven Breaker Master)',
-    badge: '👑',
+    badge: '◈',
     damageRequired: 1_000_000,
-    bonusDesc: 'Được tạc tượng đá. Tăng vĩnh viễn +25% Sát thương & +50% Tốc độ nạp Cực Nhịp!',
+    bonusDesc: 'Được tạc tượng đá. Tăng vĩnh viễn +25% Sát thương & +50% Tốc độ nạp Cực Nhịp.',
     damageMultiplier: 1.25,
     essenceBonusPct: 50,
     synergyRateBonusPct: 50,
@@ -2794,7 +2806,7 @@ export const FORGER_RANKS: ForgerRank[] = [
     id: 'rank_5',
     tier: 5,
     title: 'Đại Tông Sư Luyện Khí (Grand Artificer)',
-    badge: '🌟',
+    badge: '◈',
     damageRequired: 10_000_000,
     bonusDesc: 'Tăng vĩnh viễn +45% Sát thương & mở Ô Khảm Tinh Thể Bậc 1.',
     damageMultiplier: 1.45,
@@ -2804,8 +2816,8 @@ export const FORGER_RANKS: ForgerRank[] = [
   {
     id: 'rank_6',
     tier: 6,
-    title: 'Thần Tượng Chưởng Lò (Furnace Sovereign)',
-    badge: '⚔️',
+    title: 'Thợ Cả Chưởng Lò (Furnace Sovereign)',
+    badge: '◈',
     damageRequired: 50_000_000,
     bonusDesc: 'Tăng vĩnh viễn +75% Sát thương & +2 Điểm Phá Giáp mỗi nhát gõ.',
     damageMultiplier: 1.75,
@@ -2816,7 +2828,7 @@ export const FORGER_RANKS: ForgerRank[] = [
     id: 'rank_7',
     tier: 7,
     title: 'Thiên Công Khai Vật (Celestial Artificer)',
-    badge: '🌌',
+    badge: '◈',
     damageRequired: 250_000_000,
     bonusDesc: 'Tăng vĩnh viễn +120% Sát thương & mở khóa Thiên Phú Đa Thế (Cross-Stance).',
     damageMultiplier: 2.2,
@@ -2827,7 +2839,7 @@ export const FORGER_RANKS: ForgerRank[] = [
     id: 'rank_8',
     tier: 8,
     title: 'Chí Tôn Đúc Thần (Divine Forge Paragon)',
-    badge: '💎',
+    badge: '◈',
     damageRequired: 1_000_000_000,
     bonusDesc: 'Tăng vĩnh viễn +180% Sát thương & bỏ qua 15% Kháng Giảm Sát Thương của Cổ Thần.',
     damageMultiplier: 2.8,
@@ -2838,7 +2850,7 @@ export const FORGER_RANKS: ForgerRank[] = [
     id: 'rank_9',
     tier: 9,
     title: 'Vạn Cổ Phá Trời (Eternal Skybreaker)',
-    badge: '🪐',
+    badge: '◈',
     damageRequired: 5_000_000_000,
     bonusDesc: 'Tăng vĩnh viễn +280% Sát thương & kích hoạt Hào Quang Bất Diệt toàn server.',
     damageMultiplier: 3.8,
@@ -2849,7 +2861,7 @@ export const FORGER_RANKS: ForgerRank[] = [
     id: 'rank_10',
     tier: 10,
     title: 'Hỗn Độn Khai Thiên (Chaos Primordial)',
-    badge: '🔱',
+    badge: '◈',
     damageRequired: 10_000_000_000,
     bonusDesc: 'Đỉnh phong tạo hóa. Tăng vĩnh viễn +450% Sát thương & mở khóa Chuyển Sinh Thợ Rèn.',
     damageMultiplier: 5.5,
@@ -2932,7 +2944,7 @@ export const INITIAL_STANCE_SKILLS: StanceSkillNode[] = [
     id: 'q_tier_4',
     stance: 'Q',
     tier: 4,
-    name: 'Bão Plasma Cuồng Kích',
+    name: 'Bát Lôi Trụy',
     description: 'Trong trạng thái Overdrive, Thế Lôi Đỉnh gây thêm +50% Sát Thương sấm sét.',
     costTinhHoa: 5,
     bonusType: 'plasmaLightning',
@@ -2944,8 +2956,8 @@ export const INITIAL_STANCE_SKILLS: StanceSkillNode[] = [
     id: 'q_tier_5',
     stance: 'Q',
     tier: 5,
-    name: 'Thiên Lôi Giáng Thế (Master Perk)',
-    description: 'Đạt chuỗi 15 Hoàng Kim: Tự động giáng sấm sét tối thượng bỏ qua 100% giáp Boss (-500 DMG thuần)!',
+    name: 'Cửu Thiên Lôi Ấn (Master Perk)',
+    description: 'Đạt chuỗi 15 Hoàng Kim: Tự động giáng sấm sét tối thượng bỏ qua 100% giáp Boss (-500 DMG thuần).',
     costTinhHoa: 10,
     bonusType: 'masterPerk',
     bonusValue: 500,
@@ -2953,7 +2965,7 @@ export const INITIAL_STANCE_SKILLS: StanceSkillNode[] = [
     unlocked: false,
   },
 
-  // ===================== [W] VIÊM DƯƠNG (DoT & GIỮ LỬA) =====================
+  // ===================== [W] XÍCH LÔ (DoT & GIỮ LỬA) =====================
   {
     id: 'w_tier_1',
     stance: 'W',
@@ -2970,7 +2982,7 @@ export const INITIAL_STANCE_SKILLS: StanceSkillNode[] = [
     stance: 'W',
     tier: 2,
     name: 'Hỏa Lò Khởi Sắc',
-    description: 'Tăng +5°C Hỏa Hầu mỗi nhát đập và giảm 30% tốc độ nguội đe rèn tự nhiên.',
+    description: 'Tăng +5°C Nhiệt mỗi nhát đập và giảm 30% tốc độ nguội đe rèn tự nhiên.',
     costTinhHoa: 2,
     bonusType: 'furnaceHeat',
     bonusValue: 5,
@@ -2982,7 +2994,7 @@ export const INITIAL_STANCE_SKILLS: StanceSkillNode[] = [
     stance: 'W',
     tier: 3,
     name: 'Viêm Nhiệt Cuồng Chùy',
-    description: 'Khi Hỏa Hầu trên 600°C, sát thương thế Viêm Dương tăng thêm +35%.',
+    description: 'Khi Nhiệt trên 600°C, sát thương thế Xích Lô tăng thêm +35%.',
     costTinhHoa: 3,
     bonusType: 'furnaceHeat',
     bonusValue: 0.35,
@@ -2993,7 +3005,7 @@ export const INITIAL_STANCE_SKILLS: StanceSkillNode[] = [
     id: 'w_tier_4',
     stance: 'W',
     tier: 4,
-    name: 'Hỏa Diệm Bùng Phát',
+    name: 'Lò Nổ Tro Tàn',
     description: 'Nhát gõ Hoàng Kim tích gấp đôi (+2 tầng cháy), giới hạn nâng lên tối đa 80 tầng cháy.',
     costTinhHoa: 5,
     bonusType: 'burnDoT',
@@ -3005,8 +3017,8 @@ export const INITIAL_STANCE_SKILLS: StanceSkillNode[] = [
     id: 'w_tier_5',
     stance: 'W',
     tier: 5,
-    name: 'Hỏa Ngục Đồng Quy (Master Perk)',
-    description: 'Kích nổ toàn bộ tầng cháy khi Phá Giáp (Shield Break), gây x3.0 sát thương tích lũy thiêu đốt!',
+    name: 'Phần Thiên Đỉnh (Master Perk)',
+    description: 'Kích nổ toàn bộ tầng cháy khi Phá Giáp (Shield Break), gây x3.0 sát thương tích lũy thiêu đốt.',
     costTinhHoa: 10,
     bonusType: 'fireBurst',
     bonusValue: 3.0,
@@ -3014,13 +3026,13 @@ export const INITIAL_STANCE_SKILLS: StanceSkillNode[] = [
     unlocked: false,
   },
 
-  // ===================== [E] TRỌNG LỰC (BẠO KÍCH & CHÙY NẶNG) =====================
+  // ===================== [E] TRẤN NHẠC (BẠO KÍCH & CHÙY NẶNG) =====================
   {
     id: 'e_tier_1',
     stance: 'E',
     tier: 1,
     name: 'Chùy Ngàn Cân',
-    description: 'Tăng sát thương thế Trọng Lực lên x1.5, mỗi nhát tích +2 điểm Phá Giáp.',
+    description: 'Tăng sát thương thế Trấn Nhạc lên x1.5, mỗi nhát tích +2 điểm Phá Giáp.',
     costTinhHoa: 1,
     bonusType: 'heavyShatter',
     bonusValue: 2,
@@ -3030,7 +3042,7 @@ export const INITIAL_STANCE_SKILLS: StanceSkillNode[] = [
     id: 'e_tier_2',
     stance: 'E',
     tier: 2,
-    name: 'Địa Chấn Hư Không',
+    name: 'Trấn Địa Chấn',
     description: 'Nhát gõ Chuẩn Xác/Hoàng Kim tạo chấn động cực mạnh, giảm 15% số nhát cần để Phá Giáp.',
     costTinhHoa: 2,
     bonusType: 'heavyShatter',
@@ -3043,7 +3055,7 @@ export const INITIAL_STANCE_SKILLS: StanceSkillNode[] = [
     stance: 'E',
     tier: 3,
     name: 'Trọng Áp Phá Giáp',
-    description: 'Tăng +25% Tỷ Lệ Bạo Kích (Crit) khi đang vận dụng thế Trọng Lực.',
+    description: 'Tăng +25% Tỷ Lệ Bạo Kích (Crit) khi đang vận dụng thế Trấn Nhạc.',
     costTinhHoa: 3,
     bonusType: 'executeCrit',
     bonusValue: 0.25,
@@ -3055,7 +3067,7 @@ export const INITIAL_STANCE_SKILLS: StanceSkillNode[] = [
     stance: 'E',
     tier: 4,
     name: 'Nặng Tựa Thái Sơn',
-    description: 'Đòn đánh Bạo Kích ở thế Trọng Lực gây x2.0 sát thương (thay vì x1.5 thông thường).',
+    description: 'Đòn đánh Bạo Kích ở thế Trấn Nhạc gây x2.0 sát thương (thay vì x1.5 thông thường).',
     costTinhHoa: 5,
     bonusType: 'executeCrit',
     bonusValue: 2.0,
@@ -3066,8 +3078,8 @@ export const INITIAL_STANCE_SKILLS: StanceSkillNode[] = [
     id: 'e_tier_5',
     stance: 'E',
     tier: 5,
-    name: 'Hư Không Đoạt Mệnh (Master Perk)',
-    description: 'Khi Boss còn dưới 30% máu lớp phong ấn: Tăng 30% tỷ lệ đòn đánh trảm sát nhân x5.0 sát thương!',
+    name: 'Đoạn Khung Chùy (Master Perk)',
+    description: 'Khi Boss còn dưới 30% máu lớp phong ấn: Tăng 30% tỷ lệ đòn đánh trảm sát nhân x5.0 sát thương.',
     costTinhHoa: 10,
     bonusType: 'masterPerk',
     bonusValue: 5.0,
@@ -3075,13 +3087,13 @@ export const INITIAL_STANCE_SKILLS: StanceSkillNode[] = [
     unlocked: false,
   },
 
-  // ===================== [R] HUYỀN ÂM (CỘNG HƯỞNG & TRỢ LỰC) =====================
+  // ===================== [R] HUYỀN CHUNG (CỘNG HƯỞNG & TRỢ LỰC) =====================
   {
     id: 'r_tier_1',
     stance: 'R',
     tier: 1,
     name: 'Hòa Âm',
-    description: 'Tăng +25% Linh Thạch rơi mỗi nhát búa và tăng +20% Linh Thạch AFK treo máy.',
+    description: 'Tăng +25% Tinh Thạch rơi mỗi nhát búa và tăng +20% Tinh Thạch AFK treo máy.',
     costTinhHoa: 1,
     bonusType: 'oreWealth',
     bonusValue: 0.25,
@@ -3091,7 +3103,7 @@ export const INITIAL_STANCE_SKILLS: StanceSkillNode[] = [
     id: 'r_tier_2',
     stance: 'R',
     tier: 2,
-    name: 'Ngọc Bích Hộ Thể',
+    name: 'Hồi Đe Cổ Chung',
     description: 'Giảm 50% hình phạt khi bấm trượt nhịp (Miss), tự động bảo toàn 1 tầng Overdrive.',
     costTinhHoa: 2,
     bonusType: 'missForgive',
@@ -3103,7 +3115,7 @@ export const INITIAL_STANCE_SKILLS: StanceSkillNode[] = [
     id: 'r_tier_3',
     stance: 'R',
     tier: 3,
-    name: 'Tiếng Vang Vạn Dân',
+    name: 'Vạn Chung Cộng Hưởng',
     description: 'Mỗi nhát gõ hoàn hảo tăng +0.3% tiến độ nạp Cực Nhịp Toàn Cầu.',
     costTinhHoa: 3,
     bonusType: 'oreWealth',
@@ -3115,8 +3127,8 @@ export const INITIAL_STANCE_SKILLS: StanceSkillNode[] = [
     id: 'r_tier_4',
     stance: 'R',
     tier: 4,
-    name: 'Tinh Hoa Tụ Đỉnh',
-    description: 'Tăng gấp đôi (+100%) tỷ lệ nhặt Tinh Hoa Thần Hồn từ nhát búa Hoàng Kim.',
+    name: 'Hỏa Tủy Tụ Đỉnh',
+    description: 'Tăng gấp đôi (+100%) tỷ lệ nhặt Hỏa Tủy Thần Hồn từ nhát búa Hoàng Kim.',
     costTinhHoa: 5,
     bonusType: 'oreWealth',
     bonusValue: 1.0,
@@ -3128,7 +3140,7 @@ export const INITIAL_STANCE_SKILLS: StanceSkillNode[] = [
     stance: 'R',
     tier: 5,
     name: 'Khúc Khải Hoàn (Master Perk)',
-    description: 'Kéo dài thời gian Đại Cộng Hưởng thêm 15 giây và ban phát hào quang x1.5 sát thương toàn đội!',
+    description: 'Kéo dài thời gian Đại Cộng Hưởng thêm 15 giây và ban phát hào quang x1.5 sát thương toàn đội.',
     costTinhHoa: 10,
     bonusType: 'masterPerk',
     bonusValue: 1.5,
@@ -3254,7 +3266,7 @@ export const CELESTIAL_VAULTS: CelestialVault[] = [
     serverChillPerSec: -60,
     meltingThreshold: 1500,
     wipeMechanicName: 'Mây Đen Thôn Phệ',
-    wipeMechanicDesc: 'Mỗi 45 giây hút 30% Linh Thạch rớt ra nếu không có ít nhất 3 người hệ [R] gõ Hoàng Kim liên tiếp.',
+    wipeMechanicDesc: 'Mỗi 45 giây hút 30% Tinh Thạch rớt ra nếu không có ít nhất 3 người hệ [R] gõ Hoàng Kim liên tiếp.',
     skyTheme: {
       bgGradient: 'from-slate-950 via-[#0a0f1d] to-[#121927]',
       crackColor: '#FF9E00',
@@ -3292,7 +3304,7 @@ export const CELESTIAL_VAULTS: CelestialVault[] = [
   {
     id: 3,
     name: 'Lôi Tiêu Điện',
-    title: 'Tầng 3 · Bão Plasma Tím',
+    title: 'Tầng 3 · Lôi Vũ',
     bossName: 'Ứng Lôi Chân Quân',
     bossTitle: 'Thiên Cấm Lôi Thần · Chưởng Quản Tử Lôi',
     maxHp: 12_000_000_000,
@@ -3302,7 +3314,7 @@ export const CELESTIAL_VAULTS: CelestialVault[] = [
     armorRegenPerSec: 55,
     serverChillPerSec: -160,
     meltingThreshold: 3000,
-    wipeMechanicName: 'Bão Plasma Tím',
+    wipeMechanicName: 'Lôi Vũ',
     wipeMechanicDesc: 'Đánh sét ngẫu nhiên vào 10 thợ rèn DPS cao nhất; nhóm [Q] Lôi Đỉnh phải gõ Perfect để thu lôi hộ đồng đội.',
     skyTheme: {
       bgGradient: 'from-[#140b24] via-[#1f1038] to-[#2c134d]',
@@ -3327,7 +3339,7 @@ export const CELESTIAL_VAULTS: CelestialVault[] = [
     serverChillPerSec: -320,
     meltingThreshold: 4200,
     wipeMechanicName: 'Kính Băng Cực Độ',
-    wipeMechanicDesc: 'Đóng băng Đại Hỏa Hẩu cực nhanh; cần ít nhất 12–15 Thợ Rèn [W] Viêm Dương quạt lửa liên tục mới giữ được lò.',
+    wipeMechanicDesc: 'Đóng băng lò chung cực nhanh; cần ít nhất 12–15 Thợ Rèn [W] Xích Lô quạt lửa liên tục mới giữ được lò.',
     skyTheme: {
       bgGradient: 'from-[#081826] via-[#0d273d] to-[#123654]',
       crackColor: '#38BDF8',
@@ -3335,7 +3347,7 @@ export const CELESTIAL_VAULTS: CelestialVault[] = [
       lightningHex: '#7DD3FC',
       particleHex: '#38BDF8',
     },
-    loreSummary: 'Mặt gương băng vĩnh cửu đông cứng linh khí và phản hồi sát thương ngược về trần thế.',
+    loreSummary: 'Mặt gương băng vĩnh cửu đông cứng nhiệt lực và phản hồi sát thương ngược về trần thế.',
   },
   {
     id: 5,
@@ -3351,7 +3363,7 @@ export const CELESTIAL_VAULTS: CelestialVault[] = [
     serverChillPerSec: 250,
     meltingThreshold: 8500,
     wipeMechanicName: 'Nham Thạch Núi Lửa',
-    wipeMechanicDesc: 'Tự động bơm nhiệt làm nổ Đại Hỏa Hẩu; cần ít nhất 12 Thợ Rèn [R] Huyền Âm xả nhiệt điều hòa lò cho cả server.',
+    wipeMechanicDesc: 'Tự động bơm nhiệt làm nổ lò chung; cần ít nhất 12 Thợ Rèn [R] Huyền Chung xả nhiệt điều hòa lò cho cả server.',
     skyTheme: {
       bgGradient: 'from-[#260b08] via-[#3d120d] to-[#541812]',
       crackColor: '#EF4444',
@@ -3375,7 +3387,7 @@ export const CELESTIAL_VAULTS: CelestialVault[] = [
     serverChillPerSec: -450,
     meltingThreshold: 5500,
     wipeMechanicName: 'Sóng Thần Nghịch Lưu',
-    wipeMechanicDesc: 'Cuốn trôi 50% thanh Overdrive của toàn server mỗi 30 giây nếu nhóm [E] Trọng Lực không dựng Tường Chấn Động.',
+    wipeMechanicDesc: 'Cuốn trôi 50% thanh Overdrive của toàn server mỗi 30 giây nếu nhóm [E] Trấn Nhạc không dựng Tường Chấn Động.',
     skyTheme: {
       bgGradient: 'from-[#06181f] via-[#0b2834] to-[#103b4d]',
       crackColor: '#06B6D4',
@@ -3486,7 +3498,7 @@ export const BLACKSMITH_GUILDS: BlacksmithGuild[] = [
     id: 'guild_thien_thai',
     name: 'Thiên Thai Phường',
     motto: 'Khai Lò Phá Khởi · Lôi Đình Trảm Thiên',
-    icon: '⚡',
+    icon: '◈',
     color: '#00F0FF',
     preferredStance: 'Q',
     description: 'Nơi phát tích nhát búa đầu tiên của nhân loại trên đỉnh Thiên Thai. Chuyên tinh thế Lôi Đỉnh.',
@@ -3500,24 +3512,24 @@ export const BLACKSMITH_GUILDS: BlacksmithGuild[] = [
     id: 'guild_phan_thien',
     name: 'Phần Thiên Các',
     motto: 'Hỏa Diệm Bất Diệt · Luyện Khí Thành Thần',
-    icon: '🔥',
+    icon: '◈',
     color: '#FF4D00',
     preferredStance: 'W',
-    description: 'Tập hợp những thợ rèn cuồng nhiệt giữ ngọn lửa lò không bao giờ tắt. Chuyên tinh thế Viêm Dương.',
+    description: 'Tập hợp những thợ rèn cuồng nhiệt giữ ngọn lửa lò không bao giờ tắt. Chuyên tinh thế Xích Lô.',
     hearthLevel: 1,
     hearthExp: 0,
     hearthExpToNext: 1000,
-    auraPerk: '+15% Sát thương thiêu đốt DoT & duy trì Hỏa Hầu >600°C',
+    auraPerk: '+15% Sát thương thiêu đốt DoT & duy trì Nhiệt >600°C',
     memberCount: 118,
   },
   {
     id: 'guild_van_kiem',
     name: 'Vạn Kiếm Sơn',
     motto: 'Nặng Tựa Thái Sơn · Nhất Kích Vỡ Vòm',
-    icon: '🏔️',
+    icon: '◈',
     color: '#A855F7',
     preferredStance: 'E',
-    description: 'Ẩn cư tại dãy Vạn Kiếm hiểm trở, tôn sùng lực nện ngàn cân. Chuyên tinh thế Trọng Lực.',
+    description: 'Ẩn cư tại dãy Vạn Kiếm hiểm trở, tôn sùng lực nện ngàn cân. Chuyên tinh thế Trấn Nhạc.',
     hearthLevel: 1,
     hearthExp: 0,
     hearthExpToNext: 1000,
@@ -3528,14 +3540,14 @@ export const BLACKSMITH_GUILDS: BlacksmithGuild[] = [
     id: 'guild_doan_hon',
     name: 'Đoạn Hồn Cốc',
     motto: 'Khúc Hát Khải Hoàn · Đồng Tâm Hiệp Lực',
-    icon: '🎶',
+    icon: '◈',
     color: '#10B981',
     preferredStance: 'R',
-    description: 'Thung lũng âm vang tiếng đe rèn đồng điệu vạn dặm. Chuyên tinh thế Huyền Âm.',
+    description: 'Thung lũng âm vang tiếng đe rèn đồng điệu vạn dặm. Chuyên tinh thế Huyền Chung.',
     hearthLevel: 1,
     hearthExp: 0,
     hearthExpToNext: 1000,
-    auraPerk: '+20% sản lượng Linh Thạch & tăng gấp đôi thời gian Đại Cộng Hưởng',
+    auraPerk: '+20% sản lượng Tinh Thạch & tăng gấp đôi thời gian Đại Cộng Hưởng',
     memberCount: 164,
   },
 ];
@@ -3562,17 +3574,17 @@ export const QUENCH_OPTIONS: QuenchOption[] = [
   {
     type: 'ice',
     name: 'Tôi Nước Suối Băng',
-    icon: '❄️',
+    icon: '◈',
     color: '#38BDF8',
     costLinhThach: 150,
     costTinhHoa: 1,
     bonusTitle: 'Hút Tinh Thể & Tài Phú',
-    bonusDesc: '+15% Tỷ lệ Tinh Hoa & +25 Linh Thạch AFK/phút',
+    bonusDesc: '+15% Tỷ lệ Hỏa Tủy & +25 Tinh Thạch AFK/phút',
   },
   {
     type: 'magma',
     name: 'Tôi Dung Nham Núi Lửa',
-    icon: '🌋',
+    icon: '◈',
     color: '#F97316',
     costLinhThach: 150,
     costTinhHoa: 1,
@@ -3582,7 +3594,7 @@ export const QUENCH_OPTIONS: QuenchOption[] = [
   {
     type: 'thunder',
     name: 'Tôi Máu Lôi Thần',
-    icon: '⚡',
+    icon: '◈',
     color: '#A855F7',
     costLinhThach: 150,
     costTinhHoa: 1,
@@ -4607,8 +4619,8 @@ export const HERO_STANCE_PALETTES: Record<HeroStanceKey, HeroStancePalette> = {
   W: {
     key: 'W',
     id: 'FIRE',
-    nameVn: 'Viêm Dương',
-    subtitleVn: 'Đỏ Viêm Dương · Thiêu Đốt Thiên Thạch',
+    nameVn: 'Xích Lô',
+    subtitleVn: 'Đỏ Xích Lô · Thiêu Đốt Thiên Thạch',
     rimHex: '#FF471A',
     glowRgba: 'rgba(255, 71, 26, 0.58)',
     coreHex: '#FFF0D4',
@@ -4617,8 +4629,8 @@ export const HERO_STANCE_PALETTES: Record<HeroStanceKey, HeroStancePalette> = {
   E: {
     key: 'E',
     id: 'GRAVITY',
-    nameVn: 'Trọng Lực',
-    subtitleVn: 'Tím Trọng Lực · Chấn Động Không Gian',
+    nameVn: 'Trấn Nhạc',
+    subtitleVn: 'Tím Trấn Nhạc · Chấn Động Không Gian',
     rimHex: '#B85CFF',
     glowRgba: 'rgba(184, 92, 255, 0.56)',
     coreHex: '#F5E8FF',
@@ -4627,8 +4639,8 @@ export const HERO_STANCE_PALETTES: Record<HeroStanceKey, HeroStancePalette> = {
   R: {
     key: 'R',
     id: 'MYSTIC',
-    nameVn: 'Huyền Âm',
-    subtitleVn: 'Ngọc Bích Huyền Âm · Cộng Hưởng Vạn Dân',
+    nameVn: 'Huyền Chung',
+    subtitleVn: 'Ngọc Bích Huyền Chung · Cộng Hưởng Vạn Dân',
     rimHex: '#10E8A5',
     glowRgba: 'rgba(16, 232, 165, 0.55)',
     coreHex: '#E2FFF5',

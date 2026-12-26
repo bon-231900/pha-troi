@@ -41,6 +41,7 @@ export type TikTokBridgeEvent =
       deltaCount: number;
       totalRepeatCount: number;
       diamondCost: number;
+      giftTier?: 'counter' | 'surge' | 'break';
       isStreakEnd: boolean;
       timestamp: number;
     }
@@ -112,12 +113,12 @@ const BROWSER_DEMO_COMMENTS: ReadonlyArray<{
   { text: '2', sect: 'fire', isStrike: true },
   { text: '3', sect: 'gravity', isStrike: true },
   { text: '4', sect: 'mystic', isStrike: true },
-  { text: '1 lôi đỉnh đập mạnh anh em!', sect: 'thunder', isStrike: true },
-  { text: '2 hỏa diễm thiêu vòm trời!', sect: 'fire', isStrike: true },
-  { text: '3 trọng lực phá giáp ngay!', sect: 'gravity', isStrike: true },
-  { text: '4 huyền âm buff toàn đài!', sect: 'mystic', isStrike: true },
+  { text: '1 lôi đỉnh đập mạnh anh em.', sect: 'thunder', isStrike: true },
+  { text: '2 Xích Lô giữ lửa.', sect: 'fire', isStrike: true },
+  { text: '3 trấn nhạc phá giáp ngay.', sect: 'gravity', isStrike: true },
+  { text: '4 huyền chung buff toàn đài.', sect: 'mystic', isStrike: true },
   { text: '!pha', isStrike: true },
-  { text: 'đập búa mạnh lên sắp vỡ giáp rồi!', isStrike: true },
+  { text: 'đập búa mạnh lên sắp vỡ giáp rồi.', isStrike: true },
   { text: 'phá vòm trời tối nay luôn mn', isStrike: true },
   { text: 'đồ họa 2.5D trên phatroi.com cháy quá', isStrike: false },
 ];

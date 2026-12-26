@@ -33,6 +33,8 @@ export interface FlexCardInput {
   forgeLevel: number;
   rankLabel: string;
   serverRank?: number;
+  parries?: number;
+  relicCount?: number;
   vaultName: string;
   generatedAt?: number;
 }
@@ -62,6 +64,8 @@ export interface FlexCardModel {
   forgeLevelLabel: string;
   rankLabel: string;
   serverRank?: number;
+  parries?: number;
+  relicCount?: number;
   serverRankLabel: string;
   vaultName: string;
   issuedDateLabel: string;
@@ -235,7 +239,7 @@ export function buildFlexCardModel(input: FlexCardInput): FlexCardModel {
     Number.isFinite(input.serverRank) &&
     input.serverRank >= 1;
   const serverRank = hasValidRank ? Math.floor(input.serverRank as number) : undefined;
-  const serverRankLabel = serverRank !== undefined ? `HẠNG #${formatInteger(serverRank)}` : 'ĐỘC HÀNH THỢ RÈN';
+  const serverRankLabel = serverRank !== undefined ? `HẠNG #${formatInteger(serverRank)}` : 'CHƯA CÓ DỮ LIỆU HẠNG';
 
   const seed = fnv1aHash(`${playerName}|${sectKey}|${guildName}|${vaultName}`);
   const sideChoices: readonly (6 | 8 | 12)[] = [6, 8, 12];
@@ -272,6 +276,8 @@ export function buildFlexCardModel(input: FlexCardInput): FlexCardModel {
     rankLabel,
     serverRank,
     serverRankLabel,
+    parries: input.parries ?? 0,
+    relicCount: input.relicCount ?? 0,
     vaultName,
     issuedDateLabel: formatDateStamp(generatedAt),
     sealCode,
@@ -284,7 +290,7 @@ export function buildFlexCardModel(input: FlexCardInput): FlexCardModel {
       primaryHex: BRASS_GOLD,
       accentHex: sectMeta.accentHex,
     },
-    footerText: 'phatroi.com — QUÉT / TRUY CẬP ĐỂ CÙNG PHÁ TRỜI',
+    footerText: 'phatroi.com · VÀO LÒ CÙNG PHÁ TRỜI',
     footerUrl: 'https://phatroi.com',
   };
 
@@ -763,11 +769,29 @@ function drawFooter(
   ctx.restore();
 }
 
+function drawPortrait(ctx: CanvasRenderingContext2D, portrait: HTMLImageElement, cx: number, cy: number, size: number) {
+  ctx.save();
+  const x = cx - size / 2;
+  const y = cy - size / 2;
+  const side = Math.min(portrait.naturalWidth, portrait.naturalHeight);
+  ctx.drawImage(portrait, (portrait.naturalWidth - side) / 2, 0, side, side, x, y, size, size);
+  const shade = ctx.createRadialGradient(cx, cy, size * 0.25, cx, cy, size * 0.7);
+  shade.addColorStop(0, 'rgba(6,9,20,0)');
+  shade.addColorStop(1, 'rgba(6,9,20,0.95)');
+  ctx.fillStyle = shade;
+  ctx.fillRect(x, y, size, size);
+  ctx.strokeStyle = BRASS_GOLD;
+  ctx.lineWidth = 2;
+  ctx.strokeRect(x, y, size, size);
+  ctx.restore();
+}
+
 function drawStoryBody(
   ctx: CanvasRenderingContext2D,
   model: FlexCardModel,
   width: number,
-  startY: number
+  startY: number,
+  portrait?: HTMLImageElement
 ): void {
   const contentX = 92;
   const contentW = width - contentX * 2;
@@ -819,7 +843,8 @@ function drawStoryBody(
   // Central Deterministic Geometric Seal
   const sealRadius = 158;
   const sealCy = y + 216;
-  drawGeometricSeal(ctx, width / 2, sealCy, sealRadius, model.seal);
+  if (portrait) drawPortrait(ctx, portrait, width / 2, sealCy, 340);
+  else drawGeometricSeal(ctx, width / 2, sealCy, sealRadius, model.seal);
 
   // Editorial Ledger of Feats
   let ledgerY = sealCy + sealRadius + 78;
@@ -863,7 +888,7 @@ function drawStoryBody(
   const colW = contentW / 3;
   const columns = [
     { label: 'CẤP ĐỘ LÒ RÈN', value: model.forgeLevelLabel },
-    { label: 'THỨ HẠNG SERVER', value: model.serverRankLabel },
+    { label: 'HẠNG MÁY CHỦ', value: model.serverRankLabel },
     { label: 'MẶT TRẬN VÒM TRỜI', value: model.vaultName },
   ];
 
@@ -906,7 +931,8 @@ function drawSquareBody(
   ctx: CanvasRenderingContext2D,
   model: FlexCardModel,
   width: number,
-  startY: number
+  startY: number,
+  portrait?: HTMLImageElement
 ): void {
   const contentX = 92;
   const contentW = width - contentX * 2;
@@ -959,7 +985,8 @@ function drawSquareBody(
   ctx.restore();
 
   // Right geometric seal
-  drawGeometricSeal(ctx, sealCx, sealCy, sealRadius, model.seal);
+  if (portrait) drawPortrait(ctx, portrait, sealCx, sealCy, 270);
+  else drawGeometricSeal(ctx, sealCx, sealCy, sealRadius, model.seal);
 
   // Damage & Stats Ledger below hero row
   let ledgerY = sealCy + sealRadius + 46;
@@ -1009,7 +1036,8 @@ function drawSquareBody(
 export function renderFlexCardCanvas(
   model: FlexCardModel,
   format: FlexCardFormat = 'story',
-  targetCanvas?: HTMLCanvasElement
+  targetCanvas?: HTMLCanvasElement,
+  portrait?: HTMLImageElement
 ): HTMLCanvasElement {
   const dims = FLEX_CARD_FORMATS[format] ?? FLEX_CARD_FORMATS.story;
   const canvas =
@@ -1033,11 +1061,18 @@ export function renderFlexCardCanvas(
   const headerBottomY = drawFrameAndHeader(ctx, model, dims.width, dims.height, isStory);
 
   if (isStory) {
-    drawStoryBody(ctx, model, dims.width, headerBottomY);
+    drawStoryBody(ctx, model, dims.width, headerBottomY, portrait);
   } else {
-    drawSquareBody(ctx, model, dims.width, headerBottomY);
+    drawSquareBody(ctx, model, dims.width, headerBottomY, portrait);
   }
 
+  ctx.save();
+  ctx.fillStyle = BRASS_LIGHT;
+  ctx.textAlign = isStory ? 'center' : 'left';
+  ctx.font = '600 22px "Be Vietnam Pro", sans-serif';
+  ctx.fillText('PHẢN CHẤN  ' + (model.parries ?? 0) + '     ·     KHẮC ẤN  ' + (model.relicCount ?? 0),
+    isStory ? 540 : 92, isStory ? 1530 : headerBottomY + 265);
+  ctx.restore();
   drawFooter(ctx, model, dims.width, dims.height, isStory);
   return canvas;
 }
@@ -1059,9 +1094,10 @@ function slugifyFilenamePart(value: string): string {
  */
 export function downloadFlexCardPng(
   model: FlexCardModel,
-  format: FlexCardFormat = 'story'
+  format: FlexCardFormat = 'story',
+  preview?: HTMLCanvasElement
 ): string {
-  const canvas = renderFlexCardCanvas(model, format);
+  const canvas = preview ?? renderFlexCardCanvas(model, format);
   const filename = `phatroi-suky-${slugifyFilenamePart(model.playerName)}-${format}.png`;
 
   if (typeof document !== 'undefined') {

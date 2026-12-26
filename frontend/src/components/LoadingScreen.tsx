@@ -68,7 +68,7 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({
         {/* Animated Forging Anvil Icon */}
         <div className="relative mb-6">
           <div className="w-20 h-20 rounded-2xl bg-slate-900 border border-amber-500/40 flex items-center justify-center text-3xl shadow-xl shadow-amber-500/20">
-            <span className="animate-bounce">🔨</span>
+            <span className="animate-bounce"></span>
           </div>
           <div className="absolute -inset-1 rounded-2xl bg-amber-500/20 blur-md -z-10 animate-pulse" />
         </div>
@@ -97,7 +97,7 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({
 
         {/* Hint Tip */}
         <div className="text-[11px] text-slate-400/80 bg-slate-900/60 border border-slate-800/80 rounded-xl px-3 py-2 max-w-xs leading-relaxed">
-          💡 Canh chuẩn nhịp <b>100 BPM</b> khi vòng sóng chạm <b>Gờ Vàng Đe</b> để giáng búa Hoàng Kim x3.5!
+          Canh chuẩn nhịp <b>100 BPM</b> khi vòng sóng chạm <b>Gờ Vàng Đe</b> để giáng búa Hoàng Kim x3.5!
         </div>
       </div>
     </div>

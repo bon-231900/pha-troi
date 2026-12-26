@@ -365,9 +365,9 @@ test('v3.3 Single-Class commitment and 3-Tier Overcharge Gauge work deterministi
     assert.ok(cls.skills.E.slot === 'E');
     assert.ok(cls.skills.R.slot === 'R');
     assert.equal(cls.skills.Q.unlockLevel, 1);
-    assert.equal(cls.skills.W.unlockLevel, 20);
-    assert.equal(cls.skills.E.unlockLevel, 40);
-    assert.equal(cls.skills.R.unlockLevel, 80);
+    assert.equal(cls.skills.W.unlockLevel, 3);
+    assert.equal(cls.skills.E.unlockLevel, 7);
+    assert.equal(cls.skills.R.unlockLevel, 12);
     assert.ok(cls.subClasses.a.name.length > 0);
     assert.ok(cls.subClasses.b.name.length > 0);
   });

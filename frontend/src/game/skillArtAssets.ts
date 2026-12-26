@@ -1,6 +1,6 @@
 // ==============================================================================
 // DỰ ÁN WEBGAME "PHÁ TRỜI" - THE CELESTIAL FORGE (phatroi.com)
-// HỆ THỐNG ASSET ART CHO KỸ NĂNG & THANH ĐO SIÊU TẢI (OVERDRIVE HUD)
+// HỆ THỐNG ASSET ART CHO KỸ NĂNG & THANH ĐO BẠCH NHIỆT (OVERDRIVE HUD)
 // ==============================================================================
 
 import type { PlayerClassId } from './rules';

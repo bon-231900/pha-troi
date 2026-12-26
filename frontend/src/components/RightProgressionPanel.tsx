@@ -140,7 +140,7 @@ export const RightProgressionPanel: React.FC<RightProgressionPanelProps> = ({
   autoForgeSnapshot,
   onToggleAutoForge,
 }) => {
-  const [activeTab, setActiveTab] = useState<'arsenal' | 'upgrades' | 'spirit' | 'leaderboard'>('arsenal');
+  const [activeTab, setActiveTab] = useState<'arsenal' | 'upgrades' | 'spirit' | 'leaderboard'>(() => getTotalForgeLevel(upgrades) < 3 ? 'upgrades' : 'arsenal');
   const [selectedSlotKey, setSelectedSlotKey] = useState<EquipmentSlotKey>('hammer');
   const [gemPouchFilter, setGemPouchFilter] = useState<RuneType | 'all'>('all');
   const [selectedStanceTree, setSelectedStanceTree] = useState<StanceKey>('Q');
@@ -154,7 +154,7 @@ export const RightProgressionPanel: React.FC<RightProgressionPanelProps> = ({
       <div
         role="tablist"
         aria-label="Quản lý Vũ Khí, Rèn Đúc, Thần Hồn và Bảng Vàng"
-        className="grid grid-cols-4 gap-1 p-1 bg-[#060810] border border-amber-500/30 rounded-xl mb-2.5 shrink-0 shadow-lg"
+        className="grid grid-cols-4 gap-1 p-1 bg-[#060810] border border-[#d4a24c]/30 rounded-md mb-2.5 shrink-0 shadow-lg"
       >
         <button
           type="button"
@@ -163,8 +163,8 @@ export const RightProgressionPanel: React.FC<RightProgressionPanelProps> = ({
           onClick={() => setActiveTab('arsenal')}
           className={`flex items-center justify-center gap-1.5 py-1.5 px-1 rounded-lg text-xs transition-all cursor-pointer whitespace-nowrap font-tech ${
             activeTab === 'arsenal'
-              ? 'bg-gradient-to-b from-amber-400 via-amber-500 to-amber-600 text-slate-950 font-bold shadow-[0_0_12px_rgba(245,158,11,0.4)] border border-amber-300 ring-1 ring-amber-400/50'
-              : 'text-slate-400 hover:text-amber-200 hover:bg-slate-900/60'
+              ? 'bg-[#d5b579] text-[#10111a] font-bold border border-[#eed198]'
+              : 'text-slate-400 hover:text-[#e8bd76] hover:bg-[#0c101a]/60'
           }`}
           title="Trang Bị & Túi Đồ (Loot & Affix)"
         >
@@ -179,8 +179,8 @@ export const RightProgressionPanel: React.FC<RightProgressionPanelProps> = ({
           onClick={() => setActiveTab('upgrades')}
           className={`flex items-center justify-center gap-1.5 py-1.5 px-1 rounded-lg text-xs transition-all cursor-pointer whitespace-nowrap font-tech ${
             activeTab === 'upgrades'
-              ? 'bg-gradient-to-b from-amber-400 via-amber-500 to-amber-600 text-slate-950 font-bold shadow-[0_0_12px_rgba(245,158,11,0.4)] border border-amber-300 ring-1 ring-amber-400/50'
-              : 'text-slate-400 hover:text-amber-200 hover:bg-slate-900/60'
+              ? 'bg-[#d5b579] text-[#10111a] font-bold border border-[#eed198]'
+              : 'text-slate-400 hover:text-[#e8bd76] hover:bg-[#0c101a]/60'
           }`}
           title="Nâng Cấp Lò Rèn"
         >
@@ -195,8 +195,8 @@ export const RightProgressionPanel: React.FC<RightProgressionPanelProps> = ({
           onClick={() => setActiveTab('spirit')}
           className={`flex items-center justify-center gap-1.5 py-1.5 px-1 rounded-lg text-xs transition-all cursor-pointer whitespace-nowrap font-tech ${
             activeTab === 'spirit'
-              ? 'bg-gradient-to-b from-cyan-400 via-cyan-500 to-cyan-600 text-slate-950 font-bold shadow-[0_0_12px_rgba(6,182,212,0.4)] border border-cyan-300 ring-1 ring-cyan-400/50'
-              : 'text-slate-400 hover:text-cyan-200 hover:bg-slate-900/60'
+              ? 'bg-[#d5b579] text-[#10111a] font-bold border border-[#eed198]'
+              : 'text-slate-400 hover:text-[#e8bd76] hover:bg-[#0c101a]/60'
           }`}
           title="Kỹ Pháp Tứ Thế & Đẳng Cấp Thợ Rèn"
         >
@@ -211,36 +211,36 @@ export const RightProgressionPanel: React.FC<RightProgressionPanelProps> = ({
           onClick={() => setActiveTab('leaderboard')}
           className={`flex items-center justify-center gap-1.5 py-1.5 px-1 rounded-lg text-xs transition-all cursor-pointer whitespace-nowrap font-tech ${
             activeTab === 'leaderboard'
-              ? 'bg-gradient-to-b from-amber-400 via-amber-500 to-amber-600 text-slate-950 font-bold shadow-[0_0_12px_rgba(245,158,11,0.4)] border border-amber-300 ring-1 ring-amber-400/50'
-              : 'text-slate-400 hover:text-amber-200 hover:bg-slate-900/60'
+              ? 'bg-[#d5b579] text-[#10111a] font-bold border border-[#eed198]'
+              : 'text-slate-400 hover:text-[#e8bd76] hover:bg-[#0c101a]/60'
           }`}
           title="Bảng Vàng Vạn Dân"
         >
-          <Trophy className="w-3.5 h-3.5" />
-          <span className="truncate">Bảng Vàng</span>
+          <Trophy className="hidden sm:block w-3.5 h-3.5" />
+          <span className="truncate">Thứ hạng</span>
         </button>
       </div>
 
       {/* Celestial Jade Resource Capsule */}
-      <div className="flex items-center justify-between p-1.5 rounded-xl bg-[#070A14] border border-amber-500/20 mb-2.5 font-tech text-[10.5px] shrink-0 overflow-x-auto gap-1 shadow-inner">
-        <div className="px-2 py-1 rounded-lg bg-cyan-950/40 border border-cyan-500/30 flex items-center gap-1 text-cyan-300 font-bold whitespace-nowrap shadow-sm">
-          <span className="text-[10px] text-cyan-400">💎 LT:</span>
+      <div className="flex items-center justify-between p-1.5 rounded-md bg-[#070A14] border border-[#d4a24c]/20 mb-2.5 font-tech text-[10.5px] shrink-0 overflow-x-auto gap-1 shadow-inner">
+        <div className="px-2 py-1 rounded-lg bg-cyan-950/40 border border-cyan-500/30 flex items-center gap-1 text-[#e8bd76] font-bold whitespace-nowrap shadow-sm">
+          <span className="text-[10px] text-[#e8bd76]">TT:</span>
           <span>{linhThach.toLocaleString('en-US')}</span>
         </div>
 
-        <div className="px-2 py-1 rounded-lg bg-amber-950/40 border border-amber-500/30 flex items-center gap-1 text-amber-300 font-bold whitespace-nowrap shadow-sm">
-          <span className="text-[10px] text-amber-400">🔥 Tinh Hoa:</span>
+        <div className="px-2 py-1 rounded-lg bg-amber-950/40 border border-[#d4a24c]/30 flex items-center gap-1 text-[#e8bd76] font-bold whitespace-nowrap shadow-sm">
+          <span className="text-[10px] text-[#e8bd76]">Hỏa Tủy:</span>
           <span>{tinhHoa}</span>
         </div>
 
-        <div className="px-2 py-1 rounded-lg bg-slate-900/80 border border-slate-700/60 flex items-center gap-1 text-slate-200 font-bold whitespace-nowrap shadow-sm">
-          <span className="text-[10px] text-slate-400">⚙️ Bụi Thiết:</span>
+        <div className="px-2 py-1 rounded-lg bg-[#0c101a]/80 border border-slate-700/60 flex items-center gap-1 text-slate-200 font-bold whitespace-nowrap shadow-sm">
+          <span className="text-[10px] text-slate-400">Mạt Sắt:</span>
           <span>{ironDust.toLocaleString('en-US')}</span>
         </div>
 
         {celestialStars > 0 && (
-          <div className="px-2 py-1 rounded-lg bg-purple-950/60 border border-purple-500/40 flex items-center gap-1 text-purple-300 font-bold whitespace-nowrap shadow-sm">
-            <span>✨ {celestialStars} T.Tinh</span>
+          <div className="px-2 py-1 rounded-lg bg-purple-950/60 border border-purple-500/40 flex items-center gap-1 text-[#e8bd76] font-bold whitespace-nowrap shadow-sm">
+            <span>{celestialStars} T.Tinh</span>
           </div>
         )}
       </div>
@@ -253,14 +253,14 @@ export const RightProgressionPanel: React.FC<RightProgressionPanelProps> = ({
         {activeTab === 'arsenal' && (
           <div className="flex flex-col gap-2.5">
             {/* 1. Ngũ Đại Thuộc Tính Rèn (Trận Đồ Bản Mệnh Thần Lực) */}
-            <div className="p-3 rounded-xl bg-gradient-to-b from-[#0B0F1C] to-[#070912] border border-amber-500/40 shadow-xl flex flex-col gap-2.5 relative overflow-hidden">
+            <div className="p-3 rounded-md bg-gradient-to-b from-[#0B0F1C] to-[#070912] border border-[#d4a24c]/40 shadow-xl flex flex-col gap-2.5 relative overflow-hidden">
               <div className="flex items-center justify-between relative z-10">
                 <div className="flex items-center gap-2">
-                  <div className="w-5 h-5 rounded bg-amber-500/20 border border-amber-500/40 flex items-center justify-center">
-                    <Shield className="w-3.5 h-3.5 text-amber-400" />
+                  <div className="w-5 h-5 rounded bg-amber-500/20 border border-[#d4a24c]/40 flex items-center justify-center">
+                    <Shield className="w-3.5 h-3.5 text-[#e8bd76]" />
                   </div>
                   <div>
-                    <div className="text-[11px] font-tech font-bold text-amber-300 tracking-wider">
+                    <div className="text-[11px] font-tech font-bold text-[#e8bd76] tracking-wider">
                       NGŨ ĐẠI THUỘC TÍNH RÈN
                     </div>
                     <div className="text-[9px] text-slate-400">
@@ -268,7 +268,7 @@ export const RightProgressionPanel: React.FC<RightProgressionPanelProps> = ({
                     </div>
                   </div>
                 </div>
-                <div className="px-2 py-0.5 rounded-full bg-cyan-950/60 border border-cyan-500/40 text-[10px] font-tech text-cyan-300 font-mono shadow-sm">
+                <div className="px-2 py-0.5 rounded-full bg-cyan-950/60 border border-cyan-500/40 text-[10px] font-tech text-[#e8bd76] font-mono shadow-sm">
                   {arsenalBonuses.totalEquippedCount}/6 Món Thần Khí
                 </div>
               </div>
@@ -291,7 +291,7 @@ export const RightProgressionPanel: React.FC<RightProgressionPanelProps> = ({
                     <div
                       key={statKey}
                       title={`${sigil.label}: ${sigil.desc}`}
-                      className="p-1.5 rounded-lg bg-[#0E1426]/90 border border-slate-800/80 hover:border-amber-500/50 flex flex-col items-center justify-center gap-1 transition-all group cursor-help shadow"
+                      className="p-1.5 rounded-lg bg-[#0E1426]/90 border border-slate-800/80 hover:border-[#d4a24c]/50 flex flex-col items-center justify-center gap-1 transition-all group cursor-help shadow"
                     >
                       <img
                         src={sigil.url}
@@ -312,7 +312,7 @@ export const RightProgressionPanel: React.FC<RightProgressionPanelProps> = ({
                 <div className="flex items-center gap-1.5">
                   {arsenalBonuses.glancingHitPenalty ? (
                     <span className="text-red-400 bg-red-950/80 px-2 py-0.5 rounded border border-red-500/50 flex items-center gap-1 font-bold">
-                      ⚠️ Dội Búa (STR &gt; 2.5x INT)
+                      Dội Búa (STR &gt; 2.5x INT)
                     </span>
                   ) : (
                     <span className="text-emerald-300 bg-emerald-950/80 px-2 py-0.5 rounded border border-emerald-500/50 flex items-center gap-1 font-bold">
@@ -320,7 +320,7 @@ export const RightProgressionPanel: React.FC<RightProgressionPanelProps> = ({
                     </span>
                   )}
                 </div>
-                <div className="flex items-center gap-2 text-cyan-300 font-mono">
+                <div className="flex items-center gap-2 text-[#e8bd76] font-mono">
                   <span>Xuyên: +{arsenalBonuses.piercePct}%</span>
                   <span className="text-slate-600">·</span>
                   <span>MF: +{arsenalBonuses.magicFindPct}%</span>
@@ -341,11 +341,11 @@ export const RightProgressionPanel: React.FC<RightProgressionPanelProps> = ({
                 />
               </div>
               <div className="text-[11px] font-tech text-slate-300 mb-1.5 flex items-center justify-between">
-                <span className="font-bold text-amber-300 flex items-center gap-1">
+                <span className="font-bold text-[#e8bd76] flex items-center gap-1">
                   <Flame className="w-3.5 h-3.5 text-orange-400" />
-                  LỤC ĐẠI BẢN MỆNH THẦN KHÍ (VĨNH CỬU)
+                  TRANG BỊ
                 </span>
-                <span className="text-[9.5px] text-slate-400">Click chọn món để Tôi Luyện & Khảm Phù Thạch</span>
+                <span className="text-[9.5px] text-slate-400">Chọn món để tôi luyện và khảm đá</span>
               </div>
 
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
@@ -358,7 +358,7 @@ export const RightProgressionPanel: React.FC<RightProgressionPanelProps> = ({
                     const itemLvl = item?.level || 1;
                     const unlockedSockets = item?.unlockedSockets ?? (item ? getUnlockedSockets(item.rarity) : 0);
                     const sockets = item?.sockets || [];
-                    const relicCfg = getRelicArt(slotKey);
+                    const relicCfg = getRelicArt(slotKey, item?.rarity);
 
                     return (
                       <button
@@ -366,15 +366,15 @@ export const RightProgressionPanel: React.FC<RightProgressionPanelProps> = ({
                         type="button"
                         onClick={() => setSelectedSlotKey(slotKey)}
                         title={`${item ? item.name : relicCfg.title} · ${formatItemDisplayStat(item, slotKey).statLabel}: ${formatItemDisplayStat(item, slotKey).displayValue} (${formatItemDisplayStat(item, slotKey).explanation})`}
-                        className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between min-h-[105px] group relative overflow-hidden ${
+                        className={`p-2.5 rounded-md border text-left transition-all cursor-pointer flex flex-col justify-between min-h-[105px] group relative overflow-hidden ${
                           isSelected
-                            ? 'bg-gradient-to-b from-[#12182B] to-[#0A0E1A] border-amber-400 ring-2 ring-amber-400/50 shadow-xl shadow-amber-500/20'
-                            : 'bg-[#080B14] border-slate-800 hover:border-amber-500/40 hover:bg-[#0D1222]'
+                            ? 'bg-[#191a1f] border-[#d5b579]'
+                            : 'bg-[#080B14] border-slate-800 hover:border-[#d4a24c]/40 hover:bg-[#0D1222]'
                         }`}
                       >
                         <div>
                           <div className="flex items-center justify-between mb-1.5">
-                            <span className="text-[9px] font-tech uppercase text-amber-400/90 font-bold tracking-wider">
+                            <span className="text-[9px] font-tech uppercase text-[#e8bd76]/90 font-bold tracking-wider">
                               {slotMeta.name}
                             </span>
                             {item && (
@@ -385,23 +385,23 @@ export const RightProgressionPanel: React.FC<RightProgressionPanelProps> = ({
                           </div>
 
                           <div className="flex items-center gap-2">
-                            <div className={`w-11 h-11 rounded-xl bg-black/90 border flex items-center justify-center shrink-0 overflow-hidden shadow-inner relative transition-transform group-hover:scale-105 ${
-                              isSelected ? 'border-amber-400/80 shadow-[0_0_10px_rgba(245,158,11,0.3)]' : 'border-slate-800'
+                            <div className={`w-11 h-11 rounded-md bg-black/90 border flex items-center justify-center shrink-0 overflow-hidden shadow-inner relative transition-transform group-hover:scale-105 ${
+                              isSelected ? 'border-[#d5b579]/65 ' : 'border-slate-800'
                             }`}>
                               <img
                                 src={relicCfg.primary}
                                 alt={slotMeta.name}
                                 onError={(e) => {
-                                  (e.target as HTMLImageElement).src = relicCfg.fallback;
+                                  if (!e.currentTarget.src.endsWith(relicCfg.fallback.slice(1))) e.currentTarget.src = relicCfg.fallback;
                                 }}
-                                className="w-9 h-9 object-contain drop-shadow"
+                                className="w-full h-full object-contain brightness-125"
                               />
                             </div>
                             <div className="min-w-0 flex-1">
                               <div className={`font-bold text-[11px] line-clamp-2 leading-snug min-h-[26px] ${rMeta?.textColor || 'text-slate-200'}`}>
                                 {item ? item.name : relicCfg.title}
                               </div>
-                              <div className="text-[10px] font-tech text-cyan-300 font-bold mt-1 tracking-tight truncate">
+                              <div className="text-[10px] font-tech text-[#e8bd76] font-bold mt-1 tracking-tight truncate">
                                 {formatItemDisplayStat(item, slotKey).displayValue}
                               </div>
                             </div>
@@ -410,7 +410,7 @@ export const RightProgressionPanel: React.FC<RightProgressionPanelProps> = ({
 
                         {/* Level & Socket Pips with Real Gems */}
                         <div className="mt-2 pt-1 border-t border-slate-800/80 flex items-center justify-between text-[9px] font-tech">
-                          <span className="text-amber-300 font-mono font-bold flex items-center gap-1">
+                          <span className="text-[#e8bd76] font-mono font-bold flex items-center gap-1">
                             Lv.{itemLvl}<span className="text-slate-500">/20</span>
                           </span>
                           {/* Socket Pips */}
@@ -423,10 +423,10 @@ export const RightProgressionPanel: React.FC<RightProgressionPanelProps> = ({
                                 return (
                                   <span
                                     key={sIdx}
-                                    className="w-3 h-3 rounded-full bg-slate-950 border border-slate-800/80 text-[7px] text-slate-700 flex items-center justify-center"
+                                    className="w-3 h-3 rounded-full bg-[#060914] border border-slate-800/80 text-[7px] text-slate-700 flex items-center justify-center"
                                     title="Lỗ khảm bị khóa"
                                   >
-                                    🔒
+
                                   </span>
                                 );
                               }
@@ -450,7 +450,7 @@ export const RightProgressionPanel: React.FC<RightProgressionPanelProps> = ({
                               return (
                                 <span
                                   key={sIdx}
-                                  className="w-3 h-3 rounded-full border border-dashed border-cyan-400/80 bg-cyan-950/40 text-[7px] text-cyan-300 flex items-center justify-center"
+                                  className="w-3 h-3 rounded-full border border-dashed border-cyan-400/80 bg-cyan-950/40 text-[7px] text-[#e8bd76] flex items-center justify-center"
                                   title="Lỗ khảm trống"
                                 >
                                   ○
@@ -498,23 +498,24 @@ export const RightProgressionPanel: React.FC<RightProgressionPanelProps> = ({
                 itemLvl >= 20;
 
               return (
-                <div className="p-3 rounded-xl bg-[#090C15] border border-amber-500/40 space-y-3 shadow-xl">
+                <div className="p-3 rounded-md bg-[#090C15] border border-[#d4a24c]/40 space-y-3 shadow-xl">
                   {/* Item Header */}
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-center gap-3">
-                      <div className="w-14 h-14 rounded-2xl bg-black/95 border-2 border-amber-500/60 flex items-center justify-center shrink-0 overflow-hidden shadow-xl shadow-amber-500/10 relative group">
+                      <div className="w-14 h-14 rounded-md bg-black/95 border-2 border-[#d4a24c]/60 flex items-center justify-center shrink-0 overflow-hidden shadow-xl shadow-amber-500/10 relative group">
                         <img
-                          src={getRelicArt(selectedSlotKey).primary}
+                          src={getRelicArt(selectedSlotKey, item.rarity).primary}
                           alt={slotMeta.name}
                           onError={(e) => {
-                            (e.target as HTMLImageElement).src = getRelicArt(selectedSlotKey).fallback;
+                            const fallback = getRelicArt(selectedSlotKey).fallback;
+                            if (!e.currentTarget.src.endsWith(fallback.slice(1))) e.currentTarget.src = fallback;
                           }}
-                          className="w-11 h-11 object-contain drop-shadow group-hover:scale-110 transition-transform"
+                          className="w-full h-full object-contain brightness-125 group-hover:scale-110 transition-transform"
                         />
                       </div>
                       <div>
                         <div className="flex items-center gap-1.5">
-                          <span className="text-[10px] font-tech text-amber-400 font-bold uppercase tracking-wider">
+                          <span className="text-[10px] font-tech text-[#e8bd76] font-bold uppercase tracking-wider">
                             {slotMeta.name}
                           </span>
                           <span className={`text-[9px] px-1.5 py-0.2 rounded font-tech font-bold uppercase ${rMeta.badgeBg}`}>
@@ -524,11 +525,11 @@ export const RightProgressionPanel: React.FC<RightProgressionPanelProps> = ({
                         <h4 className={`text-sm font-bold leading-tight ${rMeta.textColor}`}>
                           {item.name}
                         </h4>
-                        <div className="text-[11px] font-tech text-cyan-300 font-bold mt-0.5">
-                          {formatItemDisplayStat(item, selectedSlotKey).statLabel}: <span className="text-amber-300 font-mono">{formatItemDisplayStat(item, selectedSlotKey).displayValue}</span>
+                        <div className="text-[11px] font-tech text-[#e8bd76] font-bold mt-0.5">
+                          {formatItemDisplayStat(item, selectedSlotKey).statLabel}: <span className="text-[#e8bd76] font-mono">{formatItemDisplayStat(item, selectedSlotKey).displayValue}</span>
                         </div>
                         <div className="text-[9.5px] text-slate-400 font-sans mt-0.5">
-                          ℹ️ {formatItemDisplayStat(item, selectedSlotKey).explanation}
+                          {formatItemDisplayStat(item, selectedSlotKey).explanation}
                         </div>
                       </div>
                     </div>
@@ -541,19 +542,19 @@ export const RightProgressionPanel: React.FC<RightProgressionPanelProps> = ({
                   )}
 
                   {/* MODULE A: TÔI LUYỆN THÉP (TEMPERING LV.1 -> 20) */}
-                  <div className="p-2.5 rounded-xl bg-[#0E1322] border border-slate-800 space-y-2">
+                  <div className="p-2.5 rounded-md bg-[#0E1322] border border-slate-800 space-y-2">
                     <div className="flex items-center justify-between text-xs font-tech">
                       <span className="flex items-center gap-1.5 font-bold text-slate-200">
-                        <Hammer className="w-3.5 h-3.5 text-amber-400" />
+                        <Hammer className="w-3.5 h-3.5 text-[#e8bd76]" />
                         TÔI LUYỆN CẤP ĐỘ KHÍ GIỚI:
                       </span>
-                      <span className="text-amber-300 font-mono font-bold">
+                      <span className="text-[#e8bd76] font-mono font-bold">
                         Cấp {itemLvl} / 20
                       </span>
                     </div>
 
                     {/* Level Progress Bar */}
-                    <div className="w-full bg-slate-950 h-2 rounded-full overflow-hidden border border-slate-800">
+                    <div className="w-full bg-[#060914] h-2 rounded-full overflow-hidden border border-slate-800">
                       <div
                         className="bg-gradient-to-r from-amber-500 via-orange-500 to-amber-300 h-full transition-all duration-300"
                         style={{ width: `${Math.min(100, (itemLvl / 20) * 100)}%` }}
@@ -564,12 +565,12 @@ export const RightProgressionPanel: React.FC<RightProgressionPanelProps> = ({
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1">
                         <div className="text-[10px] font-tech text-slate-400 flex items-center gap-2">
                           <span>Chi phí:</span>
-                          <span className="text-cyan-300 font-mono font-bold">
-                            {temperCost.ironDust} Bụi Thiết
+                          <span className="text-[#e8bd76] font-mono font-bold">
+                            {temperCost.ironDust} Mạt Sắt
                           </span>
                           <span>+</span>
-                          <span className="text-amber-300 font-mono font-bold">
-                            {temperCost.linhThach.toLocaleString()} LT
+                          <span className="text-[#e8bd76] font-mono font-bold">
+                            {temperCost.linhThach.toLocaleString()} TT
                           </span>
                           <span className="text-slate-500">|</span>
                           <span className="text-emerald-400 font-bold">
@@ -584,7 +585,7 @@ export const RightProgressionPanel: React.FC<RightProgressionPanelProps> = ({
                           className={`py-1.5 px-3 rounded-lg font-tech font-bold text-xs tracking-wider transition-all flex items-center justify-center gap-1.5 ${
                             canAffordTemper
                               ? 'bg-amber-400 hover:bg-amber-300 text-slate-950 cursor-pointer shadow-md shadow-amber-500/20 active:scale-95'
-                              : 'bg-slate-900 border border-slate-800 text-slate-500 cursor-not-allowed opacity-60'
+                              : 'bg-[#0c101a] border border-slate-800 text-slate-500 cursor-not-allowed opacity-60'
                           }`}
                         >
                           <Hammer className="w-3.5 h-3.5" />
@@ -592,28 +593,28 @@ export const RightProgressionPanel: React.FC<RightProgressionPanelProps> = ({
                         </button>
                       </div>
                     ) : (
-                      <div className="p-1.5 rounded-lg bg-amber-500/10 border border-amber-500/30 text-center text-[10.5px] font-tech text-amber-300 font-bold">
-                        ⚡ ĐÃ ĐẠT CỰC HẠN CẤP 20/20 · SẴN SÀNG THỐI HỎA ĐỘT PHÁ BẬC!
+                      <div className="p-1.5 rounded-lg bg-amber-500/10 border border-[#d4a24c]/30 text-center text-[10.5px] font-tech text-[#e8bd76] font-bold">
+                        ĐÃ ĐẠT CỰC HẠN CẤP 20/20 · SẴN SÀNG THỐI HỎA ĐỘT PHÁ BẬC!
                       </div>
                     )}
                   </div>
 
                   {/* MODULE B: THỐI HỎA ĐỘT PHÁ BẬC (MULTI-TIER ASCENSION) */}
                   {ascensionCost && (
-                    <div className="p-2.5 rounded-xl bg-gradient-to-r from-purple-950/40 via-red-950/30 to-purple-950/40 border border-purple-500/40 space-y-2">
+                    <div className="p-2.5 rounded-md bg-gradient-to-r from-purple-950/40 via-red-950/30 to-purple-950/40 border border-purple-500/40 space-y-2">
                       <div className="flex items-center justify-between text-xs font-tech">
-                        <span className="flex items-center gap-1.5 font-bold text-purple-200">
-                          <Sparkles className="w-3.5 h-3.5 text-purple-400 animate-spin" />
+                        <span className="flex items-center gap-1.5 font-bold text-[#e8bd76]">
+                          <Sparkles className="w-3.5 h-3.5 text-[#e8bd76] animate-spin" />
                           THỐI HỎA ĐỘT PHÁ PHẨM BẬC:
                         </span>
-                        <span className="text-amber-300 font-bold font-mono">
+                        <span className="text-[#e8bd76] font-bold font-mono">
                           Tiến Lên {ascensionCost.targetTierName}
                         </span>
                       </div>
 
                       <div className="text-[10px] font-tech text-slate-300 flex items-center gap-2 flex-wrap">
                         <span>Đột phá sẽ khai mở:</span>
-                        <span className="text-cyan-300 font-bold bg-cyan-950/60 px-1.5 py-0.5 rounded border border-cyan-500/40">
+                        <span className="text-[#e8bd76] font-bold bg-cyan-950/60 px-1.5 py-0.5 rounded border border-cyan-500/40">
                           +1 Lỗ Khảm Phù Thạch
                         </span>
                         <span>&amp;</span>
@@ -625,17 +626,17 @@ export const RightProgressionPanel: React.FC<RightProgressionPanelProps> = ({
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1 border-t border-purple-900/50">
                         <div className="text-[10px] font-tech text-slate-400 flex items-center gap-2 flex-wrap">
                           <span>Chi phí:</span>
-                          <span className="text-cyan-300 font-mono font-bold">
+                          <span className="text-[#e8bd76] font-mono font-bold">
                             {ascensionCost.ironDust.toLocaleString()} Bụi
                           </span>
                           <span>+</span>
-                          <span className="text-amber-300 font-mono font-bold">
-                            {ascensionCost.tinhHoa} Tinh Hoa
+                          <span className="text-[#e8bd76] font-mono font-bold">
+                            {ascensionCost.tinhHoa} Hỏa Tủy
                           </span>
                           {ascensionCost.celestialStars > 0 && (
                             <>
                               <span>+</span>
-                              <span className="text-purple-300 font-mono font-bold">
+                              <span className="text-[#e8bd76] font-mono font-bold">
                                 {ascensionCost.celestialStars} Thiên Tinh
                               </span>
                             </>
@@ -649,12 +650,12 @@ export const RightProgressionPanel: React.FC<RightProgressionPanelProps> = ({
                           className={`py-2 px-3 rounded-lg font-tech font-bold text-xs tracking-wider transition-all flex items-center justify-center gap-1.5 ${
                             canAffordAscension
                               ? 'bg-gradient-to-r from-red-600 via-purple-600 to-amber-500 hover:brightness-125 text-white shadow-lg shadow-purple-500/30 cursor-pointer active:scale-95 animate-pulse'
-                              : 'bg-slate-900 border border-slate-800 text-slate-500 cursor-not-allowed opacity-60'
+                              : 'bg-[#0c101a] border border-slate-800 text-slate-500 cursor-not-allowed opacity-60'
                           }`}
                         >
-                          <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+                          <Sparkles className="w-3.5 h-3.5 text-[#e8bd76]" />
                           <span>
-                            {itemLvl < 20 ? 'CẦN ĐẠT CẤP 20 ĐỂ ĐỘT PHÁ' : '🔥 THỐI HỎA ĐỘT PHÁ BẬC'}
+                            {itemLvl < 20 ? 'CẦN ĐẠT CẤP 20 ĐỂ ĐỘT PHÁ' : 'THỐI HỎA ĐỘT PHÁ BẬC'}
                           </span>
                         </button>
                       </div>
@@ -662,10 +663,10 @@ export const RightProgressionPanel: React.FC<RightProgressionPanelProps> = ({
                   )}
 
                   {/* MODULE C: KHẢM NẠM PHÙ THẠCH (SOCKETS) */}
-                  <div className="p-2.5 rounded-xl bg-[#0E1322] border border-cyan-500/30 space-y-2">
+                  <div className="p-2.5 rounded-md bg-[#0E1322] border border-cyan-500/30 space-y-2">
                     <div className="flex items-center justify-between text-xs font-tech">
-                      <span className="flex items-center gap-1.5 font-bold text-cyan-300">
-                        <Gem className="w-3.5 h-3.5 text-cyan-400" />
+                      <span className="flex items-center gap-1.5 font-bold text-[#e8bd76]">
+                        <Gem className="w-3.5 h-3.5 text-[#e8bd76]" />
                         KHẢM NẠM PHÙ THẠCH THƯỢNG CỔ:
                       </span>
                       <span className="text-slate-400 font-mono text-[10px]">
@@ -697,7 +698,7 @@ export const RightProgressionPanel: React.FC<RightProgressionPanelProps> = ({
                           return (
                             <div
                               key={sIdx}
-                              className="p-2 rounded-xl bg-[#070A14] border border-slate-700/80 flex items-center justify-between gap-2 shadow-inner"
+                              className="p-2 rounded-md bg-[#070A14] border border-slate-700/80 flex items-center justify-between gap-2 shadow-inner"
                               style={{ borderLeftColor: gem.color, borderLeftWidth: '3px' }}
                             >
                               <div className="flex items-center gap-2 min-w-0 flex-1">
@@ -716,7 +717,7 @@ export const RightProgressionPanel: React.FC<RightProgressionPanelProps> = ({
                                     <span className="text-[10px] font-bold text-slate-200 truncate">
                                       {gem.name}
                                     </span>
-                                    <span className="text-[8px] font-tech px-1 rounded bg-slate-800 text-cyan-300 font-mono">
+                                    <span className="text-[8px] font-tech px-1 rounded bg-slate-800 text-[#e8bd76] font-mono">
                                       +{gem.value} {gem.statLabel}
                                     </span>
                                   </div>
@@ -740,13 +741,13 @@ export const RightProgressionPanel: React.FC<RightProgressionPanelProps> = ({
                         return (
                           <div
                             key={sIdx}
-                            className="p-2 rounded-lg bg-cyan-950/20 border border-dashed border-cyan-500/40 text-[10px] font-tech text-cyan-300 flex items-center justify-between"
+                            className="p-2 rounded-lg bg-cyan-950/20 border border-dashed border-cyan-500/40 text-[10px] font-tech text-[#e8bd76] flex items-center justify-between"
                           >
                             <div className="flex items-center gap-1.5">
                               <span className="w-2.5 h-2.5 rounded-full border border-dashed border-cyan-400 flex items-center justify-center text-[7px]">○</span>
                               <span>Lỗ Khảm #{sIdx + 1} (Trống)</span>
                             </div>
-                            <span className="text-[9px] text-amber-300 italic">
+                            <span className="text-[9px] text-[#e8bd76] italic">
                               Chọn ngọc bên dưới để khảm
                             </span>
                           </div>
@@ -763,13 +764,13 @@ export const RightProgressionPanel: React.FC<RightProgressionPanelProps> = ({
                       </div>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-1 font-tech text-[10px]">
                         {item.prefixes.map((p) => (
-                          <div key={p.id} className="p-1.5 rounded bg-amber-500/10 border border-amber-500/20 text-amber-200 flex items-center justify-between">
+                          <div key={p.id} className="p-1.5 rounded bg-amber-500/10 border border-[#d4a24c]/20 text-[#e8bd76] flex items-center justify-between">
                             <span className="font-bold">[{p.name}]</span>
                             <span>{p.label}</span>
                           </div>
                         ))}
                         {item.suffixes.map((s) => (
-                          <div key={s.id} className="p-1.5 rounded bg-purple-500/10 border border-purple-500/20 text-purple-200 flex items-center justify-between">
+                          <div key={s.id} className="p-1.5 rounded bg-purple-500/10 border border-purple-500/20 text-[#e8bd76] flex items-center justify-between">
                             <span className="font-bold">[{s.name}]</span>
                             <span>{s.label}</span>
                           </div>
@@ -780,7 +781,7 @@ export const RightProgressionPanel: React.FC<RightProgressionPanelProps> = ({
 
                   {/* Quenching / Elemental Seasoning */}
                   <div className="pt-2 border-t border-slate-800 space-y-1.5">
-                    <div className="flex items-center justify-between text-[11px] font-tech text-amber-300">
+                    <div className="flex items-center justify-between text-[11px] font-tech text-[#e8bd76]">
                       <span className="flex items-center gap-1 font-bold">
                         <Flame className="w-3.5 h-3.5 text-orange-400" />
                         NGHI THỨC TÔI LỬA NGUYÊN TỐ:
@@ -790,7 +791,7 @@ export const RightProgressionPanel: React.FC<RightProgressionPanelProps> = ({
                           ✓ {QUENCH_OPTIONS.find((q) => q.type === item.quench)?.name.split(' ')[1] || 'ĐÃ TÔI LỬA'}
                         </span>
                       ) : (
-                        <span className="text-[10px] text-slate-400 font-mono">150 LT + 1 TH</span>
+                        <span className="text-[10px] text-slate-400 font-mono">150 TT + 1 TH</span>
                       )}
                     </div>
 
@@ -809,8 +810,8 @@ export const RightProgressionPanel: React.FC<RightProgressionPanelProps> = ({
                               isApplied
                                 ? 'bg-emerald-950/40 border-emerald-500/60 text-emerald-300 ring-1 ring-emerald-500/30'
                                 : canAfford
-                                ? 'bg-slate-900/60 border-slate-700 hover:border-amber-400 cursor-pointer active:scale-95 text-slate-200'
-                                : 'bg-slate-900/20 border-slate-800 text-slate-500 cursor-not-allowed opacity-60'
+                                ? 'bg-[#0c101a]/60 border-slate-700 hover:border-amber-400 cursor-pointer active:scale-95 text-slate-200'
+                                : 'bg-[#0c101a]/20 border-slate-800 text-slate-500 cursor-not-allowed opacity-60'
                             }`}
                             title={`${q.name}: ${q.bonusDesc}`}
                           >
@@ -819,7 +820,7 @@ export const RightProgressionPanel: React.FC<RightProgressionPanelProps> = ({
                               {q.name.split(' ')[1]}
                             </span>
                             <span className="text-[9px] font-mono text-slate-400">
-                              {isApplied ? 'Đang dùng' : '150 LT'}
+                              {isApplied ? 'Đang dùng' : '150 TT'}
                             </span>
                           </button>
                         );
@@ -842,9 +843,9 @@ export const RightProgressionPanel: React.FC<RightProgressionPanelProps> = ({
               </div>
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
                 <div className="flex items-center gap-1.5 text-xs font-tech">
-                  <Gem className="w-3.5 h-3.5 text-cyan-400" />
+                  <Gem className="w-3.5 h-3.5 text-[#e8bd76]" />
                   <span className="font-bold text-slate-200">TÚI PHÙ THẠCH THƯỢNG CỔ</span>
-                  <span className="text-[10px] text-amber-300 font-mono">
+                  <span className="text-[10px] text-[#e8bd76] font-mono">
                     [{runePouch.length} Viên Ngọc]
                   </span>
                 </div>
@@ -856,14 +857,14 @@ export const RightProgressionPanel: React.FC<RightProgressionPanelProps> = ({
                       elem === 'all'
                         ? `Tất cả (${runePouch.length})`
                         : elem === 'thunder'
-                        ? `⚡ Lôi (${runePouch.filter((g) => g.type === 'thunder').length})`
+                        ? `Lôi (${runePouch.filter((g) => g.type === 'thunder').length})`
                         : elem === 'fire'
-                        ? `🔥 Hỏa (${runePouch.filter((g) => g.type === 'fire').length})`
+                        ? `Hỏa (${runePouch.filter((g) => g.type === 'fire').length})`
                         : elem === 'gravity'
-                        ? `⛰️ Sơn (${runePouch.filter((g) => g.type === 'gravity').length})`
+                        ? `Sơn (${runePouch.filter((g) => g.type === 'gravity').length})`
                         : elem === 'mystic'
-                        ? `🎵 Âm (${runePouch.filter((g) => g.type === 'mystic').length})`
-                        : `🌟 Vận (${runePouch.filter((g) => g.type === 'fortune').length})`;
+                        ? `Âm (${runePouch.filter((g) => g.type === 'mystic').length})`
+                        : `Vận (${runePouch.filter((g) => g.type === 'fortune').length})`;
 
                     const isActive = gemPouchFilter === elem;
 
@@ -887,7 +888,7 @@ export const RightProgressionPanel: React.FC<RightProgressionPanelProps> = ({
 
               {/* Gem Cards Grid */}
               {runePouch.length === 0 ? (
-                <div className="p-4 rounded-xl bg-[#070912] border border-slate-800/80 text-center space-y-1">
+                <div className="p-4 rounded-md bg-[#070912] border border-slate-800/80 text-center space-y-1">
                   <div className="text-xs font-tech text-slate-300 font-bold">
                     Túi Phù Thạch Hiện Đang Trống
                   </div>
@@ -896,7 +897,7 @@ export const RightProgressionPanel: React.FC<RightProgressionPanelProps> = ({
                   </p>
                 </div>
               ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-72 overflow-y-auto p-1.5 rounded-xl bg-[#070912] border border-slate-800/90">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-72 overflow-y-auto p-1.5 rounded-md bg-[#070912] border border-slate-800/90">
                   {runePouch
                     .filter((gem) => (gemPouchFilter === 'all' ? true : gem.type === gemPouchFilter))
                     .map((gem) => {
@@ -910,12 +911,12 @@ export const RightProgressionPanel: React.FC<RightProgressionPanelProps> = ({
                       return (
                         <div
                           key={gem.id}
-                          className="p-2.5 rounded-xl bg-gradient-to-b from-[#0E1324] to-[#080B14] border border-slate-800 hover:border-cyan-500/50 flex flex-col justify-between gap-2 shadow-lg transition-all"
+                          className="p-2.5 rounded-md bg-gradient-to-b from-[#0E1324] to-[#080B14] border border-slate-800 hover:border-cyan-500/50 flex flex-col justify-between gap-2 shadow-lg transition-all"
                           style={{ borderTopColor: gem.color, borderTopWidth: '3px' }}
                         >
                           <div className="flex items-start gap-2.5">
                             <div
-                              className="w-11 h-11 rounded-xl bg-black/90 border flex items-center justify-center shrink-0 overflow-hidden shadow-inner p-1 relative"
+                              className="w-11 h-11 rounded-md bg-black/90 border flex items-center justify-center shrink-0 overflow-hidden shadow-inner p-1 relative"
                               style={{ borderColor: `${gem.color}60` }}
                             >
                               <img
@@ -936,7 +937,7 @@ export const RightProgressionPanel: React.FC<RightProgressionPanelProps> = ({
                                   {gem.tier}
                                 </span>
                               </div>
-                              <div className="text-[9.5px] font-tech text-cyan-300 font-mono mt-0.5">
+                              <div className="text-[9.5px] font-tech text-[#e8bd76] font-mono mt-0.5">
                                 +{gem.value} {gem.statLabel}
                               </div>
                               <div className="text-[8.5px] text-slate-400 mt-0.5 line-clamp-2 leading-tight">
@@ -977,7 +978,8 @@ export const RightProgressionPanel: React.FC<RightProgressionPanelProps> = ({
         {/* ================================================================= */}
         {activeTab === 'upgrades' && (
           <div className="space-y-2.5">
-            {autoForgeSettings && autoForgeSnapshot && (() => {
+            <p className="text-sm text-[#f0c472]">Tổng cấp lò {getTotalForgeLevel(upgrades)} · Mở W ở cấp 3, E ở cấp 7 và R ở cấp 12.</p>
+            {getTotalForgeLevel(upgrades) >= 3 && autoForgeSettings && autoForgeSnapshot && (() => {
               const totalForgeLv = getTotalForgeLevel(upgrades);
               const tiers: Array<{
                 key: keyof AutoForgeSettings;
@@ -1005,17 +1007,17 @@ export const RightProgressionPanel: React.FC<RightProgressionPanelProps> = ({
                 },
               ];
               return (
-                <div className="rounded-xl p-2.5 border border-cyan-500/35 bg-gradient-to-br from-slate-950/90 via-[#07131d]/90 to-slate-900/90 shadow-inner">
+                <div className="rounded-md p-2.5 border border-cyan-500/35 bg-gradient-to-br from-slate-950/90 via-[#07131d]/90 to-slate-900/90 shadow-inner">
                   <div className="flex items-center justify-between gap-2 mb-2">
                     <div>
-                      <div className="text-[11px] font-bold uppercase tracking-wider text-cyan-300">
-                        🤖 Tự Động Hóa Lò Rèn
+                      <div className="text-[11px] font-bold uppercase tracking-wider text-[#e8bd76]">
+                        Tự Động Hóa Lò Rèn
                       </div>
                       <div className="text-[10px] text-slate-400">
-                        Tổng cấp Lò: <span className="text-amber-300 font-semibold">{totalForgeLv}</span> · Auto DPS:{' '}
-                        <span className="text-cyan-200 font-semibold">{Math.round(autoForgeSnapshot.dps).toLocaleString()}</span> ·{' '}
+                        Tổng cấp Lò: <span className="text-[#e8bd76] font-semibold">{totalForgeLv}</span> · Auto DPS:{' '}
+                        <span className="text-[#e8bd76] font-semibold">{Math.round(autoForgeSnapshot.dps).toLocaleString()}</span> ·{' '}
                         <span className="text-emerald-300 font-semibold">
-                          +{Math.round(autoForgeSnapshot.linhThachPerSec * 60).toLocaleString()} LT/phút
+                          +{Math.round(autoForgeSnapshot.linhThachPerSec * 60).toLocaleString()} TT/phút
                         </span>
                       </div>
                     </div>
@@ -1029,13 +1031,13 @@ export const RightProgressionPanel: React.FC<RightProgressionPanelProps> = ({
                           key={tier.key}
                           className={`flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 border ${
                             unlocked
-                              ? 'bg-slate-900/75 border-cyan-500/25'
-                              : 'bg-slate-950/60 border-slate-800/80 opacity-70'
+                              ? 'bg-[#0c101a]/75 border-cyan-500/25'
+                              : 'bg-[#060914]/60 border-slate-800/80 opacity-70'
                           }`}
                         >
                           <div className="min-w-0">
                             <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-200">
-                              <span className="px-1 py-0.5 rounded bg-slate-800 text-[9px] text-amber-300 font-mono">
+                              <span className="px-1 py-0.5 rounded bg-slate-800 text-[9px] text-[#e8bd76] font-mono">
                                 Lv.{tier.unlockLv}
                               </span>
                               <span className="truncate">{tier.title}</span>
@@ -1048,9 +1050,9 @@ export const RightProgressionPanel: React.FC<RightProgressionPanelProps> = ({
                             onClick={() => onToggleAutoForge?.(tier.key)}
                             className={`shrink-0 px-2 py-1 rounded-md text-[10px] font-bold border transition-all ${
                               !unlocked
-                                ? 'bg-slate-900 text-slate-500 border-slate-800 cursor-not-allowed'
+                                ? 'bg-[#0c101a] text-slate-500 border-slate-800 cursor-not-allowed'
                                 : enabled
-                                ? 'bg-cyan-500/20 text-cyan-200 border-cyan-400/60 hover:bg-cyan-500/30 cursor-pointer'
+                                ? 'bg-cyan-500/20 text-[#e8bd76] border-cyan-400/60 hover:bg-cyan-500/30 cursor-pointer'
                                 : 'bg-slate-800 text-slate-300 border-slate-700 hover:border-cyan-500/40 cursor-pointer'
                             }`}
                           >
@@ -1077,9 +1079,9 @@ export const RightProgressionPanel: React.FC<RightProgressionPanelProps> = ({
               } else if (up.id === 'thunder_quench_oil') {
                 currentBonusText = `Hiện tại: +${up.level} DMG thực tế`;
               } else if (up.id === 'nine_heavens_bellows') {
-                currentBonusText = `Hiện tại: +${up.level * 4}% tốc độ Hỏa Hầu`;
+                currentBonusText = `Hiện tại: +${up.level * 4}% tốc độ Nhiệt`;
               } else if (up.id === 'ancient_anvil_rune') {
-                currentBonusText = `Hiện tại: +${Math.floor(up.level / 2)} Linh Thạch & +${Math.floor(
+                currentBonusText = `Hiện tại: +${Math.floor(up.level / 2)} Tinh Thạch & +${Math.floor(
                   up.level / 4
                 )}% Phá Giáp`;
               }
@@ -1087,16 +1089,16 @@ export const RightProgressionPanel: React.FC<RightProgressionPanelProps> = ({
               return (
                 <div
                   key={up.id}
-                  className="p-3 rounded-xl bg-[#080A10] border border-slate-800 hover:border-slate-700 transition-colors"
+                  className="p-3 rounded-md bg-[#080A10] border border-slate-800 hover:border-slate-700 transition-colors"
                 >
                   <div className="flex items-start justify-between gap-2 mb-1.5">
                     <div>
-                      <h4 className="font-semibold text-xs text-amber-300 font-tech">
+                      <h4 className="font-semibold text-xs text-[#e8bd76] font-tech">
                         {up.name}
                       </h4>
                       <p className="text-[11px] text-slate-400">{up.subtitle}</p>
                     </div>
-                    <span className="text-[11px] font-tech text-cyan-400 font-bold whitespace-nowrap">
+                    <span className="text-[11px] font-tech text-[#e8bd76] font-bold whitespace-nowrap">
                       Cấp {up.level}/{up.maxLevel}
                     </span>
                   </div>
@@ -1107,15 +1109,15 @@ export const RightProgressionPanel: React.FC<RightProgressionPanelProps> = ({
 
                   {isEqLocked && (
                     <div className="text-[10px] text-red-400 font-tech mb-2 px-2 py-1 rounded bg-red-950/30 border border-red-500/30">
-                      🔒 Lệch Cấp Lò Rèn (hơn 15 cấp so với Cấp {eqCheck.minLevel}). Hãy nâng cấp các hạng mục khác!
+                      Lệch Cấp Lò Rèn (hơn 15 cấp so với Cấp {eqCheck.minLevel}). Hãy nâng cấp các hạng mục khác!
                     </div>
                   )}
 
                   <div className="flex items-center justify-between pt-2 border-t border-slate-800/80">
                     <div className="text-xs font-tech text-slate-300">
                       Chi phí:{' '}
-                      <span className="text-cyan-300 font-bold">
-                        {cost.toLocaleString('en-US')} LT
+                      <span className="text-[#e8bd76] font-bold">
+                        {cost.toLocaleString('en-US')} TT
                       </span>
                     </div>
 
@@ -1131,7 +1133,7 @@ export const RightProgressionPanel: React.FC<RightProgressionPanelProps> = ({
                     >
                       {up.level >= up.maxLevel
                         ? 'ĐẠT TỐI ĐA'
-                        : `Rèn Cấp · ${cost.toLocaleString('en-US')} LT`}
+                        : `Rèn Cấp · ${cost.toLocaleString('en-US')} TT`}
                     </button>
                   </div>
                 </div>
@@ -1154,16 +1156,16 @@ export const RightProgressionPanel: React.FC<RightProgressionPanelProps> = ({
                 : 100;
 
               return (
-                <div className="p-3 rounded-xl bg-gradient-to-br from-[#0c0f18] to-[#141a29] border border-amber-500/30 shadow-lg">
+                <div className="p-3 rounded-md bg-gradient-to-br from-[#0c0f18] to-[#141a29] border border-[#d4a24c]/30 shadow-lg">
                   <div className="flex items-center justify-between gap-2 mb-1.5">
                     <div className="flex items-center gap-2">
                       <span className="text-xl">{forgerRank.badge}</span>
                       <div>
                         <div className="flex items-center gap-1.5">
-                          <h4 className="font-tech font-bold text-sm text-amber-300">
+                          <h4 className="font-tech font-bold text-sm text-[#e8bd76]">
                             {forgerRank.title}
                           </h4>
-                          <span className="text-[10px] font-tech px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-300 font-bold border border-amber-400/30">
+                          <span className="text-[10px] font-tech px-1.5 py-0.5 rounded bg-amber-400/20 text-[#e8bd76] font-bold border border-amber-400/30">
                             BẬC {forgerRank.tier}/4
                           </span>
                         </div>
@@ -1174,8 +1176,8 @@ export const RightProgressionPanel: React.FC<RightProgressionPanelProps> = ({
                     </div>
 
                     <div className="text-right">
-                      <div className="text-[10px] font-tech text-slate-400">Tinh Hoa Thần Hồn</div>
-                      <div className="text-sm font-bold text-amber-400 font-tech">
+                      <div className="text-[10px] font-tech text-slate-400">Hỏa Tủy Thần Hồn</div>
+                      <div className="text-sm font-bold text-[#e8bd76] font-tech">
                         {tinhHoa} TH
                       </div>
                     </div>
@@ -1186,13 +1188,13 @@ export const RightProgressionPanel: React.FC<RightProgressionPanelProps> = ({
                     <div className="space-y-1 mt-2 pt-2 border-t border-slate-800">
                       <div className="flex items-center justify-between text-[10px] font-tech">
                         <span className="text-slate-400">
-                          Thăng bậc: <b className="text-cyan-300">{nextRank.title}</b>
+                          Thăng bậc: <b className="text-[#e8bd76]">{nextRank.title}</b>
                         </span>
-                        <span className="text-amber-300 font-bold">
+                        <span className="text-[#e8bd76] font-bold">
                           {formatInteger(playerTotalDamage)} / {formatInteger(nextRank.damageRequired)} DMG ({progressPct.toFixed(1)}%)
                         </span>
                       </div>
-                      <div className="h-1.5 w-full bg-slate-900 rounded-full overflow-hidden border border-slate-800">
+                      <div className="h-1.5 w-full bg-[#0c101a] rounded-full overflow-hidden border border-slate-800">
                         <div
                           className="h-full bg-gradient-to-r from-amber-500 to-amber-300 transition-all duration-300 shadow-sm shadow-amber-400/50"
                           style={{ width: `${progressPct}%` }}
@@ -1201,13 +1203,13 @@ export const RightProgressionPanel: React.FC<RightProgressionPanelProps> = ({
                     </div>
                   ) : (
                     <div className="mt-2 pt-1.5 border-t border-slate-800 text-[10px] font-tech text-emerald-400 font-bold text-center">
-                      👑 ĐÃ ĐẠT CẢNH GIỚI CAO NHẤT: TRẢM THIÊN THẦN TƯỢNG
+                      ĐÃ ĐẠT CẢNH GIỚI CAO NHẤT: TRẢM THIÊN THỢ CẢ
                     </div>
                   )}
 
                   {/* Passive buffs banner */}
-                  <div className="mt-2 px-2 py-1.5 rounded-lg bg-black/40 border border-slate-800/80 text-[11px] text-amber-200/90 font-tech">
-                    ⚡ {forgerRank.bonusDesc}
+                  <div className="mt-2 px-2 py-1.5 rounded-lg bg-black/40 border border-slate-800/80 text-[11px] text-[#e8bd76]/90 font-tech">
+                    {forgerRank.bonusDesc}
                   </div>
                 </div>
               );
@@ -1216,7 +1218,7 @@ export const RightProgressionPanel: React.FC<RightProgressionPanelProps> = ({
             {/* 2A. BẢN SẮC CĂN CƠ · HỆ PHÁI ĐÃ CHỌN CARD */}
             {playerClass && (
               <div
-                className="p-3 rounded-xl border flex flex-col gap-2.5 transition-all shadow-lg"
+                className="p-3 rounded-md border flex flex-col gap-2.5 transition-all shadow-lg"
                 style={{
                   backgroundColor: `${playerClass.color}15`,
                   borderColor: `${playerClass.color}50`,
@@ -1226,7 +1228,7 @@ export const RightProgressionPanel: React.FC<RightProgressionPanelProps> = ({
                   <div className="flex items-center gap-2">
                     <span className="text-xl">{playerClass.icon}</span>
                     <div>
-                      <h4 className="text-xs font-bold font-tech text-amber-300">
+                      <h4 className="text-xs font-bold font-tech text-[#e8bd76]">
                         {playerClass.name} · {playerClass.sectTitle}
                       </h4>
                       <div className="text-[10px] text-slate-400">
@@ -1234,7 +1236,7 @@ export const RightProgressionPanel: React.FC<RightProgressionPanelProps> = ({
                       </div>
                     </div>
                   </div>
-                  <span className="px-2 py-0.5 rounded text-[10px] font-tech font-bold bg-slate-900/90 border border-amber-500/30 text-amber-300/90 select-none">
+                  <span className="px-2 py-0.5 rounded text-[10px] font-tech font-bold bg-[#0c101a]/90 border border-[#d4a24c]/30 text-[#e8bd76]/90 select-none">
                     Độc Nhất Căn Cơ
                   </span>
                 </div>
@@ -1246,7 +1248,7 @@ export const RightProgressionPanel: React.FC<RightProgressionPanelProps> = ({
                     return (
                       <div
                         key={slotKey}
-                        className="p-1.5 rounded-lg bg-slate-950/80 border border-slate-800 flex flex-col items-center text-center gap-0.5"
+                        className="p-1.5 rounded-lg bg-[#060914]/80 border border-slate-800 flex flex-col items-center text-center gap-0.5"
                       >
                         <span
                           className="w-4 h-4 rounded text-[9px] font-bold flex items-center justify-center"
@@ -1257,8 +1259,8 @@ export const RightProgressionPanel: React.FC<RightProgressionPanelProps> = ({
                         <span className="text-[9px] font-semibold text-slate-200 truncate w-full">
                           {sk.name}
                         </span>
-                        <span className="text-[8px] text-cyan-400">
-                          {slotKey === 'Q' ? 'Cấp 1' : slotKey === 'W' ? 'Cấp 40' : slotKey === 'E' ? 'Cấp 100' : 'Cấp 200'}
+                        <span className="text-[8px] text-[#e8bd76]">
+                          Cấp {sk.unlockLevel}
                         </span>
                       </div>
                     );
@@ -1267,7 +1269,7 @@ export const RightProgressionPanel: React.FC<RightProgressionPanelProps> = ({
 
                 {/* 2 Sub-Classes Preview */}
                 <div className="text-[10px] font-tech text-slate-400 pt-1.5 border-t border-slate-800/80 flex items-center justify-between">
-                  <span className="text-purple-300">① {playerClass.subClasses.a.name}</span>
+                  <span className="text-[#e8bd76]">① {playerClass.subClasses.a.name}</span>
                   <span>·</span>
                   <span className="text-emerald-300">② {playerClass.subClasses.b.name}</span>
                   <span className="text-[9px] text-slate-500">(Mở Cấp 120)</span>
@@ -1279,19 +1281,19 @@ export const RightProgressionPanel: React.FC<RightProgressionPanelProps> = ({
             <div>
               <div className="text-xs font-tech text-slate-400 font-semibold px-1 mb-1.5 flex items-center justify-between">
                 <span>CÂY KỸ PHÁP TỨ THẾ:</span>
-                <span className="text-[10px] text-slate-500 font-mono">Dùng Tinh Hoa để lĩnh hội</span>
+                <span className="text-[10px] text-slate-500 font-mono">Dùng Hỏa Tủy để lĩnh hội</span>
               </div>
 
-              <div className="grid grid-cols-4 gap-1 p-1 bg-[#080A10] border border-slate-800 rounded-xl">
+              <div className="grid grid-cols-4 gap-1 p-1 bg-[#080A10] border border-slate-800 rounded-md">
                 {(['Q', 'W', 'E', 'R'] as StanceKey[]).map((stKey) => {
                   const st = HAMMER_STANCES[stKey];
                   const isSelected = selectedStanceTree === stKey;
                   const unlockedCount = stanceSkills.filter((s) => s.stance === stKey && s.unlocked).length;
 
                   const borderClasses = {
-                    Q: 'border-cyan-400 bg-cyan-950/50 text-cyan-300 shadow-cyan-500/20',
+                    Q: 'border-cyan-400 bg-cyan-950/50 text-[#e8bd76] shadow-cyan-500/20',
                     W: 'border-orange-500 bg-orange-950/50 text-orange-300 shadow-orange-500/20',
-                    E: 'border-purple-500 bg-purple-950/50 text-purple-300 shadow-purple-500/20',
+                    E: 'border-purple-500 bg-purple-950/50 text-[#e8bd76] shadow-purple-500/20',
                     R: 'border-emerald-500 bg-emerald-950/50 text-emerald-300 shadow-emerald-500/20',
                   }[stKey];
 
@@ -1307,7 +1309,7 @@ export const RightProgressionPanel: React.FC<RightProgressionPanelProps> = ({
                       className={`p-2 rounded-lg border text-center transition-all cursor-pointer flex flex-col items-center justify-center gap-0.5 ${
                         isSelected
                           ? `border-2 ${borderClasses} shadow-md`
-                          : 'border-slate-800 bg-slate-900/30 text-slate-400 hover:text-slate-200'
+                          : 'border-slate-800 bg-[#0c101a]/30 text-slate-400 hover:text-slate-200'
                       }`}
                     >
                       <span className="font-tech font-bold text-xs">[{stKey}]</span>
@@ -1333,12 +1335,12 @@ export const RightProgressionPanel: React.FC<RightProgressionPanelProps> = ({
                       key={node.id}
                       type="button"
                       onClick={() => setSelectedSkillNodeId(node.id)}
-                      className={`w-full p-2.5 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between gap-2.5 ${
+                      className={`w-full p-2.5 rounded-md border text-left transition-all cursor-pointer flex items-center justify-between gap-2.5 ${
                         node.unlocked
                           ? 'bg-emerald-950/20 border-emerald-500/40 hover:border-emerald-400'
                           : canUnlock
                           ? 'bg-amber-950/25 border-amber-400/50 hover:border-amber-300 ring-1 ring-amber-400/30'
-                          : 'bg-slate-900/30 border-slate-800 opacity-60'
+                          : 'bg-[#0c101a]/30 border-slate-800 opacity-60'
                       } ${isSelected ? 'ring-2 ring-cyan-400 shadow-lg shadow-cyan-500/20' : ''} ${
                         isMasterPerk ? 'border-amber-400/60 bg-gradient-to-r from-amber-950/30 via-purple-950/30 to-slate-900/40' : ''
                       }`}
@@ -1349,7 +1351,7 @@ export const RightProgressionPanel: React.FC<RightProgressionPanelProps> = ({
                             node.unlocked
                               ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
                               : isMasterPerk
-                              ? 'bg-amber-400/20 text-amber-300 border border-amber-400'
+                              ? 'bg-amber-400/20 text-[#e8bd76] border border-amber-400'
                               : 'bg-slate-800 text-slate-400 border border-slate-700'
                           }`}
                         >
@@ -1374,13 +1376,13 @@ export const RightProgressionPanel: React.FC<RightProgressionPanelProps> = ({
                       </div>
 
                       <div className="flex items-center gap-2 shrink-0">
-                        <span className="text-xs font-tech font-bold text-amber-300 whitespace-nowrap">
+                        <span className="text-xs font-tech font-bold text-[#e8bd76] whitespace-nowrap">
                           {node.costTinhHoa} TH
                         </span>
                         {node.unlocked ? (
                           <Check className="w-4 h-4 text-emerald-400 shrink-0" />
                         ) : canUnlock ? (
-                          <Sparkles className="w-4 h-4 text-amber-400 shrink-0 animate-pulse" />
+                          <Sparkles className="w-4 h-4 text-[#e8bd76] shrink-0 animate-pulse" />
                         ) : (
                           <Lock className="w-4 h-4 text-slate-500 shrink-0" />
                         )}
@@ -1411,7 +1413,7 @@ export const RightProgressionPanel: React.FC<RightProgressionPanelProps> = ({
               const notEnoughTH = tinhHoa < selectedSkill.costTinhHoa;
 
               return (
-                <div className="p-3.5 rounded-xl bg-[#080A10] border border-cyan-500/40 space-y-2.5 shadow-xl">
+                <div className="p-3.5 rounded-md bg-[#080A10] border border-cyan-500/40 space-y-2.5 shadow-xl">
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <div className="flex items-center gap-1.5">
@@ -1419,12 +1421,12 @@ export const RightProgressionPanel: React.FC<RightProgressionPanelProps> = ({
                           TẦNG {selectedSkill.tier} · [{selectedSkill.stance}] {HAMMER_STANCES[selectedSkill.stance].name}
                         </span>
                         {selectedSkill.tier === 5 && (
-                          <span className="text-[10px] font-tech px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-400/50 text-amber-300 font-bold">
+                          <span className="text-[10px] font-tech px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-400/50 text-[#e8bd76] font-bold">
                             MASTER PERK
                           </span>
                         )}
                       </div>
-                      <h4 className="font-tech font-bold text-sm text-amber-300 mt-1">
+                      <h4 className="font-tech font-bold text-sm text-[#e8bd76] mt-1">
                         {selectedSkill.name}
                       </h4>
                     </div>
@@ -1449,19 +1451,19 @@ export const RightProgressionPanel: React.FC<RightProgressionPanelProps> = ({
                     <div className="space-y-1 text-[11px] font-tech">
                       {needsParent && (
                         <div className="text-rose-400 flex items-center gap-1">
-                          <span>⚠️ Yêu cầu hoàn thành trước:</span>
+                          <span>Yêu cầu hoàn thành trước:</span>
                           <b className="text-slate-200">{parentNode?.name}</b>
                         </div>
                       )}
                       {needsRank && (
-                        <div className="text-amber-400 flex items-center gap-1">
-                          <span>⚠️ Yêu cầu Đẳng cấp:</span>
-                          <b className="text-amber-300">Cổ Đúc Sư (Bậc 3) trở lên</b>
+                        <div className="text-[#e8bd76] flex items-center gap-1">
+                          <span>Yêu cầu Đẳng cấp:</span>
+                          <b className="text-[#e8bd76]">Cổ Đúc Sư (Bậc 3) trở lên</b>
                         </div>
                       )}
                       {notEnoughTH && (
                         <div className="text-slate-400">
-                          Chi phí: <b className="text-amber-300">{selectedSkill.costTinhHoa} TH</b> (Bạn có {tinhHoa} TH)
+                          Chi phí: <b className="text-[#e8bd76]">{selectedSkill.costTinhHoa} TH</b> (Bạn có {tinhHoa} TH)
                         </div>
                       )}
                     </div>
@@ -1470,7 +1472,7 @@ export const RightProgressionPanel: React.FC<RightProgressionPanelProps> = ({
                   {/* Action Button */}
                   <div className="pt-2 border-t border-slate-800">
                     {selectedSkill.unlocked ? (
-                      <div className="w-full py-2 rounded-xl bg-emerald-950/30 border border-emerald-500/30 text-emerald-300 font-tech font-bold text-xs text-center">
+                      <div className="w-full py-2 rounded-md bg-emerald-950/30 border border-emerald-500/30 text-emerald-300 font-tech font-bold text-xs text-center">
                         ✓ KỸ PHÁP ĐÃ LĨNH HỘI & ĐANG KÍCH HOẠT VĨNH VIỄN
                       </div>
                     ) : (
@@ -1478,14 +1480,14 @@ export const RightProgressionPanel: React.FC<RightProgressionPanelProps> = ({
                         type="button"
                         disabled={!canUnlock}
                         onClick={() => onUnlockStanceSkill(selectedSkill.id)}
-                        className={`w-full py-2.5 px-3 rounded-xl font-tech font-bold text-xs tracking-wider transition-all flex items-center justify-center gap-2 ${
+                        className={`w-full py-2.5 px-3 rounded-md font-tech font-bold text-xs tracking-wider transition-all flex items-center justify-center gap-2 ${
                           canUnlock
                             ? 'bg-gradient-to-r from-amber-400 to-amber-300 hover:from-amber-300 hover:to-amber-200 text-slate-950 cursor-pointer shadow-lg shadow-amber-500/20 active:scale-95'
                             : 'bg-slate-800 text-slate-500 cursor-not-allowed border border-slate-700/50'
                         }`}
                       >
                         <Sparkles className="w-4 h-4" />
-                        <span>KHAI MỞ KỸ PHÁP · {selectedSkill.costTinhHoa} TINH HOA THẦN HỒN</span>
+                        <span>KHAI MỞ KỸ PHÁP · {selectedSkill.costTinhHoa} HỎA TỦY THẦN HỒN</span>
                       </button>
                     )}
                   </div>
@@ -1501,12 +1503,12 @@ export const RightProgressionPanel: React.FC<RightProgressionPanelProps> = ({
         {activeTab === 'leaderboard' && (
           <div className="space-y-2">
             <div className="text-[11px] font-tech text-slate-400 px-1 mb-1">
-              Bảng Vàng Vạn Dân · Cửu Trọng Thiên (Cập nhật thời gian thực):
+              {leaderboard.length ? 'Bảng xếp hạng theo tổng sát thương' : 'Chưa có dữ liệu xếp hạng từ máy chủ.'}
             </div>
 
             {leaderboard.map((entry, index) => {
               const isTop3 = index < 3;
-              const medalColors = ['text-amber-400', 'text-slate-300', 'text-amber-600'];
+              const medalColors = ['text-[#e8bd76]', 'text-slate-300', 'text-amber-600'];
               const dmgValue =
                 typeof entry.damage === 'number'
                   ? entry.damage
@@ -1515,7 +1517,7 @@ export const RightProgressionPanel: React.FC<RightProgressionPanelProps> = ({
               return (
                 <div
                   key={entry.id}
-                  className={`flex items-center justify-between p-2.5 rounded-xl border transition-all ${
+                  className={`flex items-center justify-between p-2.5 rounded-md border transition-all ${
                     entry.isPlayer
                       ? 'bg-amber-500/10 border-amber-400/50 ring-1 ring-amber-400/30'
                       : 'bg-[#080A10] border-slate-800'
@@ -1534,7 +1536,7 @@ export const RightProgressionPanel: React.FC<RightProgressionPanelProps> = ({
                       <div className="flex items-center gap-1.5">
                         <span
                           className={`font-semibold text-xs ${
-                            entry.isPlayer ? 'text-amber-300' : 'text-slate-200'
+                            entry.isPlayer ? 'text-[#e8bd76]' : 'text-slate-200'
                           }`}
                         >
                           {entry.name}
@@ -1552,10 +1554,10 @@ export const RightProgressionPanel: React.FC<RightProgressionPanelProps> = ({
                   </div>
 
                   <div className="text-right">
-                    <div className="font-tech text-xs font-bold text-cyan-300">
+                    <div className="font-tech text-xs font-bold text-[#e8bd76]">
                       {dmgValue.toLocaleString('en-US')} DMG
                     </div>
-                    <span className="text-[9px] text-slate-400 font-tech">Tổng Công Lực</span>
+                    <span className="text-[9px] text-slate-400 font-tech">Tổng sát thương</span>
                   </div>
                 </div>
               );

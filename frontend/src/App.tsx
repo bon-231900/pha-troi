@@ -1,7 +1,11 @@
+import { boundedOffset } from '../../shared/daily';
+import { useForgeRun } from './game/useForgeRun';
+import { judgeStrike, parryWindow, quench, strikeRun, WARNING_MS } from './game/forgeRun';
+import { RunRelicModal } from './components/RunRelicModal';
 // Release build: silhouette-live-1793696800
 const APP_BUILD_VER = '20261103-multiplayer-p2p-v8';
 console.log('App build version:', APP_BUILD_VER);
-import { useState, useEffect, useRef, useCallback, lazy, Suspense } from 'react';
+import { useState, useEffect, useRef, useCallback, useMemo, lazy, Suspense } from 'react';
 import {
   RealtimeRoomClient,
   PeerPresence,
@@ -22,9 +26,6 @@ import {
   HAMMER_STANCES,
   BOSS_FLOOR_1_MAX_HP,
   SHIELD_BREAK_DURATION_SEC,
-  MIN_ANVIL_HEAT,
-  MAX_ANVIL_HEAT,
-  HEAT_DECAY_PER_SEC,
   getAtmosphericSealLayer,
   CONTRIBUTION_TIERS,
   formatInteger,
@@ -67,6 +68,7 @@ import {
   getTotalForgeLevel,
   getPersonalFractureMaxHp,
   advancePersonalFracture,
+  AUTO_FORGE_UNLOCK_LEVELS,
   getAutoForgeSnapshot,
   calculateOfflineProgression,
   OfflineProgressionResult,
@@ -108,6 +110,7 @@ import { LootNotificationFeed, LootToastItem } from './components/LootNotificati
 import { SkyOracleBanner } from './components/SkyOracleBanner';
 import { Shield, X, Eye, EyeOff, Share2, Radio, LayoutGrid } from 'lucide-react';
 
+const DailyTrial = lazy(() => import('./components/DailyTrial'));
 const CelestialForgeStage25D = lazy(() =>
   import('./components/CelestialForgeStage25D').then((m) => ({
     default: m.CelestialForgeStage25D,
@@ -186,6 +189,7 @@ function updateUrlMode(nextMode: AppRouteMode, liveOpts?: { room?: string; bridg
   try {
     const url = new URL(window.location.href);
     url.searchParams.delete('autostart');
+    url.searchParams.delete('tab');
     if (nextMode === 'hub') {
       url.searchParams.delete('mode');
       url.searchParams.delete('room');
@@ -209,31 +213,9 @@ function updateUrlMode(nextMode: AppRouteMode, liveOpts?: { room?: string; bridg
 }
 
 const INITIAL_CHAT: ChatMessage[] = [
-  {
-    id: 1,
-    sender: 'Lôi Đế Tử Vi',
-    realm: 'Tầng 9 · Đại Tông Sư',
-    content: 'Vòng sóng co đến Gờ Vàng Đe là nện ngay để lấy x3.0 Hoàng Kim (+3 DMG lúc đầu) nhé anh em!',
-  },
-  {
-    id: 2,
-    sender: 'Xích Hỏa Chân Nhân',
-    realm: 'Tầng 8 · Thần Chùy',
-    content: 'Tích đủ 50 nhát là VỠ GIÁP 30s! Dùng Trọng Lực [E] để tích 2 điểm/nhát.',
-  },
-  {
-    id: 3,
-    sender: 'Huyền Thiết Kiếm',
-    realm: 'Tầng 7 · Hộ Pháp',
-    content: 'Gõ đều tay giữ Hỏa Hầu trên 600°C sát thương tăng mạnh lắm.',
-  },
-];
-
-const INITIAL_RIVALS: LeaderboardEntry[] = [
-  { id: 'r1', name: 'Lôi Đế Tử Vi', sect: 'Thiên Lôi Tông', damage: 48600 },
-  { id: 'r2', name: 'Xích Hỏa Chân Nhân', sect: 'Phần Thiên Các', damage: 34200 },
-  { id: 'r3', name: 'Huyền Thiết Kiếm', sect: 'Vạn Kiếm Sơn', damage: 19800 },
-  { id: 'r4', name: 'Cửu U Mặc Khách', sect: 'Đoạn Hồn Cốc', damage: 8400 },
+  { id: 1, sender: 'Chỉ dẫn', realm: 'Nhịp búa', content: 'Gõ khi vạch trắng đi qua dải đồng để đánh chính nhịp ×3,5.' },
+  { id: 2, sender: 'Chỉ dẫn', realm: 'Phản chấn', content: 'Khi Thiên phạt tới, gõ đúng lúc hai vòng trùng nhau để phá 25% giáp riêng.' },
+  { id: 3, sender: 'Chỉ dẫn', realm: 'Bạch nhiệt', content: 'Giữ nhiệt cá nhân trong khoảng 700–920°C để tăng sát thương ×1,8.' },
 ];
 
 function getTimeString(): string {
@@ -270,6 +252,8 @@ export default function App() {
     bridge: initialRoute.bridge,
     demo: initialRoute.demo,
   });
+  const [dailyOpen, setDailyOpen] = useState(false);
+  const [latency, setLatency] = useState(() => boundedOffset(Number(safeStorage.getItem('phatroi_latency'))));
   const [isFlexCardOpen, setIsFlexCardOpen] = useState<boolean>(false);
 
   const appModeRef = useRef<AppRouteMode>(appMode);
@@ -339,8 +323,7 @@ export default function App() {
     anvilRepair: 0,
   });
 
-  // New Mechanics: Anvil Heat (Hỏa Hầu) & Phá Giáp Resonance
-  const [anvilHeat, setAnvilHeat] = useState<number>(100); // 100°C - 1000°C
+  // New Mechanics: Anvil Heat (Nhiệt) & Phá Giáp Resonance
   const [resonanceStrikes, setResonanceStrikes] = useState<number>(0); // 0 - 50 strikes
   const [isShieldBroken, setIsShieldBroken] = useState<boolean>(false);
   const [shieldBreakTimeLeft, setShieldBreakTimeLeft] = useState<number>(0);
@@ -444,7 +427,7 @@ export default function App() {
   const [isOffline, setIsOffline] = useState<boolean>(true);
   const [isLoading, setIsLoading] = useState<boolean>(() => initialRoute.mode === 'play');
 
-  // Resources & Progression: Starting at 0 LT per design spec
+  // Resources & Progression: Starting at 0 TT per design spec
   const [linhThach, setLinhThach] = useState<number>(() => {
     try {
       const s = getInitialSaveString();
@@ -453,7 +436,7 @@ export default function App() {
         if (typeof parsed.linhThach === 'number') return parsed.linhThach;
       }
     } catch {}
-    return 0; // Starts at 0 LT!
+    return 0; // Starts at 0 TT!
   });
   const [tinhHoa, setTinhHoa] = useState<number>(() => {
     try {
@@ -463,7 +446,7 @@ export default function App() {
         if (typeof parsed.tinhHoa === 'number') return parsed.tinhHoa;
       }
     } catch {}
-    return 0; // Starts at 0 Tinh Hoa!
+    return 0; // Starts at 0 Hỏa Tủy!
   });
   const [ironDust, setIronDust] = useState<number>(() => {
     try {
@@ -533,6 +516,10 @@ export default function App() {
     } catch {}
     return null;
   });
+
+  useEffect(() => {
+    if (playerClassId) setActiveStance(getPlayerClass(playerClassId).stanceKey);
+  }, [playerClassId]);
 
   const [equippedSkinId, setEquippedSkinId] = useState<string>(() => {
     return getSkinOrDefault(safeStorage.getItem('phatroi_equipped_skin')).id;
@@ -737,7 +724,7 @@ export default function App() {
     return INITIAL_STANCE_SKILLS;
   });
 
-  // Viêm Dương [W] Burn DoT Stacks (0 - 80)
+  // Xích Lô [W] Burn DoT Stacks (0 - 80)
   const [burnStacks, setBurnStacks] = useState<number>(0);
   const goldenStreakRef = useRef<number>(0);
 
@@ -881,24 +868,26 @@ export default function App() {
 
   // Sync BGM with Game State (Pause on pause/modal, resume on playing)
   useEffect(() => {
-    if (gameState === 'playing') {
+    if (dailyOpen) {
+      soundEngine.pauseBgm();
+    } else if (gameState === 'playing') {
       soundEngine.resumeBgm();
     } else if (gameState === 'paused' || gameState === 'character_select') {
       soundEngine.pauseBgm();
     }
-  }, [gameState]);
+  }, [gameState, dailyOpen]);
 
   const [combatLogs, setCombatLogs] = useState<CombatLogEntry[]>([
     {
       id: 1,
       timestamp: '00:01',
-      text: 'Đại Công Trường Vạn Dân khai mở! 520 Thợ Rèn đang cùng hợp lực.',
+      text: 'Lò đã mở. Gõ Q hoặc chạm vào đe để bắt đầu.',
       tone: 'gold',
     },
     {
       id: 2,
       timestamp: '00:02',
-      text: 'Vòm Trời Thiết Vân giáng thế (Lớp 1: Thiết Bì · Giảm 80% DMG). Tích 50 nhát để Phá Giáp!',
+      text: 'Gõ khi hai vòng trùng nhau để phản chấn và phá 25% giáp riêng.',
       tone: 'cyan',
     },
   ]);
@@ -1039,7 +1028,7 @@ export default function App() {
     const mp = new MultiplayerClient({
       onConnected: (districtId) => {
         setIsOffline(false);
-        appendCombatLog(`Đã kết nối vào Phân Khu Vạn Dân [${districtId}]!`, 'cyan');
+        appendCombatLog(`Đã kết nối vào Phân Khu Vạn Dân [${districtId}].`, 'cyan');
       },
       onDisconnected: () => {
         setIsOffline(true);
@@ -1074,7 +1063,7 @@ export default function App() {
       onPeerJoined: (peer) => {
         setIsOffline(false);
         appendCombatLog(
-          `⚡ [VẠN DÂN HỢP LỰC] Đồng môn [${peer.name}] vừa bước vào Đại Công Trường!`,
+          `[VẠN DÂN HỢP LỰC] Đồng môn [${peer.name}] vừa bước vào Đại Công Trường.`,
           'gold'
         );
         soundEngine.playComboStreakSound?.(4);
@@ -1084,7 +1073,7 @@ export default function App() {
         }
       },
       onPeerLeft: (_peerId) => {
-        appendCombatLog('🍂 Một đồng môn vừa tạm lui về hậu phương nghỉ ngơi.', 'neutral');
+        appendCombatLog('Một đồng môn vừa tạm lui về hậu phương nghỉ ngơi.', 'neutral');
       },
       onRemoteStrike: (strike) => {
         canvasHandleRef.current?.triggerRemotePeerStrike(strike);
@@ -1093,7 +1082,7 @@ export default function App() {
         setBossHp((prev) => Math.max(0, prev - strike.damage));
         setBossTrailHp((prev) => Math.max(0, prev - strike.damage));
 
-        appendCombatLog(`🔨 [ĐỒNG MÔN LIÊN THỦ] ${strike.name} nện búa gây -${strike.damage} DMG!`, 'cyan');
+        appendCombatLog(`[ĐỒNG MÔN LIÊN THỦ] ${strike.name} nện búa gây -${strike.damage} DMG.`, 'cyan');
       },
       onRemoteChat: (chat) => {
         setChatMessages((prev) => [
@@ -1323,7 +1312,7 @@ export default function App() {
       setIsShieldBroken(false);
       setShieldBreakTimeLeft(0);
       setResonanceStrikes(0);
-      setAnvilHeat(MIN_ANVIL_HEAT);
+
       setActiveArmorBreakPoints(0);
       setArmorRegenFrozenTime(0);
       setServerFurnaceHeat(Math.round(vault.meltingThreshold * 0.4));
@@ -1347,7 +1336,7 @@ export default function App() {
       document.body.dataset.state = 'playing';
       setGameState('playing');
       appendCombatLog(
-        logMessage || `Lò rèn tái khởi động! Vạn dân đồng loạt giáng búa vào ${vault.title} (${vault.name})!`,
+        logMessage || `Lò rèn tái khởi động. Vạn dân đồng loạt giáng búa vào ${vault.title} (${vault.name}).`,
         'gold'
       );
     },
@@ -1365,7 +1354,7 @@ export default function App() {
       setCurrentVaultId(nextVaultId);
       resetVaultSession(
         nextVaultId,
-        `🌌 [TIẾN TẦNG] Toàn server tiến vào ${getCelestialVault(nextVaultId).title} (${getCelestialVault(nextVaultId).name})!`
+        `[TIẾN TẦNG] Toàn server tiến vào ${getCelestialVault(nextVaultId).title} (${getCelestialVault(nextVaultId).name}).`
       );
     } else {
       resetGame();
@@ -1652,11 +1641,11 @@ export default function App() {
         // Đã từng chơi trên tài khoản Google này -> nạp lại toàn bộ tiến độ của tài khoản
         loadSaveData(remoteSaveData);
         safeStorage.setItem(accountKey, remoteSaveData);
-        appendCombatLog(`🎉 [TÀI KHOẢN] Đã nạp thành công tiến độ đám mây của [${profile.name}]!`, 'cyan');
+        appendCombatLog(`[TÀI KHOẢN] Đã nạp thành công tiến độ đám mây của [${profile.name}].`, 'cyan');
       } else if (hasLocalAccountData) {
         loadSaveData(localAccountCache);
         googleAuthService.pushCloudSave(localAccountCache);
-        appendCombatLog(`🎉 [TÀI KHOẢN] Đã nạp tiến độ tài khoản [${profile.name}]!`, 'cyan');
+        appendCombatLog(`[TÀI KHOẢN] Đã nạp tiến độ tài khoản [${profile.name}].`, 'cyan');
       } else {
         // Tài khoản Google mới tinh -> BẮT ĐẦU TỪ ĐẦU (Tách rời 100% với Khách)
         resetToFreshCharacter();
@@ -1691,7 +1680,7 @@ export default function App() {
         const freshStr = JSON.stringify(freshPayload);
         safeStorage.setItem(accountKey, freshStr);
         googleAuthService.pushCloudSave(freshStr);
-        appendCombatLog(`✨ [TÀI KHOẢN MỚI] Chào mừng [${profile.name}]! Đã khởi tạo nhân vật tân thủ tách biệt hoàn toàn.`, 'gold');
+        appendCombatLog(`[TÀI KHOẢN MỚI] Chào mừng [${profile.name}]. Đã khởi tạo nhân vật tân thủ tách biệt hoàn toàn.`, 'gold');
       }
 
       // Auto-transition into playing if currently at title screen
@@ -1790,23 +1779,37 @@ export default function App() {
   skillCooldownsRef.current = skillCooldowns;
   const overdriveChargeRef = useRef<number>(overdriveCharge);
   overdriveChargeRef.current = overdriveCharge;
-  const anvilHeatRef = useRef<number>(anvilHeat);
-  anvilHeatRef.current = anvilHeat;
-  const playerClassIdRef = useRef<PlayerClassId | null>(playerClassId);
-  playerClassIdRef.current = playerClassId;
+
   const basePowerRef = useRef<number>(1);
   const autoForgeSnapshotRef = useRef<ReturnType<typeof getAutoForgeSnapshot> | null>(null);
   const applyPersonalFractureDamageRef = useRef<(dmg: number) => void>(() => {});
   const handleCastClassSkillRef = useRef<(slotKey: 'W' | 'E' | 'R') => void>(() => {});
 
+  const arsenalBonuses = useMemo(() => calculateArsenalBonuses(equippedItems, upgrades), [equippedItems, upgrades]);
+  const stanceSkillBonuses = useMemo(() => calculateStanceSkillBonuses(stanceSkills, activeStance), [stanceSkills, activeStance]);
+  const timingBonusMs = arsenalBonuses.perfectWindowMs + stanceSkillBonuses.perfectWindowMs;
+  const { run, needle, live, commit, picking, pick, active: combatActive } = useForgeRun(
+    [appMode, activeSlotId, playerClassId, currentVaultId, gameState === 'gameover'].join('/'),
+    appMode === 'play' && gameState === 'playing' && !!playerClassId && !isLoading &&
+      !dailyOpen && !isGuideModalOpen && !isFlexCardOpen && !offlineSummary?.eligible && !leftPanelOpen && !rightPanelOpen,
+    isShieldBroken, playerClassId === 'gravity', getTotalForgeLevel(upgrades) >= AUTO_FORGE_UNLOCK_LEVELS.KEEP_HEAT && autoForgeSettings.autoKeepHeat,
+    arsenalBonuses.heatDecayReductionPct, latency,
+    () => {
+      setCombo(n => Math.floor(n / 2));
+      canvasHandleRef.current?.spawnCombatText('TRƯỢT PHẢN CHẤN', 'Độ bền −12% · Chuỗi giảm một nửa', '#c85a2b', '#060914', false);
+    }
+  );
+  const trialW = !tutorialCompleted && tutorialStep === 3;
+  const fever = isShieldBroken || run.fever > 0;
+
   // Periodic co-op raid loop & Simulation Tick (Runs every 500ms)
   useEffect(() => {
-    if (gameState !== 'playing') return;
+    if (!combatActive) return;
 
     const timer = setInterval(() => {
       const vault = getCelestialVault(currentVaultIdRef.current);
       anvilStrikeTickCounterRef.current += 1;
-      const is10sTick = anvilStrikeTickCounterRef.current % 20 === 0;
+
 
       // 1. Overdrive cooldown
       setOverdriveTimeLeft((prev) => {
@@ -1814,7 +1817,7 @@ export default function App() {
         const next = Math.max(0, prev - 0.5);
         if (next === 0) {
           setOverdriveActive(false);
-          setOverdriveCharge(0);
+          // Pressure remains available to spend on E and R.
         }
         return next;
       });
@@ -1833,7 +1836,7 @@ export default function App() {
           isShieldBrokenRef.current = false;
           setIsShieldBroken(false);
           setBossShieldPct(100.0);
-          appendCombatLog('Vòm Trời tái lập Giáp Năng Lượng! Tiếp tục hợp lực Phá Giáp.', 'cyan');
+          appendCombatLog('Vòm Trời tái lập Giáp Năng Lượng. Tiếp tục hợp lực Phá Giáp.', 'cyan');
         }
         return next;
       });
@@ -1855,7 +1858,7 @@ export default function App() {
               setShieldBreakTimeLeft(SHIELD_BREAK_DURATION_SEC);
               soundEngine.playGlobalBurstFanfare();
               appendCombatLog(
-                `⚡ [WORLD RAID] ĐẠI CÔNG TRƯỜNG PHÁ GIÁP THÀNH CÔNG! Bầu trời ${vault.name} nứt toác, toàn server x1.5 sát thương!`,
+                `[WORLD RAID] Vỡ giáp. Bầu trời ${vault.name} nứt toác, Nhịp 120 BPM · ×2,5 sát thương.`,
                 'gold'
               );
               return 0;
@@ -1904,18 +1907,13 @@ export default function App() {
       // 2D. World Raid: Great Server Anvil Durability & Wipe Check
       const healerCount = Math.max(1, Math.round(activeForgersCountRef.current * 0.20));
       const healerRepair = Math.round(healerCount * (0.5 + Math.random() * 0.4) * 0.5);
-      const skyAnvilStrikeDmg = is10sTick ? Math.floor(150 + Math.random() * 120) : 0;
-      if (is10sTick) {
-        appendCombatLog(`⚡ [THIÊN LÔI PHẠT ĐE] Bầu trời giáng sấm sét gây -${skyAnvilStrikeDmg} HP vào Đại Đe Thần!`, 'cyan');
-      }
-
       setServerAnvilHp((prev) => {
-        const next = Math.min(10000, prev + healerRepair - skyAnvilStrikeDmg);
+        const next = Math.min(10000, prev + healerRepair);
         if (next <= 0) {
           // RAID WIPE TRIGGERED!
           setBossHp((hp) => Math.min(vault.maxHp, Math.round(hp + vault.maxHp * 0.15)));
           appendCombatLog(
-            `⚠️ [RAID WIPE · THIÊN KIẾP PHẢN PHỆ] ĐẠI ĐE THẦN ĐÃ VỠ VỤN! Bầu trời hấp thu linh khí và hồi phục 15% HP!`,
+            `[RAID WIPE · THIÊN KIẾP PHẢN PHỆ] ĐẠI ĐE THẦN ĐÃ VỠ VỤN. Bầu trời hấp thu nhiệt lực và hồi phục 15% HP.`,
             'gold'
           );
           soundEngine.playGlobalBurstFanfare();
@@ -1930,26 +1928,16 @@ export default function App() {
         const next = Math.max(0, prev - 0.5);
         if (next === 0) {
           setPhaseCheckActive(false);
-          appendCombatLog(`✨ [TỨ TRỤ KHAI THIÊN] Vượt qua Thiên Đạo Phán Quyết! Toàn server nhận thưởng cống hiến!`, 'gold');
+          appendCombatLog(`[TỨ TRỤ KHAI THIÊN] Vượt qua Thiên Đạo Phán Quyết. Toàn server nhận thưởng cống hiến.`, 'gold');
           setLinhThach((lt) => lt + 1500);
           setTinhHoa((th) => th + 8);
         }
         return next;
       });
 
-      // 3. Anvil Heat idle cooling (-2.5°C per 500ms down to 100°C; Lv.5 Keep Heat maintains >= 420°C)
       const afSnap = autoForgeSnapshotRef.current;
-      setAnvilHeat((prev) => {
-        if (afSnap?.keepHeatActive) {
-          if (prev < 420) {
-            return Math.min(450, Math.round(prev + 18));
-          }
-          return Math.max(420, Math.round(prev - HEAT_DECAY_PER_SEC * 0.5));
-        }
-        return Math.max(MIN_ANVIL_HEAT, Math.round(prev - HEAT_DECAY_PER_SEC * 0.5));
-      });
 
-      // 3B. Viêm Dương Burn Stacks (Tro Tàn): Decays naturally when idle.
+      // 3B. Xích Lô Burn Stacks (Tro Tàn): Decays naturally when idle.
       setBurnStacks((currentBurn) => {
         if (currentBurn <= 0) return 0;
         return Math.random() < 0.25 ? currentBurn - 1 : currentBurn;
@@ -1982,9 +1970,9 @@ export default function App() {
         if (autoCastCooldownTickRef.current >= 2) {
           autoCastCooldownTickRef.current = 0;
           const cds = skillCooldownsRef.current;
-          if (cds.E <= 0 && overdriveChargeRef.current >= 8) {
+          if (cds.E <= 0 && overdriveChargeRef.current >= 8 && live.current.heat < 850) {
             handleCastClassSkillRef.current('E');
-          } else if (cds.W <= 0 && (playerClassIdRef.current !== 'fire' || anvilHeatRef.current > 350)) {
+          } else if (cds.W <= 0 && (live.current.heat >= 850)) {
             handleCastClassSkillRef.current('W');
           }
         }
@@ -2007,7 +1995,7 @@ export default function App() {
           setTinhHoa((th) => th + 5);
 
           appendCombatLog(
-            `💥 [THIÊN HÀNG VŨ LỘ] Vòm Trời bị phá sập một tầng! Tiến vào ${currentSeal.name}! Mọi thợ rèn nhận +1,000 LT & +5 Tinh Hoa!`,
+            `[THIÊN HÀNG VŨ LỘ] Vòm Trời bị phá sập một tầng. Tiến vào ${currentSeal.name}. Mọi thợ rèn nhận +1,000 TT & +5 Hỏa Tủy.`,
             'gold'
           );
         }
@@ -2022,7 +2010,7 @@ export default function App() {
             setPhaseCheckTimeLeft(30);
             soundEngine.playGlobalBurstFanfare();
             appendCombatLog(
-              `⚡ [TỨ TRỤ KHAI THIÊN] Vòm Trời tụt xuống ${(milestone * 100).toFixed(0)}% HP! 4 Lõi Phong Ấn khai mở trong 30 giây!`,
+              `[TỨ TRỤ KHAI THIÊN] Vòm Trời tụt xuống ${(milestone * 100).toFixed(0)}% HP! 4 Lõi Phong Ấn khai mở trong 30 giây.`,
               'gold'
             );
           }
@@ -2040,7 +2028,7 @@ export default function App() {
     }, 500);
 
     return () => clearInterval(timer);
-  }, [gameState, appendCombatLog]);
+  }, [combatActive, appendCombatLog, live]);
 
   const basePower = calculateBasePower(upgrades);
   basePowerRef.current = basePower;
@@ -2048,7 +2036,6 @@ export default function App() {
   const currentVault = getCelestialVault(currentVaultId);
   const currentSeal = getAtmosphericSealLayer(bossHp, currentVault.maxHp);
   const tier2Unlocked = playerTotalDamage >= 100_000 || claimedMilestones.includes('tier_3');
-  const arsenalBonuses = calculateArsenalBonuses(equippedItems, upgrades);
   const heroWeaponTier = resolveWeaponTierKey({
     hammerUpgradeLevel: upgrades.find((u) => u.id === 'celestial_hammer_core')?.level || 0,
     equippedHammerRarity: equippedItems.hammer?.rarity,
@@ -2092,14 +2079,14 @@ export default function App() {
         }
         soundEngine.playGlobalBurstFanfare();
         canvasHandleRef.current?.spawnCombatText(
-          `💎 VỠ MẢNH THIÊN ĐẠO x${res.shardsBroken}!`,
-          `+${res.rewards.linhThach} LT · +${res.rewards.ironDust} Bụi${res.rewards.tinhHoa > 0 ? ` · +${res.rewards.tinhHoa} Tinh Hoa` : ''}`,
+          `VỠ MẢNH THIÊN ĐẠO x${res.shardsBroken}.`,
+          `+${res.rewards.linhThach} TT · +${res.rewards.ironDust} Bụi${res.rewards.tinhHoa > 0 ? ` · +${res.rewards.tinhHoa} Hỏa Tủy` : ''}`,
           '#38BDF8',
           '#FBBF24',
           true
         );
         appendCombatLog(
-          `💎 [PHÁ MẢNH CÁ NHÂN #${res.nextFractureCount}] Nghiền nát ${res.shardsBroken} Mảnh Thiên Đạo! Nhận +${res.rewards.linhThach} LT, +${res.rewards.ironDust} Bụi Thiết${res.rewards.tinhHoa > 0 ? `, +${res.rewards.tinhHoa} Tinh Hoa` : ''}!`,
+          `[PHÁ MẢNH CÁ NHÂN #${res.nextFractureCount}] Nghiền nát ${res.shardsBroken} Mảnh Thiên Đạo. Nhận +${res.rewards.linhThach} TT, +${res.rewards.ironDust} Mạt Sắt${res.rewards.tinhHoa > 0 ? `, +${res.rewards.tinhHoa} Hỏa Tủy` : ''}.`,
           'gold'
         );
       }
@@ -2119,7 +2106,7 @@ export default function App() {
             ? 'Khôi Lỗi Thợ Rèn'
             : 'Tụ Linh Trận';
         appendCombatLog(
-          `🤖 [AUTO-FORGE] ${next[key] ? 'Đã bật' : 'Đã tắt'} [${label}].`,
+          `[AUTO-FORGE] ${next[key] ? 'Đã bật' : 'Đã tắt'} [${label}].`,
           next[key] ? 'cyan' : 'neutral'
         );
         return next;
@@ -2154,7 +2141,7 @@ export default function App() {
     }
     soundEngine.playGlobalBurstFanfare();
     appendCombatLog(
-      `🧘 [TỌA THIỀN NGOẠI TUYẾN] Thu hoạch ${offlineSummary.cappedMinutes} phút bế quan: +${offlineSummary.linhThachEarned} LT, +${offlineSummary.ironDustEarned} Bụi Thiết${offlineSummary.tinhHoaEarned > 0 ? `, +${offlineSummary.tinhHoaEarned} Tinh Hoa` : ''}!`,
+      `[TỌA THIỀN NGOẠI TUYẾN] Thu hoạch ${offlineSummary.cappedMinutes} phút bế quan: +${offlineSummary.linhThachEarned} TT, +${offlineSummary.ironDustEarned} Mạt Sắt${offlineSummary.tinhHoaEarned > 0 ? `, +${offlineSummary.tinhHoaEarned} Hỏa Tủy` : ''}.`,
       'gold'
     );
     setOfflineSummary(null);
@@ -2194,6 +2181,7 @@ export default function App() {
         return;
       }
 
+      if (!combatActive || live.current.choices.length) return;
       // Throttle tối thiểu 100ms giữa các nhát gõ chống spam/macro quá tải đồ họa & âm thanh
       const now = performance.now();
       if (now - lastHeroStrikeTimeRef.current < 100) {
@@ -2201,12 +2189,10 @@ export default function App() {
       }
       lastHeroStrikeTimeRef.current = now;
 
-      // Pure Action RPG Strike (Driven by Equipment, Stats, Crit Rate & Overdrive)
-      const grade: JudgmentGrade = 'GREAT';
+      const forge = live.current;
+      const hit = judgeStrike(forge, playerClassId === 'gravity', isShieldBroken, timingBonusMs, latency);
+      const grade: JudgmentGrade = hit.perfect ? 'PERFECT' : 'GREAT';
 
-      const effectiveRankScore = Math.max(playerTotalDamage, raidContributionScore);
-  const forgerRank = getForgerRank(effectiveRankScore);
-      const stanceSkillBonuses = calculateStanceSkillBonuses(stanceSkills, activeStance);
 
       const outcome = calculateStrikeOutcome({
         grade,
@@ -2218,9 +2204,13 @@ export default function App() {
         bossShieldPct: isShieldBroken ? 0 : bossShieldPct,
         spiritBonusMult,
         globalBurstActive,
-        anvilHeat,
+        anvilHeat: forge.heat,
+        parry: hit.parry,
+        relics: forge.relics,
+        overheated: forge.overheat > 0,
+        durability: forge.durability,
         sealDamageReductionPct: currentSeal.damageReductionPct,
-        isShieldBroken,
+        isShieldBroken: fever,
         arsenalBonuses,
         stanceSkillBonuses,
         forgerRankMultiplier: forgerRank.damageMultiplier,
@@ -2235,7 +2225,7 @@ export default function App() {
       const isOverdriveNow = overdriveActive || outcome.triggeredOverdrive;
 
       // 1. Trigger Panoramic Canvas 2D Strike Visuals
-      canvasHandleRef.current?.triggerHeroStrike(isCritHit);
+      canvasHandleRef.current?.triggerHeroStrike(isCritHit || hit.perfect || hit.parry);
 
       // 2. Spawn Floating Text in Canvas (Pure Integer RPG numbers)
       const isGlancingHit = outcome.isGlancingHit;
@@ -2243,25 +2233,30 @@ export default function App() {
       // Dynamic, juicy combat damage fountain
       canvasHandleRef.current?.spawnCombatNumber(
         outcome.damage,
-        isCritHit ? 'PERFECT' : 'GREAT',
+        grade,
         outcome.displayMultiplier,
         isCritHit,
-        false,
+        hit.perfect,
         activeStance
       );
 
       // 3. Audio & Haptics
       soundEngine.playAnvilStrike(
-        isCritHit ? 'PERFECT' : 'GREAT',
+        hit.parry ? 'PERFECT' : grade,
         activeStance,
-        isCritHit || isOverdriveNow
+        isCritHit || isOverdriveNow, fever
       );
       hapticEngine.playStrike(isCritHit, isOverdriveNow);
 
-      // 4. Update Anvil Heat (Hỏa Hầu)
-      setAnvilHeat((prev) => Math.min(MAX_ANVIL_HEAT, prev + outcome.heatGain));
+      // 4. Update Anvil Heat (Nhiệt)
+      const nextRun = strikeRun(forge, hit, outcome.heatGain);
+      commit(nextRun);
+      if (hit.parry) {
+        canvasHandleRef.current?.spawnCombatText('PHẢN CHẤN ×5', nextRun.guard === 100 ? 'VỠ GIÁP · 120 BPM' : 'Áp lực +4', '#fff4d6', '#d4a24c', true);
+        appendCombatLog('Phản chấn · ' + outcome.damage + ' sát thương · Áp lực +4', 'gold');
+      }
 
-      // 4B. Stance W (Viêm Dương): Burn Stacks Application
+      // 4B. Stance W (Xích Lô): Burn Stacks Application
       if (activeStance === 'W') {
         const addedBurn = isCritHit ? 2 : 1;
         setBurnStacks((prev) => Math.min(80, prev + addedBurn));
@@ -2296,8 +2291,8 @@ export default function App() {
             const next = prev + 1;
             if (next >= 3) {
               setTutorialStep(2);
-              canvasHandleRef.current?.spawnCombatText('✨ BƯỚC 1 HOÀN THÀNH!', 'THỔI BÙNG HỎA LÒ!', '#F59E0B', '#FFFFFF', true);
-              appendCombatLog('🌟 [HƯỚNG DẪN TÂN THỦ] Hoàn thành Bước 1! Hãy tiếp tục gõ để thổi bùng Hỏa Lò.', 'gold');
+              canvasHandleRef.current?.spawnCombatText('BƯỚC 1 HOÀN THÀNH.', 'THỔI BÙNG HỎA LÒ.', '#F59E0B', '#FFFFFF', true);
+              appendCombatLog('[HƯỚNG DẪN TÂN THỦ] Hoàn thành Bước 1. Hãy tiếp tục gõ để thổi bùng Hỏa Lò.', 'gold');
             }
             return next;
           });
@@ -2307,8 +2302,8 @@ export default function App() {
             if (next >= 5) {
               setTutorialStep(3);
               setOverdriveCharge((ov) => Math.max(ov, 2));
-              canvasHandleRef.current?.spawnCombatText('🔥 HỎA LÒ RỰC CHÁY!', 'THỨC TỈNH TUYỆT KỸ [W]!', '#FF4D00', '#F59E0B', true);
-              appendCombatLog('⚡ [HƯỚNG DẪN TÂN THỦ] Hoàn thành Bước 2! Năng lượng Thần Lực đã nạp sẵn, hãy bấm phím [W] để tung chiêu thức!', 'cyan');
+              canvasHandleRef.current?.spawnCombatText('HỎA LÒ RỰC CHÁY.', 'THỨC TỈNH TUYỆT KỸ [W].', '#FF4D00', '#F59E0B', true);
+              appendCombatLog('[HƯỚNG DẪN TÂN THỦ] Hoàn thành Bước 2. Năng lượng Thần Lực đã nạp sẵn, hãy bấm phím [W] để tung chiêu thức.', 'cyan');
             }
             return next;
           });
@@ -2324,25 +2319,25 @@ export default function App() {
             setShieldBreakTimeLeft(SHIELD_BREAK_DURATION_SEC);
             soundEngine.playGlobalBurstFanfare();
             appendCombatLog(
-              `⚡ GIÁP BẦU TRỜI TAN VỠ! Toàn server dồn sát thương x1.5 trong 30 giây!`,
+              `GIÁP BẦU TRỜI TAN VỠ! 120 BPM · ×2,5 sát thương trong 30 giây.`,
               'gold'
             );
 
-            // Phase 2: Stance W Master Perk (Hỏa Ngục Đồng Quy)
+            // Phase 2: Stance W Master Perk (Phần Thiên Đỉnh)
             const w5Unlocked = stanceSkills.some((s) => s.id === 'w_tier_5' && s.unlocked);
             if (w5Unlocked && burnStacks > 0) {
               const detonateDmg = Math.round(burnStacks * 15 * 3);
               setBossHp((hp) => Math.max(0, hp - detonateDmg));
               setPlayerTotalDamage((dmg) => dmg + detonateDmg);
               canvasHandleRef.current?.spawnCombatText(
-                '🔥 HỎA NGỤC ĐỒNG QUY! BÙNG NỔ',
+                'PHẦN THIÊN ĐỈNH. BÙNG NỔ',
                 `KÍCH NỔ ${burnStacks} TẦNG LỬA: -${detonateDmg} DMG`,
                 '#FF4D00',
                 '#FFD700',
                 true
               );
               appendCombatLog(
-                `🔥 [HỎA NGỤC ĐỒNG QUY] Vỡ giáp kích nổ toàn bộ ${burnStacks} tầng lửa, giáng bạo liệt -${detonateDmg} DMG!`,
+                `[PHẦN THIÊN ĐỈNH] Vỡ giáp kích nổ toàn bộ ${burnStacks} tầng lửa, giáng bạo liệt -${detonateDmg} DMG.`,
                 'gold'
               );
               setBurnStacks(0);
@@ -2373,7 +2368,7 @@ export default function App() {
       // 7. Update Combo & Overdrive
       setCombo(outcome.nextCombo);
       setMaxCombo((prev) => Math.max(prev, outcome.nextCombo));
-      if (isCritHit) {
+      if (hit.perfect) {
         setPerfectCount((prev) => prev + 1);
       }
 
@@ -2382,12 +2377,12 @@ export default function App() {
         setOverdriveActive(true);
         setOverdriveTimeLeft(8.0);
         appendCombatLog(
-          'LÔI ĐÌNH QUÁ TẢI 8/8! Toàn bộ Đe Thần rực sáng bão điện, Sát Thương x2.0!',
+          'Đủ 8 điểm áp lực. Dùng E hoặc giữ đến 16 để dùng R.',
           'cyan'
         );
       }
 
-      // 8. Resources & Damage (Linh Thạch: 1-2 on great, 5 on perfect)
+      // 8. Resources & Damage (Tinh Thạch: 1-2 on great, 5 on perfect)
       if (outcome.damage > 0) {
         setLinhThach((prev) => prev + outcome.linhThachEarned);
 
@@ -2406,9 +2401,9 @@ export default function App() {
         });
 
         // 8B. Phase 2 Stance Master Perks
-        // Stance Q Master Perk: Thiên Lôi Giáng Thế (15 consecutive Perfect hits triggers -500 pure DMG)
+        // Stance Q Master Perk: Cửu Thiên Lôi Ấn (15 consecutive Perfect hits triggers -500 pure DMG)
         if (activeStance === 'Q') {
-          if (isCritHit) {
+          if (hit.perfect) {
             goldenStreakRef.current += 1;
             const q5Unlocked = stanceSkills.some((s) => s.id === 'q_tier_5' && s.unlocked);
             if (goldenStreakRef.current >= 15 && q5Unlocked) {
@@ -2419,14 +2414,14 @@ export default function App() {
               applyPersonalFractureDamage(pureLightningDmg);
               soundEngine.playGlobalBurstFanfare();
               canvasHandleRef.current?.spawnCombatText(
-                '⚡ THIÊN LÔI GIÁNG THẾ! -500 DMG',
+                'CỬU THIÊN LÔI ẤN! -500 DMG',
                 'SẤM SÉT XUYÊN THỦNG 100% GIÁP TRỜI',
                 '#00F0FF',
                 '#FFFFFF',
                 true
               );
               appendCombatLog(
-                '⚡ [THIÊN LÔI GIÁNG THẾ] Chuỗi Bạo Kích 15 đòn liên tiếp! Thiên lôi giáng -500 DMG xuyên giáp trời!',
+                '[CỬU THIÊN LÔI ẤN] Chuỗi Bạo Kích 15 đòn liên tiếp. Thiên lôi giáng -500 DMG xuyên giáp trời.',
                 'gold'
               );
             }
@@ -2437,7 +2432,7 @@ export default function App() {
           goldenStreakRef.current = 0;
         }
 
-        // Stance E Master Perk: Hư Không Đoạt Mệnh (Boss HP <= 30%, 30% execute chance for x5.0)
+        // Stance E Master Perk: Đoạn Khung Chùy (Boss HP <= 30%, 30% execute chance for x5.0)
         if (activeStance === 'E') {
           const e5Unlocked = stanceSkills.some((s) => s.id === 'e_tier_5' && s.unlocked);
           if (e5Unlocked && bossHp <= currentVault.maxHp * 0.3) {
@@ -2447,14 +2442,14 @@ export default function App() {
               setPlayerTotalDamage((dmg) => dmg + executeBonusDmg);
               applyPersonalFractureDamage(executeBonusDmg);
               canvasHandleRef.current?.spawnCombatText(
-                '☠️ HƯ KHÔNG ĐOẠT MỆNH! x5.0',
+                'ĐOẠN KHUNG CHÙY! x5.0',
                 `TRẢM SÁT BẦU TRỜI: -${outcome.damage * 5} DMG`,
                 '#A855F7',
                 '#FFD700',
                 true
               );
               appendCombatLog(
-                `☠️ [HƯ KHÔNG ĐOẠT MỆNH] Trảm sát kích hoạt x5.0 sát thương (-${outcome.damage * 5} DMG)!`,
+                `[ĐOẠN KHUNG CHÙY] Trảm sát kích hoạt x5.0 sát thương (-${outcome.damage * 5} DMG).`,
                 'gold'
               );
             }
@@ -2477,14 +2472,14 @@ export default function App() {
           setAnvilPityCount(dropResult.newPityCount);
         }
 
-        // 1. Regular Material Drop: Iron Dust (Bụi Thiết)
+        // 1. Regular Material Drop: Iron Dust (Mạt Sắt)
         if (dropResult.ironDustDrop && dropResult.ironDustDrop > 0) {
           const dust = dropResult.ironDustDrop;
           setIronDust((d) => d + dust);
-          appendCombatLog(`⚙️ Thu nhặt +${dust} Bụi Thiết từ tàn dư đe thép!`, 'cyan');
+          appendCombatLog(`Thu nhặt +${dust} Mạt Sắt từ tàn dư đe thép.`, 'cyan');
         }
 
-        // 2. Super Rare Material: Tinh Hoa Thần Hồn
+        // 2. Super Rare Material: Hỏa Tủy Thần Hồn
         if (dropResult.tinhHoaDrop && dropResult.tinhHoaDrop > 0) {
           const th = dropResult.tinhHoaDrop;
           setTinhHoa((prev) => prev + th);
@@ -2493,7 +2488,7 @@ export default function App() {
             tinhHoaAmount: th,
           });
           soundEngine.playGlobalBurstFanfare();
-          appendCombatLog(`✨ [THIÊN ĐỊA TINH HOA] Đòn Bạo Kích ngưng tụ +${th} Tinh Hoa Thần Hồn!`, 'gold');
+          appendCombatLog(`[THIÊN ĐỊA HỎA TỦY] Đòn Bạo Kích ngưng tụ +${th} Hỏa Tủy Thần Hồn.`, 'gold');
         }
 
         // 3. Truly Rare Rune Gem Drop (Phù Thạch Khảm Nạm)
@@ -2505,28 +2500,28 @@ export default function App() {
             gem,
           });
           soundEngine.playGlobalBurstFanfare();
-          appendCombatLog(`💎 [THẦN KHÍ KHẢM BẢO] Chấn động rớt xuống Phù Thạch: [${gem.name}] (${gem.statLabel})!`, 'gold');
+          appendCombatLog(`[THẦN KHÍ KHẢM BẢO] Chấn động rớt xuống Phù Thạch: [${gem.name}] (${gem.statLabel}).`, 'gold');
         }
       }
 
       if (isGlancingHit) {
         appendCombatLog(
-          `⚠️ [DỘI BÚA] Lực Chùy quá cao so với Nhiệt Lò (${arsenalBonuses.coreStats.str} > 2.5x ${arsenalBonuses.coreStats.int})! Sát thương giảm 35%!`,
+          `[DỘI BÚA] Lực Chùy quá cao so với Nhiệt Lò (${arsenalBonuses.coreStats.str} > 2.5x ${arsenalBonuses.coreStats.int}). Sát thương giảm 35%.`,
           'red'
         );
       } else if (isCritHit) {
         appendCombatLog(
-          `⚡ [BẠO KÍCH] [${activeStance}] giáng -${outcome.damage} DMG! (+${outcome.linhThachEarned} LT)`,
+          `[BẠO KÍCH] [${activeStance}] giáng -${outcome.damage} DMG! (+${outcome.linhThachEarned} TT)`,
           'cyan'
         );
       } else if (isOverdriveNow) {
         appendCombatLog(
-          `🔥 [OVERDRIVE] [${activeStance}] giáng -${outcome.damage} DMG! (+${outcome.linhThachEarned} LT)`,
+          `[OVERDRIVE] [${activeStance}] giáng -${outcome.damage} DMG! (+${outcome.linhThachEarned} TT)`,
           'gold'
         );
       } else {
         appendCombatLog(
-          `Nhịp Chuẩn Xác [${activeStance}]! Giáng -${outcome.damage} DMG (+${outcome.linhThachEarned} LT)`,
+          `Nhát búa [${activeStance}]. Giáng -${outcome.damage} DMG (+${outcome.linhThachEarned} TT)`,
           'neutral'
         );
       }
@@ -2541,13 +2536,12 @@ export default function App() {
       bossShieldPct,
       spiritBonusMult,
       globalBurstActive,
-      anvilHeat,
+      combatActive, live, commit, playerClassId, fever,
       currentSeal.damageReductionPct,
       isShieldBroken,
       arsenalBonuses,
-      stanceSkills,
-      playerTotalDamage,
-      raidContributionScore,
+      stanceSkills, stanceSkillBonuses, timingBonusMs, latency,
+      forgerRank.damageMultiplier,
       currentVaultId,
       stanceWeave,
       serverFurnaceHeat,
@@ -2564,7 +2558,7 @@ export default function App() {
   );
 
   const handleTriggerGlobalBurst = useCallback(() => {
-    if (globalSynergyPct < 100 && !globalBurstActive) return;
+    if (globalSynergyPct < 100 || globalBurstActive) return;
     const r5Unlocked = stanceSkills.some((s) => s.id === 'r_tier_5' && s.unlocked);
     const burstDurationMs = r5Unlocked ? 23000 : 8000;
     const burstDamage = r5Unlocked ? 37500 : 25000;
@@ -2578,8 +2572,8 @@ export default function App() {
     setShieldBreakTimeLeft(r5Unlocked ? 45 : 30);
     appendCombatLog(
       r5Unlocked
-        ? '🎶 [KHÚC KHẢI HOÀN] ĐẠI CỘNG HƯỞNG BÙNG NỔ! Giáng thiên lôi x1.5 (-37,500 DMG) & duy trì hào quang 23 giây!'
-        : 'ĐẠI CỘNG HƯỞNG VẠN DÂN BÙNG NỔ! Giáng thiên lôi -25,000 DMG & vỡ giáp toàn vòm trời!',
+        ? '[KHÚC KHẢI HOÀN] ĐẠI CỘNG HƯỞNG BÙNG NỔ. Giáng thiên lôi x1.5 (-37,500 DMG) & duy trì hào quang 23 giây.'
+        : 'ĐẠI CỘNG HƯỞNG VẠN DÂN BÙNG NỔ. Giáng thiên lôi -25,000 DMG & vỡ giáp toàn vòm trời.',
       'gold'
     );
     setTimeout(() => setGlobalBurstActive(false), burstDurationMs);
@@ -2599,7 +2593,7 @@ export default function App() {
       soundEngine.playGlobalBurstFanfare();
       const stanceName = HAMMER_STANCES[target.stance].name;
       appendCombatLog(
-        `✨ [LĨNH HỘI KỸ PHÁP] Đã khai mở [Tầng ${target.tier}: ${target.name}] của thế [${stanceName}]!`,
+        `[LĨNH HỘI KỸ PHÁP] Đã khai mở [Tầng ${target.tier}: ${target.name}] của thế [${stanceName}].`,
         'gold'
       );
     },
@@ -2619,9 +2613,9 @@ export default function App() {
       setResonanceStrikes(0);
       soundEngine.playGlobalBurstFanfare();
       appendCombatLog(
-        `🌌 [CHUYỂN VÒM TRỜI] Đã tiến vào ${v.title} (${v.name})! Trùm trấn thủ: [${v.bossName}] (${formatInteger(
+        `[CHUYỂN VÒM TRỜI] Đã tiến vào ${v.title} (${v.name}). Trùm trấn thủ: [${v.bossName}] (${formatInteger(
           v.maxHp
-        )} HP)!`,
+        )} HP).`,
         'cyan'
       );
     },
@@ -2634,7 +2628,7 @@ export default function App() {
       setUserGuildId(guildId);
       soundEngine.playStanceSwitch(g.preferredStance);
       appendCombatLog(
-        `🚩 [GIA NHẬP PHƯỜNG RÈN] Bạn đã gia nhập [${g.name}]! Nhận hào quang: ${g.auraPerk}!`,
+        `[GIA NHẬP PHƯỜNG RÈN] Bạn đã gia nhập [${g.name}]. Nhận hào quang: ${g.auraPerk}.`,
         'gold'
       );
     },
@@ -2657,13 +2651,13 @@ export default function App() {
           remainingExp = nextExp - expNeeded;
           soundEngine.playGlobalBurstFanfare();
           appendCombatLog(
-            `🔥 [ĐẠI HỎA LÒ THĂNG CẤP] Đại Hỏa Lò Phường Rèn đã đạt CẤP ${nextLevel}! Hào quang bang hội tăng thêm!`,
+            `[ĐẠI HỎA LÒ THĂNG CẤP] Đại Hỏa Lò Phường Rèn đã đạt CẤP ${nextLevel}. Hào quang bang hội tăng thêm.`,
             'gold'
           );
         } else {
           soundEngine.playStanceSwitch('W');
           appendCombatLog(
-            `🔥 [QUYÊN GÓP HỎA LÒ] Đã đóng góp +${amount} Linh Thạch vào Đại Hỏa Lò!`,
+            `[QUYÊN GÓP HỎA LÒ] Đã đóng góp +${amount} Tinh Thạch vào Đại Hỏa Lò.`,
             'cyan'
           );
         }
@@ -2703,7 +2697,7 @@ export default function App() {
       soundEngine.playGlobalBurstFanfare();
       const quenchMeta = QUENCH_OPTIONS.find((q) => q.type === quenchType);
       appendCombatLog(
-        `✨ [TÔI LỬA NGUYÊN TỐ] Đã tôi [${quenchMeta?.name}] cho trang bị thành công!`,
+        `[TÔI LỬA NGUYÊN TỐ] Đã tôi [${quenchMeta?.name}] cho trang bị thành công.`,
         'gold'
       );
     },
@@ -2716,7 +2710,7 @@ export default function App() {
       if (!eqCheck.allowed) {
         soundEngine.playComboStreakSound?.(1);
         appendCombatLog(
-          `🔒 ${eqCheck.reason}`,
+          `${eqCheck.reason}`,
           'red'
         );
         return;
@@ -2729,7 +2723,7 @@ export default function App() {
           if (linhThach < cost || u.level >= u.maxLevel) return u;
           setLinhThach((lt) => lt - cost);
           soundEngine.playStanceSwitch('E');
-          appendCombatLog(`Rèn Cấp thành công: ${u.name} lên Cấp ${u.level + 1}!`, 'gold');
+          appendCombatLog(`Rèn Cấp thành công: ${u.name} lên Cấp ${u.level + 1}.`, 'gold');
           return { ...u, level: u.level + 1 };
         })
       );
@@ -2748,7 +2742,7 @@ export default function App() {
       );
       soundEngine.playGlobalBurstFanfare();
       appendCombatLog(
-        `Khai mở Chòm Sao Thần Hồn: ${target.name} (+${Math.round(target.bonusMult * 100)}% Công Lực)!`,
+        `Khai mở Chòm Sao Thần Hồn: ${target.name} (+${Math.round(target.bonusMult * 100)}% Công Lực).`,
         'cyan'
       );
     },
@@ -2768,7 +2762,7 @@ export default function App() {
         return currentEquipped ? [currentEquipped, ...withoutItem] : withoutItem;
       });
       soundEngine.playStanceSwitch('E');
-      appendCombatLog(`⚔️ Đã trang bị: [${item.name}]!`, 'gold');
+      appendCombatLog(`Đã trang bị: [${item.name}].`, 'gold');
     },
     [equippedItems, appendCombatLog]
   );
@@ -2778,7 +2772,7 @@ export default function App() {
       const item = equippedItems[slotKey];
       if (!item) return;
       if (inventory.length >= MAX_INVENTORY_SLOTS) {
-        appendCombatLog('Túi đồ đã đầy, không thể tháo trang bị!', 'red');
+        appendCombatLog('Túi đồ đã đầy, không thể tháo trang bị.', 'red');
         return;
       }
       setEquippedItems((prev) => ({
@@ -2815,9 +2809,9 @@ export default function App() {
       }
       soundEngine.playStanceSwitch('W');
       appendCombatLog(
-        `♻️ Phân giải [${item.name}]: Thu được +${yieldReward.ironDust} Bụi Thiết, +${yieldReward.linhThach} Linh Thạch${
-          yieldReward.tinhHoa > 0 ? `, +${yieldReward.tinhHoa} Tinh Hoa` : ''
-        }${yieldReward.celestialStar > 0 ? `, +${yieldReward.celestialStar} Thiên Tinh` : ''}!`,
+        `Phân giải [${item.name}]: Thu được +${yieldReward.ironDust} Mạt Sắt, +${yieldReward.linhThach} Tinh Thạch${
+          yieldReward.tinhHoa > 0 ? `, +${yieldReward.tinhHoa} Hỏa Tủy` : ''
+        }${yieldReward.celestialStar > 0 ? `, +${yieldReward.celestialStar} Thiên Tinh` : ''}.`,
         'gold'
       );
     },
@@ -2849,9 +2843,9 @@ export default function App() {
       setInventory((prev) => prev.filter((it) => !rarities.includes(it.rarity)));
       soundEngine.playGlobalBurstFanfare();
       appendCombatLog(
-        `♻️ [PHÂN GIẢI NHANH] Đã tách ${targetItems.length} món trang bị! Thu được +${totalDust} Bụi Thiết, +${totalLT.toLocaleString(
+        `[PHÂN GIẢI NHANH] Đã tách ${targetItems.length} món trang bị. Thu được +${totalDust} Mạt Sắt, +${totalLT.toLocaleString(
           'en-US'
-        )} Linh Thạch${totalTH > 0 ? `, +${totalTH} Tinh Hoa` : ''}${totalStars > 0 ? `, +${totalStars} Thiên Tinh` : ''}!`,
+        )} Tinh Thạch${totalTH > 0 ? `, +${totalTH} Hỏa Tủy` : ''}${totalStars > 0 ? `, +${totalStars} Thiên Tinh` : ''}.`,
         'cyan'
       );
     },
@@ -2874,13 +2868,13 @@ export default function App() {
       if (!item) return;
       const currentLvl = item.level || 1;
       if (currentLvl >= 20) {
-        appendCombatLog(`⚠️ [${item.name}] đã đạt cấp tối đa 20/20! Hãy thối hỏa đột phá bậc.`, 'gold');
+        appendCombatLog(`[${item.name}] đã đạt cấp tối đa 20/20. Hãy thối hỏa đột phá bậc.`, 'gold');
         return;
       }
       const cost = getTemperCost(item);
       if (ironDust < cost.ironDust || linhThach < cost.linhThach) {
         appendCombatLog(
-          `⚠️ Không đủ tài nguyên Tôi Luyện! Cần ${cost.ironDust} Bụi Thiết & ${cost.linhThach.toLocaleString()} Linh Thạch.`,
+          `Không đủ tài nguyên Tôi Luyện. Cần ${cost.ironDust} Mạt Sắt & ${cost.linhThach.toLocaleString()} Tinh Thạch.`,
           'red'
         );
         return;
@@ -2897,14 +2891,14 @@ export default function App() {
 
       soundEngine.playAnvilStrike('GREAT', activeStance, false);
       canvasHandleRef.current?.spawnCombatText(
-        `CẤP ${tempered.level}!`,
+        `CẤP ${tempered.level}.`,
         `+${tempered.baseStatValue} ${tempered.baseStatUnit}`,
         '#F59E0B',
         '#FFD700',
         true
       );
       appendCombatLog(
-        `🔥 [TÔI LUYỆN] Đã rèn [${item.name}] lên Cấp ${tempered.level}/20! (${tempered.baseStatLabel}: +${tempered.baseStatValue} ${tempered.baseStatUnit})`,
+        `[TÔI LUYỆN] Đã rèn [${item.name}] lên Cấp ${tempered.level}/20! (${tempered.baseStatLabel}: +${tempered.baseStatValue} ${tempered.baseStatUnit})`,
         'cyan'
       );
     },
@@ -2918,21 +2912,21 @@ export default function App() {
       const currentLvl = item.level || 1;
       if (currentLvl < 20) {
         appendCombatLog(
-          `⚠️ Cần tôi luyện [${item.name}] đạt Cấp 20 mới có thể thối hỏa đột phá bậc! (Hiện tại: Cấp ${currentLvl}/20)`,
+          `Cần tôi luyện [${item.name}] đạt Cấp 20 mới có thể thối hỏa đột phá bậc! (Hiện tại: Cấp ${currentLvl}/20)`,
           'red'
         );
         return;
       }
       const cost = getAscensionCost(item);
       if (!cost) {
-        appendCombatLog(`⚠️ [${item.name}] đã đạt cảnh giới tối cao Thiên Đạo Thần Khí!`, 'gold');
+        appendCombatLog(`[${item.name}] đã đạt cảnh giới tối cao Thiên Đạo Thần Khí.`, 'gold');
         return;
       }
       if (ironDust < cost.ironDust || tinhHoa < cost.tinhHoa || celestialStars < cost.celestialStars) {
         appendCombatLog(
-          `⚠️ Chưa đủ nguyên liệu Đột Phá Bậc: Cần ${cost.ironDust.toLocaleString()} Bụi Thiết, ${cost.tinhHoa} Tinh Hoa${
+          `Chưa đủ nguyên liệu Đột Phá Bậc: Cần ${cost.ironDust.toLocaleString()} Mạt Sắt, ${cost.tinhHoa} Hỏa Tủy${
             cost.celestialStars > 0 ? `, ${cost.celestialStars} Thiên Tinh` : ''
-          }!`,
+          }.`,
           'red'
         );
         return;
@@ -2954,16 +2948,16 @@ export default function App() {
 
       soundEngine.playGlobalBurstFanfare();
       canvasHandleRef.current?.spawnCombatText(
-        '🌟 ĐỘT PHÁ THẦN KHÍ!',
+        'ĐỘT PHÁ THẦN KHÍ.',
         `${ascended.name} [${cost.targetTierName}]`,
         '#EC4899',
         '#F59E0B',
         true
       );
       appendCombatLog(
-        `⚡ [THỐI HỎA ĐỘT PHÁ] Kỳ tích xuất hiện! [${item.name}] đã đột phá lên [${cost.targetTierName}] - [${ascended.name}]! Khai mở ${
+        `[THỐI HỎA ĐỘT PHÁ] Kỳ tích xuất hiện! [${item.name}] đã đột phá lên [${cost.targetTierName}] - [${ascended.name}]. Khai mở ${
           ascended.unlockedSockets || 0
-        } Lỗ Khảm Phù Thạch!`,
+        } Lỗ Khảm Phù Thạch.`,
         'gold'
       );
     },
@@ -2976,7 +2970,7 @@ export default function App() {
       if (!item) return;
       const unlocked = item.unlockedSockets || getUnlockedSockets(item.rarity);
       if (socketIndex < 0 || socketIndex >= unlocked) {
-        appendCombatLog('⚠️ Lỗ khảm này chưa mở khóa! Hãy đột phá phẩm bậc trang bị.', 'red');
+        appendCombatLog('Lỗ khảm này chưa mở khóa. Hãy đột phá phẩm bậc trang bị.', 'red');
         return;
       }
 
@@ -3003,7 +2997,7 @@ export default function App() {
       });
 
       soundEngine.playStanceSwitch('Q');
-      appendCombatLog(`🔮 [KHẢM NẠM] Đã khảm [${gem.name}] vào ${item.slotName}! (+${gem.value} ${gem.statLabel})`, 'cyan');
+      appendCombatLog(`[KHẢM NẠM] Đã khảm [${gem.name}] vào ${item.slotName}! (+${gem.value} ${gem.statLabel})`, 'cyan');
     },
     [equippedItems, runePouch, appendCombatLog]
   );
@@ -3027,7 +3021,7 @@ export default function App() {
 
       setRunePouch((prev) => [removedGem, ...prev]);
       soundEngine.playStanceSwitch('E');
-      appendCombatLog(`✨ [THÁO PHÙ THẠCH] Đã gỡ [${removedGem.name}] về Túi Phù Thạch an toàn.`, 'gold');
+      appendCombatLog(`[THÁO PHÙ THẠCH] Đã gỡ [${removedGem.name}] về Túi Phù Thạch an toàn.`, 'gold');
     },
     [equippedItems, appendCombatLog]
   );
@@ -3036,7 +3030,7 @@ export default function App() {
     (item: EquipmentItem) => {
       if (item.rarity !== 'legendary') return;
       if (ironDust < 1000 || tinhHoa < 10 || celestialStars < 1) {
-        appendCombatLog('⚠️ Không đủ nguyên liệu Thăng Bậc (Cần 1,000 Bụi Thiết, 10 Tinh Hoa, 1 Thiên Tinh)!', 'red');
+        appendCombatLog('Không đủ nguyên liệu Thăng Bậc (Cần 1,000 Mạt Sắt, 10 Hỏa Tủy, 1 Thiên Tinh).', 'red');
         return;
       }
       setIronDust((d) => d - 1000);
@@ -3055,14 +3049,14 @@ export default function App() {
       }
       soundEngine.playGlobalBurstFanfare();
       canvasHandleRef.current?.spawnCombatText(
-        '🌟 THẦN THÔNG TIER S!',
+        'THẦN THÔNG TIER S.',
         ascended.name,
         '#FF1A53',
         '#FFD700',
         true
       );
       appendCombatLog(
-        `🌟 [THĂNG BẬC THẦN KHÍ] Chúc mừng! Trang bị [${item.name}] đã đột phá lên Tier S: [${ascended.name}]!`,
+        `[THĂNG BẬC THẦN KHÍ] Trang bị [${item.name}] đã đột phá lên Tier S: [${ascended.name}].`,
         'gold'
       );
     },
@@ -3091,7 +3085,7 @@ export default function App() {
         realtimeRoomRef.current.updateIdentity(cls.stanceKey, cls.guildId, name, finalSkinId);
       }
       soundEngine.playGlobalBurstFanfare();
-      appendCombatLog(`🎉 [BÁI SƯ THÀNH CÔNG] Bạn đã gia nhập [${cls.name} · ${cls.sectTitle}]! Bắt đầu tu luyện bộ chiêu thức Q W E R.`, 'gold');
+      appendCombatLog(`Gia nhập [${cls.name} · ${cls.sectTitle}]. Gõ Q để bắt đầu.`, 'gold');
     },
     [creatingSlotId, activeSlotId, googleUser, loadSlotProfile, appendCombatLog]
   );
@@ -3108,7 +3102,7 @@ export default function App() {
       }
       soundEngine.playAnvilStrike('PERFECT', 'Q', false);
       const sName = CHARACTER_SKINS[skinId]?.name || 'Trang Phục Mới';
-      appendCombatLog(`👘 [Y PHỤC] Bạn đã khoác lên [${sName}]!`, 'cyan');
+      appendCombatLog(`[Y PHỤC] Bạn đã khoác lên [${sName}].`, 'cyan');
     },
     [activeSlotId, googleUser, appendCombatLog]
   );
@@ -3126,7 +3120,7 @@ export default function App() {
             setBossTrailHp(state.currentHp);
           }
         }).catch(() => {});
-        appendCombatLog(`⚔️ [XUẤT TRẬN] Tu sĩ [${profile.characterName}] đã nhập trận tại Slot #${slotId}!`, 'gold');
+        appendCombatLog(`[XUẤT TRẬN] Thợ Rèn [${profile.characterName}] đã nhập trận tại Slot #${slotId}.`, 'gold');
       } else {
         setCreatingSlotId(slotId);
       }
@@ -3143,7 +3137,7 @@ export default function App() {
       deleteCharacterSlot(slotId, googleUser?.googleId);
       const updated = loadCharacterSlots(googleUser?.googleId);
       setCharacterSlots(updated);
-      appendCombatLog(`💨 [GIẢI THỂ] Đã giải thể đệ tử tại Slot #${slotId}.`, 'red');
+      appendCombatLog(`[GIẢI THỂ] Đã giải thể đệ tử tại Slot #${slotId}.`, 'red');
     },
     [googleUser, appendCombatLog]
   );
@@ -3156,7 +3150,7 @@ export default function App() {
       setTutorialCompleted(true);
       setTutorialStep(5);
       soundEngine.playGlobalBurstFanfare();
-      canvasHandleRef.current?.spawnCombatText(bannerTitle, '+500 LT & +50 BỤI THIẾT', '#10B981', '#FFD700', true);
+      canvasHandleRef.current?.spawnCombatText(bannerTitle, '+500 TT & +50 MẠT SẮT', '#10B981', '#FFD700', true);
       appendCombatLog(logMessage, 'gold');
       try {
         updateActiveSlotProgress(activeSlotId, {
@@ -3173,69 +3167,79 @@ export default function App() {
 
   const handleClaimTutorialReward = useCallback(() => {
     completeTutorialWithReward(
-      '🎉 NHẬP MÔN THÀNH CÔNG!',
-      '🎁 [QUÀ TÂN THỦ] Chúc mừng đạo hữu nhập môn thành công! Nhận được +500 Linh Thạch và +50 Bụi Thiết để tôi luyện thần binh!'
+      'LÒ ĐÃ NHÓM',
+      '[QUÀ TÂN THỦ] Nhận 500 tinh thạch và 50 mạt sắt.'
     );
   }, [completeTutorialWithReward]);
 
   const handleSkipTutorial = useCallback(() => {
     completeTutorialWithReward(
-      '🎁 BỎ QUA & NHẬN QUÀ!',
-      '🎁 [QUÀ TÂN THỦ] Bạn đã nhận quà nhập môn: +500 Linh Thạch & +50 Bụi Thiết!'
+      'BỎ QUA & NHẬN QUÀ.',
+      '[QUÀ TÂN THỦ] Bạn đã nhận quà nhập môn: +500 Tinh Thạch & +50 Mạt Sắt.'
     );
   }, [completeTutorialWithReward]);
 
   const handleCastClassSkill = useCallback(
     (slotKey: 'W' | 'E' | 'R') => {
+      if (!combatActive || live.current.choices.length) return;
       const cls = getPlayerClass(playerClassId || 'thunder');
       const sk = cls.skills[slotKey];
       const totalForgeLvl = upgrades.reduce((sum, u) => sum + u.level, 0);
 
-      if (totalForgeLvl < sk.unlockLevel) {
-        appendCombatLog(`🔒 [CHƯA MỞ KHÓA] Kỹ năng [${sk.name}] yêu cầu Tổng Cấp Lò Rèn đạt Cấp ${sk.unlockLevel}!`, 'red');
+      if (totalForgeLvl < sk.unlockLevel && !(slotKey === 'W' && trialW)) {
+        appendCombatLog(`[CHƯA MỞ KHÓA] Kỹ năng [${sk.name}] yêu cầu Tổng Cấp Lò Rèn đạt Cấp ${sk.unlockLevel}.`, 'red');
         return;
       }
 
       // Tutorial Step 3 Progression
-      if (!tutorialCompleted && tutorialStep === 3) {
+      if (trialW && slotKey === 'W' && skillCooldowns.W <= 0) {
         setTutorialSkillUsed(true);
         setTutorialStep(4);
-        canvasHandleRef.current?.spawnCombatText('⚡ TUYỆT KỸ BÙNG NỔ!', 'MỞ LÒ RÈN NHẬN QUÀ!', '#06B6D4', '#F59E0B', true);
-        appendCombatLog('🛡️ [HƯỚNG DẪN TÂN THỦ] Hoàn thành Bước 3! Hãy bấm nút [LÒ RÈN] (phím ] ) để nhận Gói Quà Nhập Môn!', 'gold');
+        canvasHandleRef.current?.spawnCombatText('TUYỆT KỸ BÙNG NỔ.', 'MỞ LÒ RÈN NHẬN QUÀ.', '#06B6D4', '#F59E0B', true);
+        appendCombatLog('[HƯỚNG DẪN TÂN THỦ] Hoàn thành Bước 3. Hãy bấm nút [LÒ RÈN] (phím ] ) để nhận Gói Quà Nhập Môn.', 'gold');
       }
 
       if (slotKey === 'W') {
         if (skillCooldowns.W > 0) return;
         setSkillCooldowns((prev) => ({ ...prev, W: sk.cooldownSec }));
+        const vent = quench(live.current, basePower);
+        commit(vent.run);
+        if (vent.damage) {
+          setBossHp(hp => Math.max(0, hp - vent.damage));
+          setPlayerTotalDamage(n => n + vent.damage);
+          applyPersonalFractureDamage(vent.damage);
+          pendingServerBatchRef.current.damage += vent.damage;
+          appendCombatLog('Xả nhiệt · ' + vent.damage + ' sát thương xuyên giáp', 'gold');
+        }
 
         if (cls.id === 'thunder') {
           soundEngine.playStanceSwitch('Q');
           canvasHandleRef.current?.triggerThunderStorm(4, 1.4);
-          canvasHandleRef.current?.spawnCombatText('⚡ LÔI QUANG BỘ!', 'BẢO TOÀN COMBO & XUYÊN GIÁP +20%', '#00F0FF', '#FFFFFF', true);
-          appendCombatLog('⚡ [LÔI QUANG BỘ] 3 nhát gõ tiếp theo bảo toàn Combo nếu gõ trượt và chuyển 20% DEX thành Xuyên Giáp PEN!', 'cyan');
+          canvasHandleRef.current?.spawnCombatText('ĐẠP LÔI', 'XUYÊN GIÁP · ' + vent.damage, '#00F0FF', '#FFFFFF', true);
         } else if (cls.id === 'fire') {
           soundEngine.playStanceSwitch('W');
-          setAnvilHeat((h) => Math.max(100, h - 150));
+
           setServerFurnaceHeat((sf) => Math.min(10000, sf + 100));
-          canvasHandleRef.current?.spawnCombatText('🔥 THUẬT KHỐNG HỎA!', 'ĐIỀU HÒA LÒ & TRUYỀN +100°C VÀO SERVER', '#FF4D00', '#FFD700', true);
-          appendCombatLog('🔥 [THUẬT KHỐNG HỎA] Hạ nhiệt đe cá nhân -150°C và bơm +100°C vào Đại Hỏa Hẩu Server!', 'gold');
+          canvasHandleRef.current?.spawnCombatText('XẢ HƠI TÔI LỬA.', 'ĐIỀU HÒA LÒ & TRUYỀN +100°C VÀO SERVER', '#FF4D00', '#FFD700', true);
+          appendCombatLog('[XẢ HƠI TÔI LỬA] Xả tối đa 260°C và bơm +100°C vào lò chung.', 'gold');
         } else if (cls.id === 'gravity') {
           soundEngine.playStanceSwitch('E');
+          setArmorRegenFrozenTime(5);
           const dmg = Math.round(basePower * 3.5);
           setBossHp((hp) => Math.max(0, hp - dmg));
           setPlayerTotalDamage((prev) => prev + dmg);
           applyPersonalFractureDamage(dmg);
-          canvasHandleRef.current?.spawnCombatText('🏔️ THÁI SƠN ÁP ĐỈNH!', `KHÓA HỒI GIÁP 4S · -${dmg} DMG`, '#A855F7', '#FFFFFF', true);
-          appendCombatLog(`🏔️ [THÁI SƠN ÁP ĐỈNH] Đập nát Mái Vòm -${dmg} DMG và khóa cứng 100% tốc độ tự hồi giáp trong 4 giây!`, 'gold');
+          canvasHandleRef.current?.spawnCombatText('KHÓA MẠCH.', `KHÓA HỒI GIÁP 5S · -${dmg} DMG`, '#A855F7', '#FFFFFF', true);
+          appendCombatLog(`[KHÓA MẠCH] Đập nát Mái Vòm -${dmg} DMG và khóa cứng 100% tốc độ tự hồi giáp trong 5 giây.`, 'gold');
         } else if (cls.id === 'mystic') {
           soundEngine.playStanceSwitch('R');
           setServerAnvilHp((ahp) => Math.min(10000, ahp + 150));
-          canvasHandleRef.current?.spawnCombatText('🎶 NGỌC BÍCH HỘ THỂ!', 'HỒI PHỤC +150 ĐỘ BỀN ĐẠI ĐE SERVER', '#10B981', '#FFFFFF', true);
-          appendCombatLog('🎶 [NGỌC BÍCH HỘ THỂ] Sóng âm bao bọc xưởng rèn, hồi phục +150 Độ Bền Đại Đe Server!', 'cyan');
+          canvasHandleRef.current?.spawnCombatText('HỒI ĐE CỔ CHUNG.', 'HỒI PHỤC +150 ĐỘ BỀN ĐẠI ĐE SERVER', '#10B981', '#FFFFFF', true);
+          appendCombatLog('[HỒI ĐE CỔ CHUNG] Sóng âm bao bọc xưởng rèn, hồi phục +150 Độ Bền Đại Đe Server.', 'cyan');
         }
       } else if (slotKey === 'E') {
         if (overdriveCharge < 8) {
-          appendCombatLog('⚠️ Kỹ năng [E] yêu cầu tối thiểu 8 ô Overdrive!', 'red');
+          appendCombatLog('Kỹ năng [E] yêu cầu tối thiểu 8 ô Overdrive.', 'red');
           return;
         }
         if (skillCooldowns.E > 0) return;
@@ -3249,8 +3253,8 @@ export default function App() {
           setPlayerTotalDamage((prev) => prev + dmg);
           applyPersonalFractureDamage(dmg);
           canvasHandleRef.current?.triggerThunderStorm(8, 2.0);
-          canvasHandleRef.current?.spawnCombatText('🌩️ BÃO PLASMA CUỒNG KÍCH!', `8 LUỒNG SÉT -${dmg} DMG`, '#00F0FF', '#FFD700', true);
-          appendCombatLog(`🌩️ [BÃO PLASMA CUỒNG KÍCH] Xả 8 luồng sét giáng -${dmg} DMG vào Bầu Trời!`, 'gold');
+          canvasHandleRef.current?.spawnCombatText('BÁT LÔI TRỤY.', `8 LUỒNG SÉT -${dmg} DMG`, '#00F0FF', '#FFD700', true);
+          appendCombatLog(`[BÁT LÔI TRỤY] Xả 8 luồng sét giáng -${dmg} DMG vào Bầu Trời.`, 'gold');
         } else if (cls.id === 'fire') {
           soundEngine.playGlobalBurstFanfare();
           const detonateDmg = Math.round(burnStacks * 150 + basePower * 3.5);
@@ -3258,8 +3262,8 @@ export default function App() {
           setPlayerTotalDamage((prev) => prev + detonateDmg);
           applyPersonalFractureDamage(detonateDmg);
           setBurnStacks((prev) => Math.floor(prev * 0.5));
-          canvasHandleRef.current?.spawnCombatText('💥 HỎA DIỆM BÙNG PHÁT!', `KÍCH NỔ TRO TÀN: -${detonateDmg} DMG`, '#FF4D00', '#FFFFFF', true);
-          appendCombatLog(`💥 [HỎA DIỆM BÙNG PHÁT] Kích nổ Tro Tàn giáng -${detonateDmg} DMG và làm mềm giáp Bầu Trời -20%!`, 'gold');
+          canvasHandleRef.current?.spawnCombatText('LÒ NỔ TRO TÀN.', `KÍCH NỔ TRO TÀN: -${detonateDmg} DMG`, '#FF4D00', '#FFFFFF', true);
+          appendCombatLog(`[LÒ NỔ TRO TÀN] Kích nổ Tro Tàn giáng -${detonateDmg} DMG và làm mềm giáp Bầu Trời -20%.`, 'gold');
         } else if (cls.id === 'gravity') {
           soundEngine.playGlobalBurstFanfare();
           const dmg = Math.round(basePower * 7.5);
@@ -3267,18 +3271,18 @@ export default function App() {
           setPlayerTotalDamage((prev) => prev + dmg);
           applyPersonalFractureDamage(dmg);
           setResonanceStrikes((res) => Math.min(50, res + 20));
-          canvasHandleRef.current?.spawnCombatText('🌌 ĐỊA CHẤN HƯ KHÔNG!', `-20 ĐIỂM PHÁ GIÁP · -${dmg} DMG`, '#A855F7', '#FFFFFF', true);
-          appendCombatLog(`🌌 [ĐỊA CHẤN HƯ KHÔNG] Không gian nứt vỡ! Trừ thẳng -20 nhát Phá Giáp và giáng -${dmg} DMG!`, 'gold');
+          canvasHandleRef.current?.spawnCombatText('TRẤN ĐỊA CHẤN.', `-20 ĐIỂM PHÁ GIÁP · -${dmg} DMG`, '#A855F7', '#FFFFFF', true);
+          appendCombatLog(`[TRẤN ĐỊA CHẤN] Không gian nứt vỡ. Trừ thẳng -20 nhát Phá Giáp và giáng -${dmg} DMG.`, 'gold');
         } else if (cls.id === 'mystic') {
           soundEngine.playGlobalBurstFanfare();
           setOverdriveCharge((prev) => Math.min(OVERDRIVE_TOTAL_CAP, prev + 2));
           setServerAnvilHp((ahp) => Math.min(10000, ahp + 200));
-          canvasHandleRef.current?.spawnCombatText('📢 TIẾNG VANG VẠN DÂN!', '+2 OD & +15% CRIT TOÀN KÊNH', '#10B981', '#FFD700', true);
-          appendCombatLog('📢 [TIẾNG VANG VẠN DÂN] Năng lượng sóng âm vang vọng toàn kênh! Nạp +2 OD và tăng Crit cho toàn server!', 'cyan');
+          canvasHandleRef.current?.spawnCombatText('VẠN CHUNG CỘNG HƯỞNG.', '+2 OD & +15% CRIT TOÀN KÊNH', '#10B981', '#FFD700', true);
+          appendCombatLog('[VẠN CHUNG CỘNG HƯỞNG] Năng lượng sóng âm vang vọng toàn kênh. Nạp +2 OD và tăng Crit cho toàn server.', 'cyan');
         }
       } else if (slotKey === 'R') {
         if (overdriveCharge < 16) {
-          appendCombatLog('⚠️ Kỹ năng Tối Thượng [R] yêu cầu nạp đầy Overdrive Tầng 3 (16+ điểm)!', 'red');
+          appendCombatLog('Kỹ năng Tối Thượng [R] yêu cầu nạp đầy Overdrive Tầng 3 (16+ điểm).', 'red');
           return;
         }
         if (skillCooldowns.R > 0) return;
@@ -3292,8 +3296,8 @@ export default function App() {
           setPlayerTotalDamage((prev) => prev + ultDmg);
           applyPersonalFractureDamage(ultDmg);
           canvasHandleRef.current?.triggerThunderStorm(14, 2.8);
-          canvasHandleRef.current?.spawnCombatText('👑 THIÊN LÔI GIÁNG THẾ!', `CỘT LÔI TỐI THƯỢNG -${ultDmg} DMG`, '#00F0FF', '#FFD700', true);
-          appendCombatLog(`👑 [THIÊN LÔI GIÁNG THẾ] Đại chiêu thức thứ 4! Triệu hồi cột lôi xé toạc Mái Vòm -${ultDmg} DMG (khuếch đại x2.2 Raid)!`, 'gold');
+          canvasHandleRef.current?.spawnCombatText('CỬU THIÊN LÔI ẤN.', `CỘT LÔI TỐI THƯỢNG -${ultDmg} DMG`, '#00F0FF', '#FFD700', true);
+          appendCombatLog(`[CỬU THIÊN LÔI ẤN] Đại chiêu thức thứ 4. Triệu hồi cột lôi xé toạc Mái Vòm -${ultDmg} DMG (khuếch đại x2.2 Raid).`, 'gold');
         } else if (cls.id === 'fire') {
           soundEngine.playGlobalBurstFanfare();
           const ultDmg = Math.round(basePower * 15);
@@ -3302,8 +3306,8 @@ export default function App() {
           applyPersonalFractureDamage(ultDmg);
           setServerFurnaceHeat((prev) => Math.min(10000, prev + 2000));
           setFurnaceOverheatTimeLeft(15);
-          canvasHandleRef.current?.spawnCombatText('☀️ HỎA NGỤC ĐỒNG QUY!', `MẶT TRỜI RỰC CHÁY: -${ultDmg} DMG · +2,000°C · QUÁ NHIỆT 15S`, '#FF4D00', '#FFD700', true);
-          appendCombatLog(`☀️ [HỎA NGỤC ĐỒNG QUY] Đại chiêu thức thứ 4! Lò Rèn bốc cháy ngút trời: Bơm +2,000°C và duy trì trạng thái Quá Nhiệt trong 15 giây!`, 'gold');
+          canvasHandleRef.current?.spawnCombatText('PHẦN THIÊN ĐỈNH.', `MẶT TRỜI RỰC CHÁY: -${ultDmg} DMG · +2,000°C · QUÁ NHIỆT 15S`, '#FF4D00', '#FFD700', true);
+          appendCombatLog(`[PHẦN THIÊN ĐỈNH] Đại chiêu thức thứ 4. Lò Rèn bốc cháy ngút trời: Bơm +2,000°C và duy trì trạng thái Quá Nhiệt trong 15 giây.`, 'gold');
         } else if (cls.id === 'gravity') {
           soundEngine.playGlobalBurstFanfare();
           const mult = isShieldBroken || bossHp <= currentVault.maxHp * 0.3 ? 5.0 : 2.5;
@@ -3311,8 +3315,8 @@ export default function App() {
           setBossHp((hp) => Math.max(0, hp - ultDmg));
           setPlayerTotalDamage((prev) => prev + ultDmg);
           applyPersonalFractureDamage(ultDmg);
-          canvasHandleRef.current?.spawnCombatText('⚡ HƯ KHÔNG ĐOẠT MỆNH!', `TRẢM SÁT BẠO KÍCH: -${ultDmg} DMG`, '#A855F7', '#FF1A53', true);
-          appendCombatLog(`⚡ [HƯ KHÔNG ĐOẠT MỆNH] Đại chiêu thức thứ 4! Đại chùy phán quyết giáng đòn kết liễu -${ultDmg} DMG!`, 'gold');
+          canvasHandleRef.current?.spawnCombatText('ĐOẠN KHUNG CHÙY.', `TRẢM SÁT BẠO KÍCH: -${ultDmg} DMG`, '#A855F7', '#FF1A53', true);
+          appendCombatLog(`[ĐOẠN KHUNG CHÙY] Đại chiêu thức thứ 4. Đại chùy phán quyết giáng đòn kết liễu -${ultDmg} DMG.`, 'gold');
         } else if (cls.id === 'mystic') {
           soundEngine.playGlobalBurstFanfare();
           const ultDmg = Math.round(basePower * 12);
@@ -3320,12 +3324,12 @@ export default function App() {
           setPlayerTotalDamage((prev) => prev + ultDmg);
           applyPersonalFractureDamage(ultDmg);
           setShieldBreakTimeLeft((prev) => prev + 8);
-          canvasHandleRef.current?.spawnCombatText('✨ KHÚC KHẢI HOÀN BẤT DIỆT!', `KÉO DÀI VỠ GIÁP +8S · +50% MF TOÀN RAID`, '#10B981', '#FFD700', true);
-          appendCombatLog('✨ [KHÚC KHẢI HOÀN BẤT DIỆT] Đại chiêu thức thứ 4! Cố định trạng thái Vỡ Giáp thêm +8 giây và tăng +50% Magic Find cho toàn Raid!', 'gold');
+          canvasHandleRef.current?.spawnCombatText('ĐỊNH NHỊP TRƯỜNG MINH.', `KÉO DÀI VỠ GIÁP +8S · +50% MF TOÀN RAID`, '#10B981', '#FFD700', true);
+          appendCombatLog('[ĐỊNH NHỊP TRƯỜNG MINH] Đại chiêu thức thứ 4. Cố định trạng thái Vỡ Giáp thêm +8 giây và tăng +50% Magic Find cho toàn Raid.', 'gold');
         }
       }
     },
-    [playerClassId, upgrades, skillCooldowns, overdriveCharge, basePower, combo, burnStacks, isShieldBroken, bossHp, currentVault, tutorialCompleted, tutorialStep, appendCombatLog, applyPersonalFractureDamage]
+    [combatActive, live, commit, trialW, playerClassId, upgrades, skillCooldowns, overdriveCharge, basePower, combo, burnStacks, isShieldBroken, bossHp, currentVault, tutorialCompleted, tutorialStep, appendCombatLog, applyPersonalFractureDamage]
   );
   handleCastClassSkillRef.current = handleCastClassSkill;
 
@@ -3344,7 +3348,7 @@ export default function App() {
       soundEngine.playGlobalBurstFanfare();
 
       appendCombatLog(
-        `🎉 [CỐNG HIẾN] Mở khóa Cột Mốc [${tier.title}]! Nhận +${tier.rewardLinhThach} LT, +${tier.rewardTinhHoa} Tinh Hoa!`,
+        `[CỐNG HIẾN] Mở khóa Cột Mốc [${tier.title}]. Nhận +${tier.rewardLinhThach} TT, +${tier.rewardTinhHoa} Hỏa Tủy.`,
         'gold'
       );
     },
@@ -3439,7 +3443,7 @@ export default function App() {
       if (
         appModeRef.current !== 'play' ||
         gameStateRef.current === 'title' ||
-        isFlexCardOpenRef.current
+        dailyOpen || isFlexCardOpenRef.current || picking || isGuideModalOpen || !!offlineSummary?.eligible
       ) {
         return;
       }
@@ -3467,7 +3471,7 @@ export default function App() {
       // Bắt buộc người chơi phải nhấc tay ra và gõ từng nhát theo đúng nhịp điệu (1 cú nhấn = 1 cú nện)
       const keyId = e.code || e.key || String(e.keyCode);
       if (e.repeat || heldKeysRef.current.has(keyId)) {
-        if (isSpace) e.preventDefault();
+        if (isSpace || isQ) { e.preventDefault(); e.stopPropagation(); }
         return;
       }
       heldKeysRef.current.add(keyId);
@@ -3579,24 +3583,45 @@ export default function App() {
     handleSelectSlot,
     handleCreateNewInSlot,
     handleCastClassSkill,
-    toggleHudVisibility,
+    toggleHudVisibility, dailyOpen, picking, isGuideModalOpen, offlineSummary, leftPanelOpen, rightPanelOpen,
   ]);
 
-  const leaderboard: LeaderboardEntry[] = [
-    ...INITIAL_RIVALS,
-    {
-      id: 'player',
-      name: 'Bạn · Đại Sư Rèn Đúc',
-      sect: 'Thiên Cổ Lò Rèn',
-      damage: playerTotalDamage,
-      isPlayer: true,
-    },
-  ].sort((a, b) => b.damage - a.damage);
-
-  const playerServerRankIndex = leaderboard.findIndex((entry) => entry.isPlayer);
-  const playerServerRank = playerServerRankIndex >= 0 ? playerServerRankIndex + 1 : undefined;
+  const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
+  const [rankingPending, setRankingPending] = useState(false);
+  const rankIndex = leaderboard.findIndex(entry => entry.isPlayer);
+  const playerServerRank = rankIndex < 0 ? undefined : rankIndex + 1;
+  const rankingsVisible = isFlexCardOpen || rightPanelOpen;
+  const lastRankingUpdate = useRef(0);
+  useEffect(() => {
+    if (!rankingsVisible || Date.now() - lastRankingUpdate.current < 15000) return;
+    let current = true;
+    setRankingPending(true);
+    void serverSyncClient.fetchLeaderboard(100).then(rows => {
+      if (!current) return;
+      setRankingPending(false);
+      if (rows.length) lastRankingUpdate.current = Date.now();
+      setLeaderboard(rows.map(row => ({
+        id: row.player_id,
+        name: row.player_name,
+        sect: BLACKSMITH_GUILDS.find(guild => guild.id === row.guild_id)?.name || '',
+        damage: row.total_damage,
+        isPlayer: row.player_id === playerId,
+      })));
+    });
+    return () => { current = false; };
+  }, [rankingsVisible, playerId]);
   const activeGuildName = getGuild(userGuildId).name;
   const bossHpRatio = currentVault.maxHp > 0 ? Math.max(0, Math.min(1, bossHp / currentVault.maxHp)) : 1;
+
+  const daily = dailyOpen && (
+    <Suspense fallback={null}>
+      <DailyTrial name={playerName} latency={latency} close={() => setDailyOpen(false)}
+        onLatency={value => {
+          safeStorage.setItem('phatroi_latency', String(value));
+          setLatency(value);
+        }} />
+    </Suspense>
+  );
 
   // MODE 1: TikTok LIVE 9:16 OBS Overlay (full-screen, skips gameplay panels & duplicate 3D stage)
   if (appMode === 'live') {
@@ -3638,12 +3663,14 @@ export default function App() {
           }
         >
           <LandingHub
+            onDaily={() => setDailyOpen(true)}
             onStartDrop1={handleEnterDrop1FromHub}
             onOpenLiveMode={handleOpenLiveMode}
             googleProfile={googleUser}
             onGoogleLogin={handleGoogleLogin}
           />
         </Suspense>
+        {daily}
       </div>
     );
   }
@@ -3657,11 +3684,26 @@ export default function App() {
       data-overdrive={overdriveActive ? 'true' : 'false'}
       data-state={gameState}
     >
+      {daily}
+      <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-[1] hidden lg:block bg-[length:100%_100%] bg-no-repeat opacity-50"
+        style={{backgroundImage:'url(./assets/art/foreground_pillars.webp)'}} />
+      {picking && <RunRelicModal choices={run.choices} pick={pick} />}
+      {combatActive && run.started && run.counter <= WARNING_MS && (
+        <div className="pointer-events-none fixed left-1/2 top-[54%] z-20 -translate-x-1/2 -translate-y-1/2 text-center">
+          <div className="mx-auto size-20 rounded-full border-2 border-[#f0c472]">
+            <div className="size-full rounded-full border-2 border-[#e86d3c] motion-reduce:hidden"
+              style={{ transform: 'scale(' + (1 + Math.max(0, run.counter) / 560) + ')' }} />
+          </div>
+          <div className="mt-2 rounded bg-[#060914] px-4 py-2 text-sm font-bold text-[#f0c472]">
+            {run.counter <= parryWindow(playerClassId === 'gravity') ? 'GÕ NGAY · Q' : 'THIÊN PHẠT · ' + (run.counter / 1000).toFixed(1) + ' s'}
+          </div>
+        </div>
+      )}
       {/* 0. Forge Atmospheric Loading Screen */}
       {isLoading && <LoadingScreen onLoaded={() => setIsLoading(false)} />}
 
       {/* 1. MAIN PLAYABLE SCENE: Lazy 2.5D Three.js Stage with 2D Panoramic Canvas Fallback */}
-      <div className="fixed inset-0 w-full h-full z-0 pointer-events-auto">
+      <div className={`fixed inset-0 w-full z-0 pointer-events-auto ${hudVisible && effectiveRenderMode === '25d' ? 'max-md:bottom-[120px]' : ''}`}>
         {effectiveRenderMode === '25d' ? (
           <Suspense
             fallback={
@@ -3729,7 +3771,7 @@ export default function App() {
           googleProfile={googleUser}
           onGoogleLogin={handleGoogleLogin}
           onGoogleLogout={handleGoogleLogout}
-          anvilHeat={anvilHeat}
+          anvilHeat={Math.round(run.heat)}
           resonanceStrikes={resonanceStrikes}
           isShieldBroken={isShieldBroken}
           shieldBreakTimeLeft={shieldBreakTimeLeft}
@@ -3775,7 +3817,23 @@ export default function App() {
           onToggleAutoHammer={() => handleToggleAutoForge('autoHammer')}
         />
 
-        {hudVisible && gameState === 'playing' && (
+        {/* Beginner Tutorial Guide HUD (Floating Daoist Jade Scroll) */}
+        {gameState === 'playing' && !tutorialCompleted && (
+          <Suspense fallback={null}>
+            <BeginnerTutorialGuide
+              currentStep={tutorialStep}
+              strikesCount={tutorialStrikes}
+              heatStrikesCount={tutorialHeatStrikes}
+              hasUsedSkill={tutorialSkillUsed}
+              rightPanelOpen={rightPanelOpen}
+              playerClassName={getPlayerClass(playerClassId || 'thunder').name}
+              onClaimReward={handleClaimTutorialReward}
+              onSkipTutorial={handleSkipTutorial}
+              onOpenForgePanel={() => setRightPanelOpen(true)}
+            />
+          </Suspense>
+        )}
+        {hudVisible && tutorialCompleted && gameState === 'playing' && (
           <div className="w-[min(92vw,560px)]">
             <SkyOracleBanner
               vaultId={currentVaultId}
@@ -3789,7 +3847,11 @@ export default function App() {
 
       {/* Anti-AI Editorial Quick Action Strip: Xuất Thẻ Sử Ký + Hub + Live 9:16 */}
       {hudVisible && gameState === 'playing' && (
-        <div className="fixed bottom-16 right-3 sm:bottom-16 sm:right-5 z-20 flex items-center gap-1.5 pointer-events-auto">
+        <div className="fixed bottom-[164px] right-3 md:bottom-16 sm:right-5 z-20 flex items-center gap-1.5 pointer-events-auto">
+          <button type="button" onClick={() => setDailyOpen(true)} title="Thiên Phạt mỗi ngày · Độ trễ và bóng nhịp"
+            className="rounded border border-[#d4a24c]/50 bg-[#181513] text-[#f0c472] text-xs font-bold px-2 py-1.5 cursor-pointer">
+            Thiên Phạt<span className="hidden lg:inline"> mỗi ngày</span>
+          </button>
           <button
             type="button"
             onClick={() => setIsFlexCardOpen(true)}
@@ -3797,7 +3859,7 @@ export default function App() {
             title="Xuất ảnh Thẻ Sử Ký Thợ Rèn (9:16 Story & 1:1 Square)"
           >
             <Share2 className="w-3.5 h-3.5 text-[#d4a24c]" />
-            <span>XUẤT THẺ SỬ KÝ</span>
+            <span className="hidden lg:inline">XUẤT THẺ SỬ KÝ</span><span className="lg:hidden">SỬ KÝ</span>
           </button>
 
           <button
@@ -3829,7 +3891,11 @@ export default function App() {
         overdriveCharge={overdriveCharge}
         overdriveActive={overdriveActive}
         overdriveTimeLeft={overdriveTimeLeft}
-        totalForgeLevel={upgrades.reduce((sum, u) => sum + u.level, 0)}
+        totalForgeLevel={trialW ? Math.max(3, totalForgeLevel) : totalForgeLevel}
+        timingBonusMs={timingBonusMs}
+        needle={needle}
+        run={run}
+        fever={fever}
         cooldowns={skillCooldowns}
         onCastSkill={handleCastClassSkill}
         onHeroStrike={() => handleHeroStrike(false)}
@@ -3837,16 +3903,16 @@ export default function App() {
       />
 
       {/* 3B. Bottom-Right Controls: Primary Strike Trigger + Toggle HUD Button */}
-      <div className="hidden sm:flex fixed bottom-3 right-3 sm:right-5 z-20 items-center gap-2 pointer-events-auto">
+      <div className="hidden lg:flex fixed bottom-3 right-3 sm:right-5 z-20 items-center gap-2 pointer-events-auto">
         {hudVisible && (
           <>
             <button
               type="button"
               onClick={() => setGameState('character_select')}
-              className="px-3 py-2 sm:px-4 sm:py-2.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-amber-500/40 text-xs sm:text-sm font-tech font-bold text-amber-300 tracking-wider shadow-lg hover:border-amber-400 transition-all cursor-pointer active:scale-95 whitespace-nowrap flex items-center gap-1.5"
+              className="px-3 py-2 sm:px-4 sm:py-2.5 rounded-md bg-[#0c101a]/90 hover:bg-slate-800 border border-[#d4a24c]/40 text-xs sm:text-sm font-tech font-bold text-[#e8bd76] tracking-wider shadow-lg hover:border-amber-400 transition-all cursor-pointer active:scale-95 whitespace-nowrap flex items-center gap-1.5"
               title="Đổi Nhân Vật (3 Slots) & Vào Bệ Đá Bát Quái"
             >
-              <span>⚡ ĐỔI TU SĨ (3 SLOTS)</span>
+              <span>ĐỔI HỒ SƠ</span>
             </button>
 
             <button
@@ -3855,10 +3921,9 @@ export default function App() {
                 (e.currentTarget as HTMLElement)?.blur();
                 handleHeroStrike(false);
               }}
-              onFocus={(e) => (e.currentTarget as HTMLElement)?.blur()}
-              className="px-4 py-2 sm:px-5 sm:py-2.5 rounded-xl bg-gradient-to-r from-amber-500/20 via-orange-500/20 to-amber-500/20 hover:from-amber-500/30 hover:to-amber-500/30 border border-amber-500/50 text-xs sm:text-sm font-tech font-bold text-amber-300 tracking-wider shadow-lg hover:border-amber-400 transition-all cursor-pointer active:scale-95 whitespace-nowrap"
+              className="px-4 py-2 sm:px-5 sm:py-2.5 rounded-md bg-[#d9b777] hover:bg-[#efd19a] border border-[#e0c182] text-xs sm:text-sm font-tech font-bold text-[#0b101c] tracking-wider shadow-lg hover:border-amber-400 transition-all cursor-pointer active:scale-95 whitespace-nowrap"
             >
-              🔨 NỆN BÚA [SPACE]
+              NỆN BÚA [SPACE]
             </button>
           </>
         )}
@@ -3867,10 +3932,10 @@ export default function App() {
         <button
           type="button"
           onClick={toggleHudVisibility}
-          className={`flex items-center gap-1.5 px-3 py-2 sm:py-2.5 rounded-xl backdrop-blur-md border text-xs font-tech font-bold tracking-wider cursor-pointer transition-all shadow-lg ${
+          className={`flex items-center gap-1.5 px-3 py-2 sm:py-2.5 rounded-md  border text-xs font-tech font-bold tracking-wider cursor-pointer transition-all shadow-lg ${
             !hudVisible
               ? 'bg-amber-400 text-slate-950 border-amber-300 shadow-amber-500/25'
-              : 'bg-slate-950/85 hover:bg-slate-900 border-slate-800 text-slate-300 hover:text-amber-300'
+              : 'bg-[#060914]/85 hover:bg-[#0c101a] border-slate-800 text-slate-300 hover:text-[#e8bd76]'
           }`}
           title={hudVisible ? 'Ẩn thanh điều khiển [Phím H]' : 'Hiện thanh điều khiển [Phím H]'}
         >
@@ -3890,13 +3955,13 @@ export default function App() {
 
       {/* 4. SLIDE-OUT DRAWER 1 (LEFT): THẾ TRẬN, CỐNG HIẾN & CHAT */}
       <div
-        className={`fixed inset-y-0 left-0 z-40 w-full sm:w-[380px] md:w-[420px] bg-slate-950/95 border-r border-amber-500/30 backdrop-blur-xl shadow-2xl transform transition-transform duration-300 ease-in-out flex flex-col ${
+        className={`fixed inset-y-0 left-0 z-40 w-full sm:w-[380px] md:w-[420px] bg-[#060914]/95 border-r border-[#d4a24c]/30  shadow-2xl transform transition-transform duration-300 ease-in-out flex flex-col ${
           leftPanelOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
-        <div className="flex items-center justify-between px-4 py-3 border-b border-slate-800 bg-slate-900/80">
-          <div className="flex items-center gap-2 text-amber-300 font-tech font-bold text-sm">
-            <Shield className="w-4 h-4 text-cyan-400" />
+        <div className="flex items-center justify-between px-4 py-3 border-b border-slate-800 bg-[#0c101a]/80">
+          <div className="flex items-center gap-2 text-[#e8bd76] font-tech font-bold text-sm">
+            <Shield className="w-4 h-4 text-[#e8bd76]" />
             <span>THẾ TRẬN & CỐNG HIẾN VẠN DÂN</span>
           </div>
           <button
@@ -3930,23 +3995,6 @@ export default function App() {
         </div>
       </div>
 
-      {/* Beginner Tutorial Guide HUD (Floating Daoist Jade Scroll) */}
-      {gameState === 'playing' && !tutorialCompleted && (
-        <Suspense fallback={null}>
-          <BeginnerTutorialGuide
-            currentStep={tutorialStep}
-            strikesCount={tutorialStrikes}
-            heatStrikesCount={tutorialHeatStrikes}
-            hasUsedSkill={tutorialSkillUsed}
-            rightPanelOpen={rightPanelOpen}
-            playerClassName={getPlayerClass(playerClassId || 'thunder').name}
-            onClaimReward={handleClaimTutorialReward}
-            onSkipTutorial={handleSkipTutorial}
-            onOpenForgePanel={() => setRightPanelOpen(true)}
-          />
-        </Suspense>
-      )}
-
       {/* Forge Rules & Mechanics Help Guide Modal */}
       {isGuideModalOpen && (
         <Suspense fallback={null}>
@@ -3960,7 +4008,7 @@ export default function App() {
 
       {/* 5. SLIDE-OUT DRAWER 2 (RIGHT): NÂNG CẤP, THẦN HỒN & BẢNG VÀNG - CELESTIAL STELE BOARD */}
       <div
-        className={`fixed inset-y-0 right-0 z-40 w-full sm:w-[420px] md:w-[460px] border-l-2 border-amber-500/70 shadow-[-16px_0_50px_rgba(245,158,11,0.3)] transform transition-transform duration-300 ease-in-out flex flex-col pt-safe pb-safe select-none ${
+        className={`fixed inset-y-0 right-0 z-40 w-full sm:w-[420px] md:w-[460px] border-l-2 border-[#d4a24c]/70 shadow-[-16px_0_50px_rgba(245,158,11,0.3)] transform transition-transform duration-300 ease-in-out flex flex-col pt-safe pb-safe select-none ${
           rightPanelOpen ? 'translate-x-0' : 'translate-x-full'
         }`}
         style={{
@@ -4000,7 +4048,7 @@ export default function App() {
         </div>
 
         {/* Sculpted Celestial Plaque Header Banner */}
-        <div className="relative pt-3 pb-2.5 px-3 border-b-2 border-amber-500/50 bg-gradient-to-b from-[#141C33]/90 via-[#0B1020]/95 to-[#070A14] shadow-xl flex items-center justify-between shrink-0 overflow-hidden">
+        <div className="relative pt-3 pb-2.5 px-3 border-b-2 border-[#d4a24c]/50 bg-gradient-to-b from-[#141C33]/90 via-[#0B1020]/95 to-[#070A14] shadow-xl flex items-center justify-between shrink-0 overflow-hidden">
           {/* Ornate Plaque Arch Frame Banner across Header */}
           <div className="absolute inset-0 flex items-center justify-center opacity-40 pointer-events-none">
             <img
@@ -4011,7 +4059,7 @@ export default function App() {
           </div>
 
           <div className="flex items-center gap-2.5 relative z-10 pl-2">
-            <div className="w-9 h-9 rounded-xl bg-black/95 border-2 border-amber-400/80 p-1 flex items-center justify-center shadow-lg shadow-amber-500/20 relative group">
+            <div className="w-10 h-10 rounded border border-[#cbaf78]/60 overflow-hidden flex items-center justify-center relative group brightness-125">
               <img
                 src="./assets/art/items/item_hammer_celestial.webp"
                 alt="Thần Chùy"
@@ -4019,12 +4067,11 @@ export default function App() {
               />
             </div>
             <div>
-              <div className="text-amber-300 font-tech font-extrabold text-sm sm:text-base tracking-wider flex items-center gap-1.5 drop-shadow-[0_2px_8px_rgba(245,158,11,0.5)]">
+              <div className="text-[#e8bd76] font-tech font-extrabold text-sm sm:text-base tracking-wider flex items-center gap-1.5">
                 <span>LÒ RÈN, VŨ KHÍ & KỸ PHÁP</span>
               </div>
-              <div className="text-[9.5px] text-amber-400 font-tech tracking-widest uppercase flex items-center gap-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-ping inline-block" />
-                <span>THIÊN CỔ BẢN MỆNH BẢNG · MMORPG</span>
+              <div className="text-[9.5px] text-[#e8bd76] font-tech tracking-widest uppercase flex items-center gap-1">
+                <span>{getPlayerClass(playerClassId || 'thunder').name} · Tổng cấp lò {totalForgeLevel}</span>
               </div>
             </div>
           </div>
@@ -4034,7 +4081,7 @@ export default function App() {
             type="button"
             onClick={() => setRightPanelOpen(false)}
             title="Đóng Bảng Thần Khí [ESC]"
-            className="w-9 h-9 rounded-full border-2 border-amber-400/70 hover:border-amber-300 bg-black/90 hover:bg-amber-950 p-1 flex items-center justify-center shadow-[0_0_12px_rgba(245,158,11,0.4)] transition-all hover:scale-110 active:scale-90 cursor-pointer relative z-10 mr-1 group"
+            className="w-9 h-9 rounded-full border-2 border-amber-400/70 hover:border-amber-300 bg-black/90 hover:bg-amber-950 p-1 flex items-center justify-center  transition-all hover:scale-110 active:scale-90 cursor-pointer relative z-10 mr-1 group"
           >
             <img
               src="./assets/art/ui/arsenal/board_close_seal.webp"
@@ -4206,8 +4253,12 @@ export default function App() {
             sectId={playerClassId || 'thunder'}
             totalDamage={playerTotalDamage}
             forgeLevel={totalForgeLevel}
-            rankLabel={forgerRank.title}
+            rankLabel={forgerRank.title.split(' (')[0]}
             serverRank={playerServerRank}
+            rankingPending={rankingPending}
+            portraitUrl={(import.meta.env.BASE_URL || './') + getSkinOrDefault(equippedSkinId, playerClassId || 'thunder').cardPath}
+            parries={run.parries}
+            relicCount={run.relics.length}
             vaultName={`${currentVault.name} · ${currentVault.bossName}`}
           />
         </Suspense>

@@ -92,26 +92,10 @@ const VALID_MOODS: ReadonlySet<OracleMood> = new Set([
 const VALID_SOURCES: ReadonlySet<OracleSource> = new Set(['ai', 'cache', 'fallback']);
 
 const LOCAL_FALLBACK_TAUNTS: Record<OracleMood, readonly string[]> = {
-  mocking: [
-    'Phàm nhân vung búa như kiến lay đại thụ — {vaultName} nghìn năm há dễ lung lay?',
-    'Ngần ấy lửa lò mà đòi chạm tới {vaultName}? Trời cao vẫn lạnh tanh không một vết xước.',
-    'Tiếng đe vọng khắp nhân gian, nhưng trước phong ấn {vaultName} chỉ như hạt bụi rơi.',
-  ],
-  furious: [
-    'To gan! Giáp hộ vòm {vaultName} vừa rạn, các ngươi tưởng có thể thoát cơn lôi kiếp sao?',
-    'Hào khí nhân gian dám xé rách lá chắn {vaultName} — Thiên Đạo sẽ nghiền nát từng chiếc búa!',
-    'Lớp phong ấn ngoài cùng đã vỡ! Hãy nếm thử uy áp thực sự của {vaultName}.',
-  ],
-  cracking: [
-    'Không thể nào… {vaultName} đang rung chuyển từng mạch đồng cổ trước sức rèn vạn dân!',
-    'Vết nứt đã lan tới lõi trời — dừng tay ngay trước khi {vaultName} sụp đổ hoàn toàn!',
-    'Tiếng búa hợp nhất sắp xé toang {vaultName}. Thiên Đạo ghi khắc tên từng kẻ nghịch thiên!',
-  ],
-  awestruck: [
-    'Vạn năm phong ấn chưa từng thấy ngọn lửa rèn nào bền bỉ như thế dưới chân {vaultName}.',
-    'Nhịp búa đồng thanh đang cộng hưởng khắp bầu trời — {vaultName} buộc phải dè chừng nhân loại.',
-    'Lửa lò từ cõi phàm đã chiếu thấu tầng mây {vaultName}. Một kỷ nguyên mới đang thức giấc.',
-  ],
+  mocking: ['{vaultName} vẫn lạnh. Nhát búa vừa rồi chỉ gạt được lớp bụi.'],
+  furious: ['Giáp {vaultName} vừa vỡ. Đến lượt trời đánh.'],
+  cracking: ['Vết nứt trên {vaultName} đã chạm lõi. Chỉ còn một lớp mỏng.'],
+  awestruck: ['Dưới {vaultName}, nghìn chiếc búa vừa chạm đe cùng một nhịp.'],
 };
 
 /**

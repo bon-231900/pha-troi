@@ -80,7 +80,7 @@ function checkAndMigrateLegacySave(googleId?: string): (CharacterProfile | null)
     const savedClass = (parsed.playerClassId || safeStorage.getItem('phatroi_player_class') || 'thunder') as PlayerClassId;
     const validClassId = PLAYER_CLASSES[savedClass] ? savedClass : 'thunder';
 
-    const savedName = safeStorage.getItem('phatroi_user_name') || 'Thợ Rèn Tiêu Dao';
+    const savedName = safeStorage.getItem('phatroi_user_name') || 'Thợ Rèn Vô Danh';
 
     const slot1: CharacterProfile = {
       slotId: 1,

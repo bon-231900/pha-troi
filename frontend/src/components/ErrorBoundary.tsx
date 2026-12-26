@@ -45,7 +45,7 @@ export class ErrorBoundary extends Component<Props, State> {
           <div className="max-w-lg w-full bg-slate-900/90 border border-amber-500/40 rounded-2xl p-6 sm:p-8 backdrop-blur-xl shadow-2xl text-center flex flex-col items-center">
             {/* Forge Emblem */}
             <div className="w-16 h-16 rounded-full bg-amber-500/10 border border-amber-400/30 flex items-center justify-center mb-5 text-2xl shadow-lg shadow-amber-500/20 animate-pulse">
-              🔥
+
             </div>
 
             <h1 className="text-xl sm:text-2xl font-bold text-amber-300 font-display mb-2 tracking-wide">
@@ -63,7 +63,7 @@ export class ErrorBoundary extends Component<Props, State> {
                   </span>
                 </>
               ) : (
-                'Đã xảy ra sự cố không lường trước trong quá trình nạp linh khí. Vui lòng làm mới trang hoặc thử lại.'
+                'Đã xảy ra sự cố không lường trước trong quá trình nạp nhiệt lực. Vui lòng làm mới trang hoặc thử lại.'
               )}
             </p>
 

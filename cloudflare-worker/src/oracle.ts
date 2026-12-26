@@ -12,7 +12,7 @@ import type { BossStateRecord } from './vaults.ts';
 
 export const ORACLE_CACHE_TTL_MS = 90_000;
 export const ORACLE_GEMINI_TIMEOUT_MS = 2_500;
-export const ORACLE_MAX_TAUNT_CHARS = 120;
+export const ORACLE_MAX_TAUNT_CHARS = 110;
 export const ORACLE_AWESTRUCK_DAMAGE_THRESHOLD = 50_000_000;
 
 export const GEMINI_FLASH_ENDPOINT =
@@ -121,6 +121,7 @@ function sanitizeInlineText(raw: string, fallback: string, maxChars: number): st
 
 export function clampTauntText(raw: string, maxChars: number = ORACLE_MAX_TAUNT_CHARS): string {
   const cleaned = raw
+    .replace(/[\p{Extended_Pictographic}\uFE0F]/gu, '').replace(/!+/g, '.')
     .replace(/^["'“”«»]+|["'“”«»]+$/g, '')
     .replace(/[\r\n\t]+/g, ' ')
     .replace(/\s+/g, ' ')
@@ -201,34 +202,30 @@ export function generateDeterministicOracleTaunt(params: {
   const vault = sanitizeInlineText(params.vaultName, `Tầng ${params.vaultId}`, 18);
   const hp = params.hpPercentText;
 
-  const templatesByMood: Record<OracleMood, string[]> = {
-    mocking: [
-      `${vault} còn ${hp}. ${name} (${guild}) lấy búa phàm đòi đập vỡ Cửu Trọng Thiên sao?`,
-      `Thiên Đạo cười lạnh: ${name} của ${guild} gõ mãi mà ${vault} vẫn trụ vững ${hp}!`,
-      `Kiến càng lay cổ thụ! ${name} cùng ${guild} chưa đủ sức làm sứt mẻ ${vault} (${hp}).`,
-    ],
-    furious: [
-      `Vô lễ! ${name} (${guild}) dám phá hộ giáp ${vault} (${hp})! Hứng lấy Thiên Lôi đi!`,
-      `Hộ giáp ${vault} rạn vỡ vì ${name} và ${guild}! Còn ${hp} thiên uy, đừng hòng sống sót!`,
-      `Cả gan đụng vào ${vault} (${hp})! ${name} cùng ${guild} hãy nếm cơn thịnh nộ Thiên Đạo!`,
-    ],
-    cracking: [
-      `${vault} chỉ còn ${hp}… Không thể nào! Búa của ${name} (${guild}) đang làm nứt vòm trời!`,
-      `Răng rắc! ${vault} lung lay ở ${hp}! ${name} và ${guild} thật sự muốn kéo sập thiên khung?!`,
-      `Dừng tay lại ${name} (${guild})! ${vault} chỉ còn ${hp}, phá trời sẽ khai mở Hỗn Độn!`,
-    ],
-    awestruck: [
-      `Sát lực kinh thế từ ${name} (${guild})! ${vault} (${hp}) lần đầu rung chuyển trước phàm nhân!`,
-      `Vạn cổ chưa từng thấy! ${name} cùng ${guild} tụ lực kinh thiên khiến ${vault} (${hp}) dè chừng!`,
-      `Đáng gờm thay ${name} (${guild})! ${vault} còn ${hp} nhưng Thiên Đạo đã cảm thấy sát ý!`,
-    ],
-  };
-
-  const templates = templatesByMood[params.mood];
-  const bucket = Math.floor(params.now / ORACLE_CACHE_TTL_MS);
-  const idx = hashSeed(`${params.vaultId}:${params.mood}:${name}:${guild}:${hp}:${bucket}`) % templates.length;
-  return clampTauntText(templates[idx], ORACLE_MAX_TAUNT_CHARS);
+  const index = hashSeed([name, guild, hp, Math.floor(params.now / ORACLE_CACHE_TTL_MS)].join('|')) % 3;
+  const voice = VAULT_VOICES[params.vaultId - 1] ?? VAULT_VOICES[0];
+  const line = voice[index] + ' ' + MOOD_LINES[params.mood];
+  return clampTauntText(vault + ' · ' + hp + '. ' + name + ' (' + guild + '). ' + line);
 }
+
+const VAULT_VOICES = [
+  ['Sắt vẫn lạnh.', 'Không một vết lõm.', 'Mây sắt không dời.'],
+  ['Đồng xanh ngủ nghìn năm.', 'Rỉ đồng rơi thành lớp.', 'Đồng cổ giữ dấu búa.'],
+  ['Sét chạy dọc cán búa.', 'Giữ chặt chuôi.', 'Tiếng sấm đến trước.'],
+  ['Băng ngậm tiếng đe.', 'Hơi thở hóa sương.', 'Tuyết phủ miệng lò.'],
+  ['Thép chảy dưới chân.', 'Tro đỏ bám vào phổi.', 'Lửa liếm tới chuôi.'],
+  ['Đáy biển nuốt tiếng búa.', 'Nước đen tràn vào lò.', 'Triều dâng trên đe.'],
+  ['Gió đổi hướng.', 'Quẻ vừa đảo chiều.', 'Gió giấu một nhịp.'],
+  ['Không còn tiếng vọng.', 'Bóng búa biến mất.', 'Khoảng không khép lại.'],
+  ['Tám tầng đã đổ.', 'Vạn lò chờ một tiếng.', 'Đây là tầng cuối.'],
+];
+
+const MOOD_LINES: Record<OracleMood, string> = {
+  mocking: 'Vẫn thiếu lực.',
+  furious: 'Đến lượt trời đánh.',
+  cracking: 'Vết nứt đã chạm lõi.',
+  awestruck: 'Ta nhớ nhát búa này.',
+};
 
 function buildGeminiOraclePrompt(params: {
   vaultId: number;
@@ -239,15 +236,16 @@ function buildGeminiOraclePrompt(params: {
   topGuild: string;
 }): string {
   const moodDirective: Record<OracleMood, string> = {
-    mocking: 'kiêu ngạo, khinh thường và cà khịa',
+    mocking: 'lạnh và kiệm lời',
     furious: 'thịnh nộ vì hộ giáp vừa bị phá vỡ',
     cracking: 'bàng hoàng, lo sợ vì vòm trời sắp sụp đổ',
     awestruck: 'kinh ngạc và dè chừng trước sát thương khổng lồ của phàm nhân',
   };
 
   return [
-    'Bạn là Thiên Đạo cổ xưa trấn giữ Cửu Trọng Thiên trong game Phá Trời.',
-    `Hãy viết ĐÚNG 1 câu thoại tiếng Việt (tối đa 115 ký tự, không dấu ngoặc kép, không emoji, không markdown).`,
+    'Lời Thiên Đạo trong Phá Trời. Dùng hình ảnh vật chất, không sáo ngữ, không xưng hô cổ trang, không dấu cảm thán.',
+    'Giọng tầng này gợi theo ' + (VAULT_VOICES[params.vaultId - 1] ?? VAULT_VOICES[0]).join(' '),
+    `Hãy viết ĐÚNG 1 câu thoại tiếng Việt (tối đa 110 ký tự, không dấu ngoặc kép, không emoji, không markdown).`,
     `Sắc thái: ${moodDirective[params.mood]}.`,
     `Bắt buộc nhắc đến tên tầng "${params.vaultName}" (còn ${params.hpPercentText} máu), cao thủ đứng đầu "${params.targetName}" và tông môn "${params.topGuild}".`,
   ].join(' ');

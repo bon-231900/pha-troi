@@ -127,7 +127,38 @@ class CelestialAudioEngine {
     }
   }
 
-  public playAnvilStrike(grade: JudgmentGrade, stance: StanceKey, overdrive: boolean) {
+  // Schedule slightly ahead on the audio clock to avoid frame jitter.
+  public beatClick(delayMs: number, accent = false) {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const at = ctx.currentTime + Math.max(0, delayMs / 1000);
+    const click = ctx.createOscillator();
+    const volume = ctx.createGain();
+    click.frequency.value = accent ? 1450 : 960;
+    volume.gain.setValueAtTime(0.14, at);
+    volume.gain.exponentialRampToValueAtTime(0.001, at + 0.055);
+    click.connect(volume).connect(ctx.destination);
+    click.start(at);
+    click.stop(at + 0.06);
+  }
+
+  public warnCounter() {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const tone = ctx.createOscillator();
+    const gain = ctx.createGain();
+    const now = ctx.currentTime;
+    tone.type = 'triangle';
+    tone.frequency.setValueAtTime(220, now);
+    tone.frequency.exponentialRampToValueAtTime(65, now + 0.36);
+    gain.gain.setValueAtTime(0.25, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+    tone.connect(gain).connect(ctx.destination);
+    tone.start(now);
+    tone.stop(now + 0.43);
+  }
+
+  public playAnvilStrike(grade: JudgmentGrade, stance: StanceKey, overdrive: boolean, fever = false) {
     if (grade === 'PERFECT') {
       this.triggerHaptic(overdrive ? [45, 20, 80, 20, 95] : [35, 25, 65]);
     } else if (grade === 'GREAT') {
@@ -167,7 +198,7 @@ class CelestialAudioEngine {
       R: 523.25, // C5 (Resonance harmonic)
     };
 
-    const root = stanceBaseFreq[stance] * (0.97 + Math.random() * 0.06);
+    const root = stanceBaseFreq[stance] * (fever ? 1.12 : 1) * (0.97 + Math.random() * 0.06);
 
     // 1. Sub-bass impact hammer blow
     const subOsc = ctx.createOscillator();

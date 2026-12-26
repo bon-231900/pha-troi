@@ -1,3 +1,4 @@
+import { dailyRoute } from './daily.ts';
 // ==============================================================================
 // DỰ ÁN WEBGAME "PHÁ TRỜI" (PHATROI.COM) - CLOUDFLARE WORKERS API
 // Single Source of Truth cho Máu Boss, Giáp, Đe Rèn & Google Sign-In Cloud Save
@@ -210,6 +211,7 @@ export async function handleRequest(
   const pathname = url.pathname.replace(/\/+$/, '') || '/';
 
   try {
+    if (pathname === '/api/daily') return await dailyRoute(request, env.DB, now, jsonResponse);
     // 2. Health check endpoint
     if (request.method === 'GET' && (pathname === '/health' || pathname === '/' || pathname === '/api')) {
       return jsonResponse({

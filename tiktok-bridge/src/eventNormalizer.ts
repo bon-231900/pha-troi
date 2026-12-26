@@ -94,17 +94,17 @@ export function parseChatCommand(comment: string): ParsedChatCommand {
   let sect: SectId | undefined;
   let isStrikeCommand = false;
 
-  for (const rawTok of tokens) {
+  for (const [i, rawTok] of tokens.entries()) {
     const tok = rawTok.startsWith('!') || rawTok.startsWith('/') ? rawTok.slice(1) : rawTok;
 
     if (!sect) {
       if (tok === '1' || tok === 'loi' || tok === 'thunder') {
         sect = 'thunder';
         isStrikeCommand = true;
-      } else if (tok === '2' || tok === 'hoa' || tok === 'viem' || tok === 'fire') {
+      } else if (tok === '2' || tok === 'hoa' || tok === 'viem' || (tok === 'xich' && tokens[i + 1] === 'lo') || tok === 'fire') {
         sect = 'fire';
         isStrikeCommand = true;
-      } else if (tok === '3' || tok === 'trong' || tok === 'gravity') {
+      } else if (tok === '3' || tok === 'trong' || (tok === 'tran' && tokens[i + 1] === 'nhac') || tok === 'gravity') {
         sect = 'gravity';
         isStrikeCommand = true;
       } else if (tok === '4' || tok === 'huyen' || tok === 'mystic') {
@@ -306,6 +306,7 @@ export class EventNormalizer {
       deltaCount,
       totalRepeatCount,
       diamondCost,
+      giftTier: giftTier(diamondCost),
       isStreakEnd,
       timestamp: nowMs,
     };
@@ -417,4 +418,8 @@ export class EventNormalizer {
       }
     }
   }
+}
+
+export function giftTier(cost: number) {
+  return cost >= 100 ? 'counter' : cost >= 10 ? 'surge' : 'break';
 }

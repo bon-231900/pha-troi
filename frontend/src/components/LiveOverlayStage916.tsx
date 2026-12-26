@@ -1,3 +1,4 @@
+import { SectRace, SECTS, zeroScores, racePercentages } from '../game/sectRace';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Flame,
@@ -48,10 +49,10 @@ const SECT_META: Record<
   TikTokSectId,
   { label: string; short: string; color: string; stance: StanceKey }
 > = {
-  thunder: { label: 'Lôi Đỉnh', short: 'LÔI', color: '#00F0FF', stance: 'Q' },
-  fire: { label: 'Viêm Dương', short: 'HỎA', color: '#FF5500', stance: 'W' },
-  gravity: { label: 'Trọng Lực', short: 'TRỌNG', color: '#D99B26', stance: 'E' },
-  mystic: { label: 'Huyền Âm', short: 'HUYỀN', color: '#10B981', stance: 'R' },
+  thunder: { label: 'Lôi Đỉnh', short: 'LÔI', color: '#9ac8d9', stance: 'Q' },
+  fire: { label: 'Xích Lô', short: 'HỎA', color: '#ec976c', stance: 'W' },
+  gravity: { label: 'Trấn Nhạc', short: 'TRỌNG', color: '#D99B26', stance: 'E' },
+  mystic: { label: 'Huyền Chung', short: 'HUYỀN', color: '#93b6a0', stance: 'R' },
 };
 
 interface ActivePeerSlot extends RemotePeerInfo {
@@ -293,10 +294,21 @@ export const LiveOverlayStage916: React.FC<LiveOverlayStage916Props> = ({
     pushTicker(
       'system',
       'THIÊN KIẾP',
-      'KÍCH HOẠT PHÁ GIÁP x3 TRONG 30 GIÂY!',
+      'KÍCH HOẠT PHÁ GIÁP x3 TRONG 30 GIÂY.',
       '#F59E0B'
     );
   }, [pushTicker]);
+
+  const [scores, setScores] = useState(zeroScores);
+  const race = useRef(new SectRace());
+  const percentages = racePercentages(scores);
+  useEffect(() => {
+    race.current = new SectRace();
+    setScores(zeroScores());
+    pendingDamageRef.current = 0;
+    pendingShatterRef.current = 0;
+    pendingStrikesRef.current = 0;
+  }, [room, isDemoMode, bridgeUrl]);
 
   // Handle incoming TikTok Bridge events
   const handleBridgeEvent = useCallback(
@@ -319,13 +331,15 @@ export const LiveOverlayStage916: React.FC<LiveOverlayStage916Props> = ({
         }
 
         case 'chat': {
-          const peer = upsertPeerSlot(event.userId, event.nickname, event.sect);
+          const peer = upsertPeerSlot(event.uniqueId, event.nickname, event.sect);
           if (event.sect) {
+            race.current.select(event.uniqueId, event.sect);
             setActiveStance(sectToStanceKey(event.sect));
           }
 
           if (event.isStrikeCommand || event.sect) {
             const dmg = applyDamageLocally(event.sect ? 1_450 : 950, event.sect === 'gravity' ? 4 : 2);
+            setScores(race.current.credit(event.uniqueId, dmg));
             stageRef.current?.triggerRemotePeerStrike({
               peerId: peer.peerId,
               name: peer.name,
@@ -356,6 +370,7 @@ export const LiveOverlayStage916: React.FC<LiveOverlayStage916Props> = ({
         case 'like_batch': {
           setTotalLikes(event.totalLikes);
           const dmg = applyDamageLocally(Math.max(1, event.count) * 180, Math.ceil(event.count / 5));
+          setScores(race.current.likes(event.topUsers, event.count, dmg));
 
           // Advance resonance gauge via ref so stage side effects stay strictly outside state updaters
           const nextResonance = resonanceChargeRef.current + event.count;
@@ -401,14 +416,17 @@ export const LiveOverlayStage916: React.FC<LiveOverlayStage916Props> = ({
         }
 
         case 'gift': {
-          const peer = upsertPeerSlot(event.userId, event.nickname);
+          const peer = upsertPeerSlot(event.uniqueId, event.nickname);
           const unitDiamonds = Math.max(1, event.diamondCost || 1);
+          const tier = event.giftTier ?? (unitDiamonds >= 100 ? 'counter' : unitDiamonds >= 10 ? 'surge' : 'break');
+          const multiplier = tier === 'counter' ? 5 : tier === 'surge' ? 1.8 : 1;
           const deltaDiamonds = event.deltaCount * unitDiamonds;
           const dmg =
             deltaDiamonds > 0
-              ? applyDamageLocally(deltaDiamonds * 12_500, Math.max(5, deltaDiamonds * 2))
+              ? applyDamageLocally(deltaDiamonds * 12_500 * multiplier, Math.max(5, deltaDiamonds * 2))
               : 0;
 
+          setScores(race.current.credit(event.uniqueId, dmg));
           // Fire visual impact on real deltas or heavy streak finish
           if (event.deltaCount > 0 || event.isStreakEnd) {
             const isHeavy = unitDiamonds >= 30 || event.totalRepeatCount >= 5;
@@ -442,12 +460,12 @@ export const LiveOverlayStage916: React.FC<LiveOverlayStage916Props> = ({
               nickname: event.nickname,
               uniqueId: event.uniqueId,
               avatarUrl: event.avatarUrl,
-              giftName: event.giftName,
+              giftName: event.giftName + (tier === 'counter' ? ' · Phản chấn ×5' : tier === 'surge' ? ' · Bạch nhiệt ×1,8' : ' · Phá giáp'),
               giftPictureUrl: event.giftPictureUrl,
               totalRepeatCount: event.totalRepeatCount,
               diamondCost: event.diamondCost,
               damageDealt:
-                event.totalRepeatCount * unitDiamonds * 12_500 * (interruptActiveRef.current ? 3 : 1),
+                event.totalRepeatCount * unitDiamonds * 12_500 * multiplier * (interruptActiveRef.current ? 3 : 1),
             });
 
             if (giftBannerTimerRef.current) {
@@ -472,8 +490,9 @@ export const LiveOverlayStage916: React.FC<LiveOverlayStage916Props> = ({
 
         case 'follow':
         case 'share': {
-          const peer = upsertPeerSlot(event.userId, event.nickname);
+          const peer = upsertPeerSlot(event.uniqueId, event.nickname);
           const dmg = applyDamageLocally(event.type === 'share' ? 4_500 : 2_800, 5);
+          setScores(race.current.credit(event.uniqueId, dmg));
           stageRef.current?.triggerRemotePeerStrike({
             peerId: peer.peerId,
             name: peer.name,
@@ -486,8 +505,8 @@ export const LiveOverlayStage916: React.FC<LiveOverlayStage916Props> = ({
           pushTicker(
             'social',
             event.nickname,
-            event.type === 'share' ? 'Chia sẻ Live · Sét Cộng Hưởng!' : 'Theo dõi kênh · Nhập Trận!',
-            '#10B981'
+            event.type === 'share' ? 'Chia sẻ Live · Sét Cộng Hưởng.' : 'Theo dõi kênh · Nhập Trận.',
+            '#93b6a0'
           );
           break;
         }
@@ -659,9 +678,9 @@ export const LiveOverlayStage916: React.FC<LiveOverlayStage916Props> = ({
       }`}
       data-testid="live-overlay-916-root"
     >
-      {/* Strict 9:16 Vertical Canvas (1080:1920 centered on desktop, full screen on mobile portrait) */}
+      {/* Strict 9:16 Vertical Canvas (1080:1920 fit the shorter dimension in OBS or mobile) */}
       <div
-        className={`relative flex h-[100dvh] w-full max-w-[calc(100dvh*9/16)] flex-col overflow-hidden border-x border-[#d99b26]/20 ${
+        className={`relative flex h-[min(100dvh,177.77778vw)] w-full max-w-[calc(100dvh*9/16)] flex-col overflow-hidden border-x border-[#d99b26]/20 ${
           obsFlags.transparent ? 'bg-transparent' : 'bg-[#060914]'
         }`}
         style={{ aspectRatio: '9 / 16' }}
@@ -669,7 +688,7 @@ export const LiveOverlayStage916: React.FC<LiveOverlayStage916Props> = ({
         {/* ====================================================================
             TOP 18% SAFE ZONE — Status + Boss HP Bar + 3-Second Vietnamese Guide
             ==================================================================== */}
-        <header className="relative z-20 flex h-[18%] shrink-0 flex-col justify-between border-b border-[#d99b26]/30 bg-[#080c19] px-3.5 py-2.5">
+        <header className="relative z-20 flex h-[max(124px,18%)] shrink-0 flex-col justify-between border-b border-[#d99b26]/30 bg-[#080c19] px-3 py-1.5">
           {/* Row 1: Compact Stream Status & Controls */}
           <div className="flex items-center justify-between gap-2 text-[11px] font-semibold tracking-wide">
             <div className="flex min-w-0 items-center gap-2">
@@ -757,7 +776,7 @@ export const LiveOverlayStage916: React.FC<LiveOverlayStage916Props> = ({
                 <span className="shrink-0 uppercase tracking-wider text-slate-300">Cộng Hưởng</span>
                 <div className="h-1.5 flex-1 overflow-hidden rounded-[2px] bg-slate-800">
                   <div
-                    className="h-full bg-[#00f0ff] transition-[width] duration-150"
+                    className="h-full bg-[#d4a24c] transition-[width] duration-150"
                     style={{ width: `${resonancePct}%` }}
                   />
                 </div>
@@ -775,15 +794,15 @@ export const LiveOverlayStage916: React.FC<LiveOverlayStage916Props> = ({
           </div>
 
           {/* Row 3: Pinned Vietnamese 3-Second Viewer Guide */}
-          <div className="rounded-[4px] border border-[#d99b26]/50 bg-[#12182b] px-2 py-1 text-center text-[10.5px] font-extrabold tracking-wider text-[#fde68a]">
-            GÕ 1-4 CHỌN PHÁI · THẢ TIM ĐẬP BÚA · TẶNG QUÀ PHÁ GIÁP
+          <div className="rounded-[4px] border border-[#d99b26]/50 bg-[#12182b] px-2 py-1 text-center text-[10px] font-semibold text-[#fde68a]">
+            1–4 CHỌN PHÁI · THẢ TIM GÓP LỰC · QUÀ PHÁ GIÁP
           </div>
         </header>
 
         {/* ====================================================================
             CENTER 47% SAFE ZONE — Live 2.5D Stage + Gift Thunder + 3-Min Event
             ==================================================================== */}
-        <main className="relative z-10 h-[47%] shrink-0 overflow-hidden bg-[#060914]">
+        <main className="relative z-10 min-h-0 flex-1 overflow-hidden bg-[#060914]">
           {use2DFallback ? (
             <CommunityPanoramicForgeCanvas
               ref={stageRef}
@@ -814,9 +833,21 @@ export const LiveOverlayStage916: React.FC<LiveOverlayStage916Props> = ({
           <div className="pointer-events-none absolute inset-x-0 top-0 h-8 bg-gradient-to-b from-[#060914]/80 to-transparent" />
           <div className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-[#060914]/90 to-transparent" />
 
+          <div aria-label="Sát thương theo phái" className="pointer-events-none absolute inset-x-2 top-1 z-20 bg-[#060914]/95 p-1 text-[10px] tabular-nums">
+            <div className="flex justify-between">
+              {SECTS.map((key, i) => (
+                <span key={key} style={{ color: SECT_META[key].color }}>
+                  {i + 1} {SECT_META[key].label} {percentages[key]}%
+                </span>
+              ))}
+            </div>
+            <div className="mt-1 flex h-1 bg-[#252937]">
+              {SECTS.map(key => <div key={key} style={{ width: percentages[key] + '%', backgroundColor: SECT_META[key].color }} />)}
+            </div>
+          </div>
           {/* 3-Minute Pattern Interrupt Countdown Banner */}
           {isInterruptOn && (
-            <div className="pointer-events-none absolute inset-x-3 top-2.5 z-20 flex items-center justify-between rounded-[6px] border border-[#f59e0b] bg-[#1a0d07]/95 px-3 py-1.5">
+            <div className="pointer-events-none absolute inset-x-3 top-10 z-20 flex items-center justify-between rounded-[6px] border border-[#f59e0b] bg-[#1a0d07]/95 px-3 py-1.5">
               <div className="flex items-center gap-2">
                 <Zap className="h-4 w-4 text-[#fbbf24]" />
                 <div>
@@ -839,7 +870,7 @@ export const LiveOverlayStage916: React.FC<LiveOverlayStage916Props> = ({
             <div
               key={giftBanner.id}
               className={`pointer-events-none absolute inset-x-3 z-20 flex items-center gap-2.5 rounded-[6px] border border-[#d99b26] bg-[#0b1020]/95 px-3 py-2 ${
-                isInterruptOn ? 'top-16' : 'top-2.5'
+                isInterruptOn ? 'top-24' : 'top-10'
               }`}
             >
               {giftBanner.avatarUrl ? (
@@ -879,54 +910,16 @@ export const LiveOverlayStage916: React.FC<LiveOverlayStage916Props> = ({
             </div>
           )}
 
-          {/* Sect Quick Legend along bottom-left of Center 47% (safe above bottom 35%) */}
-          <div className="pointer-events-none absolute inset-x-3 bottom-2 z-20 flex items-center justify-between gap-2 text-[10px] font-bold">
-            <div className="flex items-center gap-2 rounded-[4px] bg-[#060914]/85 px-2 py-1 text-slate-300">
-              <span className="text-[#00F0FF]">1:Lôi</span>
-              <span className="text-[#FF5500]">2:Hỏa</span>
-              <span className="text-[#D99B26]">3:Trọng</span>
-              <span className="text-[#10B981]">4:Huyền</span>
-            </div>
-            <div className="rounded-[4px] bg-[#060914]/85 px-2 py-1 font-mono text-slate-300 tabular-nums">
-              {activePeerCount}/{MAX_ACTIVE_PEERS} Thợ Rèn · {formatCompactNumber(sessionTotalDamage)} DMG
-            </div>
+          <div className="pointer-events-none absolute inset-x-2 bottom-1 flex justify-between gap-2 bg-[#060914]/90 px-2 py-1 text-[10px]">
+            <span className="truncate">{tickerItems[0] ? tickerItems[0].actor + ' · ' + tickerItems[0].detail : 'Chờ nhát búa đầu tiên'}</span>
+            <span className="shrink-0 text-[#f0c472]">{activePeerCount} thợ · {formatCompactNumber(sessionTotalDamage)} DMG</span>
           </div>
         </main>
 
         {/* ====================================================================
             BOTTOM 35% SAFE ZONE — Clean & Minimal for Native TikTok Chat + Icons
             ==================================================================== */}
-        <footer className="relative z-10 flex h-[35%] shrink-0 flex-col justify-start border-t border-[#d99b26]/20 bg-[#060914] px-3.5 pt-2.5">
-          {/* Top-edge compact whisper feed (max 4 visible lines out of 12-item ring buffer)
-              Leaves bottom ~25% completely clear for TikTok native chat & right-side icon rail */}
-          <div className="mb-1.5 flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-            <span>Chiến Báo Trực Tiếp</span>
-            <span className="font-mono text-[#d99b26]/80">PHATROI.COM</span>
-          </div>
-
-          <div className="max-w-[78%] space-y-1 overflow-hidden">
-            {tickerItems.length === 0 ? (
-              <div className="text-[11px] text-slate-500">
-                Đang chờ đạo hữu gõ 1-4 hoặc thả tim trên TikTok Live...
-              </div>
-            ) : (
-              tickerItems.slice(0, 4).map((item) => (
-                <div
-                  key={item.id}
-                  className="flex items-baseline gap-1.5 truncate text-[11px] leading-snug"
-                >
-                  <span
-                    className="shrink-0 font-bold"
-                    style={{ color: item.accentColor }}
-                  >
-                    {item.actor}:
-                  </span>
-                  <span className="truncate text-slate-300">{item.detail}</span>
-                </div>
-              ))
-            )}
-          </div>
-        </footer>
+        <footer aria-hidden="true" className="h-[35%] shrink-0" />
 
         {/* ====================================================================
             OPTIONAL STREAMER CONFIG DRAWER (Hidden in OBS clean mode)

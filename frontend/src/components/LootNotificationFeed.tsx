@@ -113,7 +113,7 @@ const LootToastCard: React.FC<{
               <span
                 className="text-[10px] font-tech font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-cyan-950/90 border border-cyan-500/50 text-cyan-300"
               >
-                💎 PHÙ THẠCH HIẾM
+                PHÙ THẠCH HIẾM
               </span>
               <span className="text-[10px] text-slate-400 font-tech uppercase">
                 {gem.type}
@@ -164,7 +164,7 @@ const LootToastCard: React.FC<{
     );
   }
 
-  // Handle Tinh Hoa toast
+  // Handle Hỏa Tủy toast
   if (type === 'tinhHoa') {
     return (
       <div
@@ -175,10 +175,10 @@ const LootToastCard: React.FC<{
         </div>
         <div className="flex-1 min-w-0 pr-4">
           <span className="text-[10px] font-tech font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-purple-950 border border-purple-500 text-purple-300">
-            ✨ CỰC PHẨM
+            CỰC PHẨM
           </span>
           <div className="text-xs font-bold text-purple-200 mt-0.5">
-            Thu Được +{toast.tinhHoaAmount || 1} Tinh Hoa Thần Hồn!
+            Thu Được +{toast.tinhHoaAmount || 1} Hỏa Tủy Thần Hồn!
           </div>
         </div>
         <button
@@ -241,7 +241,7 @@ const LootToastCard: React.FC<{
             <span
               className={`text-[10px] font-tech font-bold uppercase tracking-wider px-1.5 py-0.5 rounded ${meta.badgeBg}`}
             >
-              {type === 'salvage' ? '⚡ TỰ NUNG' : type === 'full' ? '⚠️ RƯƠNG ĐẦY' : `TIER ${meta.tier}`}
+              {type === 'salvage' ? 'TỰ NUNG' : type === 'full' ? 'RƯƠNG ĐẦY' : `TIER ${meta.tier}`}
             </span>
             <span className="text-[10px] text-slate-400 font-tech">
               {item?.slotName || 'Khí Giới'}
@@ -257,9 +257,9 @@ const LootToastCard: React.FC<{
 
           {type === 'salvage' && salvageYield ? (
             <p className="text-[11px] text-cyan-300 font-tech flex items-center gap-1.5 mt-0.5">
-              <span>+{salvageYield.ironDust} Bụi Thiết</span>
+              <span>+{salvageYield.ironDust} Mạt Sắt</span>
               <span>•</span>
-              <span>+{salvageYield.linhThach} LT</span>
+              <span>+{salvageYield.linhThach} TT</span>
               {salvageYield.tinhHoa && salvageYield.tinhHoa > 0 ? (
                 <>
                   <span>•</span>
@@ -270,7 +270,7 @@ const LootToastCard: React.FC<{
           ) : type === 'full' ? (
             <div className="flex items-center justify-between mt-0.5">
               <span className="text-[11px] text-amber-300 font-tech">
-                Rương đã đầy! Mở túi phân giải.
+                Rương đã đầy. Mở túi phân giải.
               </span>
               <span className="text-[10px] text-amber-400 group-hover:translate-x-0.5 transition-transform flex items-center font-tech ml-1 shrink-0 font-bold">
                 Mở Túi <ChevronRight className="w-3 h-3" />

@@ -39,6 +39,7 @@ export type TikTokBridgeEvent =
       deltaCount: number;
       totalRepeatCount: number;
       diamondCost: number;
+      giftTier?: 'counter' | 'surge' | 'break';
       isStreakEnd: boolean;
       timestamp: number;
     }

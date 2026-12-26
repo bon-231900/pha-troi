@@ -103,7 +103,7 @@ test('buildFlexCardModel formats player stats, sect metadata, deterministic seal
   assert.equal(model.playerName, 'Lôi Đỉnh Chân Nhân');
   assert.equal(model.guildName, 'Thiên Thai Phường');
   assert.equal(model.sectId, 'thunder');
-  assert.equal(model.sectLabel, 'Hệ Lôi Đỉnh');
+  assert.equal(model.sectLabel, 'Lôi Đỉnh');
   assert.equal(model.totalDamage, 12_345_678);
   assert.equal(model.totalDamageFormatted, '12,345,678');
   assert.equal(model.totalDamageCompact, '12.35 Triệu');
@@ -111,7 +111,7 @@ test('buildFlexCardModel formats player stats, sect metadata, deterministic seal
   assert.equal(model.serverRank, 3);
   assert.equal(model.serverRankLabel, 'HẠNG #3');
   assert.equal(model.vaultName, 'Cổ Đồng Thiên');
-  assert.equal(model.footerText, 'phatroi.com — QUÉT / TRUY CẬP ĐỂ CÙNG PHÁ TRỜI');
+  assert.equal(model.footerText, 'phatroi.com · VÀO LÒ CÙNG PHÁ TRỜI');
 
   // Deterministic seal verification
   assert.deepEqual(model.seal, modelRepeat.seal);
@@ -124,7 +124,7 @@ test('buildFlexCardModel formats player stats, sect metadata, deterministic seal
   const otherModel = buildFlexCardModel({ ...input, playerName: 'Viêm Đế Vô Song', sectId: 'fire' });
   assert.notEqual(otherModel.sealCode, model.sealCode);
   assert.equal(otherModel.sectId, 'fire');
-  assert.equal(otherModel.sectLabel, 'Hệ Viêm Dương');
+  assert.equal(otherModel.sectLabel, 'Xích Lô');
 
   // Share caption contains link & core identity
   assert.ok(model.shareCaption.includes('https://phatroi.com'));
@@ -152,7 +152,7 @@ test('buildFlexCardModel sanitizes empty/malformed values and supports guildId s
   assert.equal(model.totalDamageFormatted, '0');
   assert.equal(model.forgeLevel, 1);
   assert.equal(model.serverRank, undefined);
-  assert.equal(model.serverRankLabel, 'ĐỘC HÀNH THỢ RÈN');
+  assert.equal(model.serverRankLabel, 'CHƯA CÓ DỮ LIỆU HẠNG');
   assert.equal(model.vaultName, 'Thiết Vân Vòm');
   assert.ok(model.rankLabel.length > 0);
   assert.equal(formatCompactDamageVi(1_500_000_000), '1.50 Tỷ');
@@ -160,7 +160,7 @@ test('buildFlexCardModel sanitizes empty/malformed values and supports guildId s
 
 test('renderFlexCardCanvas renders both story (1080x1920) and square (1080x1080) posters cleanly', () => {
   const model = buildFlexCardModel({
-    playerName: 'Thái Cổ Thần Tượng Siêu Dài Tên Việt Nam',
+    playerName: 'Thái Cổ Thợ Cả Siêu Dài Tên Việt Nam',
     guildName: 'Vạn Kiếm Sơn',
     sectId: 'gravity',
     totalDamage: 987_654_321,
@@ -189,7 +189,7 @@ test('renderFlexCardCanvas renders both story (1080x1920) and square (1080x1080)
       `missing formatted damage in ${format}`
     );
     assert.ok(
-      capture.drawnTexts.includes('phatroi.com — QUÉT / TRUY CẬP ĐỂ CÙNG PHÁ TRỜI'),
+      capture.drawnTexts.includes('phatroi.com · VÀO LÒ CÙNG PHÁ TRỜI'),
       `missing footer CTA in ${format}`
     );
   }

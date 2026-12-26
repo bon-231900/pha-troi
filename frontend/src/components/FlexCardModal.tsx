@@ -18,6 +18,10 @@ export interface FlexCardModalProps {
   forgeLevel: number;
   rankLabel: string;
   serverRank?: number;
+  rankingPending: boolean;
+  portraitUrl: string;
+  parries: number;
+  relicCount: number;
   vaultName: string;
 }
 
@@ -56,7 +60,7 @@ export const FlexCardModal: React.FC<FlexCardModalProps> = ({
   totalDamage,
   forgeLevel,
   rankLabel,
-  serverRank,
+  serverRank, rankingPending, portraitUrl, parries, relicCount,
   vaultName,
 }) => {
   const [format, setFormat] = useState<FlexCardFormat>('story');
@@ -64,6 +68,20 @@ export const FlexCardModal: React.FC<FlexCardModalProps> = ({
   const [downloadedName, setDownloadedName] = useState<string | null>(null);
   const [renderError, setRenderError] = useState<string | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+
+  const [portrait, setPortrait] = useState<HTMLImageElement | null>();
+  useEffect(() => {
+    if (!isOpen) return;
+    let active = true;
+    setPortrait(undefined);
+    const img = new Image();
+    img.src = portraitUrl;
+    void img.decode().then(() => { if (active) setPortrait(img); }).catch(() => {
+      // The engraved seal is the offline fallback.
+      if (active) setPortrait(null);
+    });
+    return () => { active = false; };
+  }, [isOpen, portraitUrl]);
 
   const model = useMemo(
     () =>
@@ -74,22 +92,22 @@ export const FlexCardModal: React.FC<FlexCardModalProps> = ({
         totalDamage,
         forgeLevel,
         rankLabel,
-        serverRank,
+        serverRank, parries, relicCount,
         vaultName,
       }),
-    [playerName, guildName, sectId, totalDamage, forgeLevel, rankLabel, serverRank, vaultName]
+    [playerName, guildName, sectId, totalDamage, forgeLevel, rankLabel, serverRank, parries, relicCount, vaultName]
   );
 
   // Render live Canvas 2D preview whenever modal opens or inputs/format change
   useEffect(() => {
     if (!isOpen || !canvasRef.current) return;
     try {
-      renderFlexCardCanvas(model, format, canvasRef.current);
+      renderFlexCardCanvas(model, format, canvasRef.current, portrait ?? undefined);
       setRenderError(null);
     } catch (err) {
       setRenderError(err instanceof Error ? err.message : 'Không thể dựng ảnh Sử Ký.');
     }
-  }, [isOpen, model, format]);
+  }, [isOpen, model, format, portrait]);
 
   // Close on Escape key
   useEffect(() => {
@@ -115,7 +133,7 @@ export const FlexCardModal: React.FC<FlexCardModalProps> = ({
 
   const handleDownload = () => {
     try {
-      const filename = downloadFlexCardPng(model, format);
+      const filename = downloadFlexCardPng(model, format, canvasRef.current ?? undefined);
       setDownloadedName(filename);
       window.setTimeout(() => setDownloadedName(null), 3200);
     } catch {
@@ -283,10 +301,11 @@ export const FlexCardModal: React.FC<FlexCardModalProps> = ({
               <button
                 type="button"
                 onClick={handleDownload}
+                disabled={portrait === undefined || rankingPending || !!renderError}
                 className="flex w-full items-center justify-center gap-2 rounded-[4px] bg-[#d4a24c] px-4 py-3 font-sans-vn text-[13px] font-bold uppercase tracking-[0.08em] text-[#060914] transition-colors duration-150 hover:bg-[#e2b45e]"
               >
                 <Download className="h-4 w-4" />
-                <span>{downloadedName ? 'Đã tải ảnh PNG' : 'Tải Ảnh PNG'}</span>
+                <span>{portrait === undefined ? 'Đang tải chân dung' : rankingPending ? 'Đang lấy thứ hạng' : downloadedName ? 'Đã tải ảnh PNG' : 'Tải Ảnh PNG'}</span>
               </button>
 
               <button

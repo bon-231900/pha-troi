@@ -12,6 +12,7 @@ import {
   ORACLE_CACHE_TTL_MS,
   ORACLE_MAX_TAUNT_CHARS,
   clampTauntText,
+  generateDeterministicOracleTaunt,
   getOrGenerateOracleTaunt,
   listChronicles,
   recordVaultChronicle,
@@ -187,7 +188,7 @@ describe('Oracle Mood Selection & Taunt Utilities', () => {
     assert.equal(selectOracleMood(boundaryState, [], BASE_NOW_MS), 'mocking');
   });
 
-  it('clamps taunts cleanly to <= 120 characters and strips quotes/newlines', () => {
+  it('clamps taunts cleanly to <= 110 characters and strips quotes/newlines', () => {
     const messy = `“Thiên Đạo phán xét:\n${'Lôi điện giáng xuống phàm trần '.repeat(8)}”`;
     const clamped = clampTauntText(messy, ORACLE_MAX_TAUNT_CHARS);
     assert.ok(clamped.length <= ORACLE_MAX_TAUNT_CHARS);
@@ -363,7 +364,7 @@ describe('Oracle Taunt Caching (90s TTL), Fallback & Gemini Integration', () => 
     assert.ok(lastCapturedPrompt.includes('Thiết Vân Vòm'));
     assert.equal(first.source, 'ai');
     assert.equal(first.mood, 'mocking');
-    assert.equal(first.taunt, 'Thiết Vân Vòm bất diệt! Hỏa Đế của Hỏa Tông chỉ như đom đóm trước Thiên Đạo!');
+    assert.equal(first.taunt, 'Thiết Vân Vòm bất diệt. Hỏa Đế của Hỏa Tông chỉ như đom đóm trước Thiên Đạo.');
 
     // Within 90s TTL -> returns cached without calling Gemini again
     fakeNow += 45_000;
@@ -634,4 +635,17 @@ describe('Chronicles Auto-Recording on 0 HP & GET /api/chronicles', () => {
     assert.equal(list.length, 1);
     assert.deepEqual(list[0], recorded);
   });
+});
+
+it('keeps each vault voice distinct in every mood within the banner budget', () => {
+  for (const mood of ['mocking', 'cracking', 'furious', 'awestruck'] as const) {
+    const lines = new Set<string>();
+    for (let vaultId = 1; vaultId <= 9; vaultId++) {
+      const text = generateDeterministicOracleTaunt({ vaultId, mood, vaultName: 'Vòm', hpPercentText: '95%',
+        targetName: 'Mặc Lôi', topGuild: 'Bắc', now: 42 });
+      assert.ok(text.length <= 110 && !/[!\p{Extended_Pictographic}]/u.test(text));
+      lines.add(text);
+    }
+    assert.equal(lines.size, 9);
+  }
 });

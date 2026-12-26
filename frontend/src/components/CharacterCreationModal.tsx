@@ -21,18 +21,8 @@ interface CharacterCreationModalProps {
 }
 
 const RANDOM_NAMES = [
-  'Tiêu Dao Thần Chùy',
-  'Vạn Cổ Thiết Hồn',
-  'Lôi Đình Tinh Anh',
-  'Phần Thiên Hỏa Tượng',
-  'Thái Sơn Hộ Pháp',
-  'Bích Ngọc Nhạc Sư',
-  'Cửu U Kiếm Tượng',
-  'Xích Hỏa Ma Tôn',
-  'Thiên Lôi Thần Tướng',
-  'Đoạn Hồn Tiên Đồng',
-  'Huyền Âm Bất Diệt',
-  'Cương Mãnh Đại Sư',
+  'Hàn Thiết', 'Mặc Lôi', 'Đoạn Giáp', 'Trầm Chung', 'Xích Đỉnh', 'Thạch Chùy',
+  'Vô Tự', 'Thương Hỏa', 'Ám Lô', 'Bắc Thợ Cả', 'Thiết Nha', 'Lãnh Kiếm',
 ];
 
 export const CharacterCreationModal: React.FC<CharacterCreationModalProps> = ({
@@ -88,19 +78,19 @@ export const CharacterCreationModal: React.FC<CharacterCreationModalProps> = ({
   const getClassIcon = (cId: PlayerClassId) => {
     switch (cId) {
       case 'thunder':
-        return <Zap className="w-5 h-5 text-cyan-400" />;
+        return <Zap className="w-5 h-5 text-[#e8bd76]" />;
       case 'fire':
         return <Flame className="w-5 h-5 text-orange-400" />;
       case 'gravity':
-        return <Mountain className="w-5 h-5 text-purple-400" />;
+        return <Mountain className="w-5 h-5 text-[#e8bd76]" />;
       case 'mystic':
         return <Music className="w-5 h-5 text-emerald-400" />;
     }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-950/92 backdrop-blur-2xl select-none overflow-y-auto">
-      <div className="relative w-full max-w-6xl bg-[#060913] border border-amber-500/40 rounded-3xl shadow-2xl p-3.5 sm:p-5 lg:p-6 flex flex-col gap-3 text-slate-100 max-h-[96vh] overflow-y-auto">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-[#060914]/92  select-none overflow-y-auto">
+      <div className="relative w-full max-w-6xl bg-[#060913] border border-[#d4a24c]/40 rounded-md shadow-2xl p-3.5 sm:p-5 lg:p-6 flex flex-col gap-3 text-slate-100 max-h-[96vh] overflow-y-auto">
         {/* Glow ambient background accents */}
         <div
           className="absolute -top-32 -left-32 w-96 h-96 rounded-full opacity-25 filter blur-3xl pointer-events-none transition-colors duration-500"
@@ -116,7 +106,7 @@ export const CharacterCreationModal: React.FC<CharacterCreationModalProps> = ({
           <div>
             <div className="flex items-center gap-2">
               <span className="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse" />
-              <h2 className="text-base sm:text-lg font-bold font-display tracking-wider text-amber-300">
+              <h2 className="text-base sm:text-lg font-bold font-display tracking-wider text-[#e8bd76]">
                 {slotId ? `SLOT #${slotId} · KHỞI NGUYÊN CĂN CƠ` : 'KHỞI NGUYÊN CĂN CƠ · BÁI SƯ NHẬP PHÁI'}
               </h2>
             </div>
@@ -129,7 +119,7 @@ export const CharacterCreationModal: React.FC<CharacterCreationModalProps> = ({
             <button
               type="button"
               onClick={onCancel}
-              className="text-xs text-slate-400 hover:text-slate-100 px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 hover:border-slate-700 cursor-pointer self-start sm:self-auto transition-colors"
+              className="text-xs text-slate-400 hover:text-slate-100 px-3 py-1.5 rounded-md bg-[#0c101a] border border-slate-800 hover:border-slate-700 cursor-pointer self-start sm:self-auto transition-colors"
             >
               ✕ Quay Lại
             </button>
@@ -148,14 +138,14 @@ export const CharacterCreationModal: React.FC<CharacterCreationModalProps> = ({
             />
 
             {/* Sect Outfits & Robe Selector */}
-            <div className="p-3 rounded-2xl bg-slate-900/80 border border-slate-800 flex flex-col gap-2">
+            <div className="p-3 rounded-md bg-[#0c101a]/80 border border-slate-800 flex flex-col gap-2">
               <div className="flex items-center justify-between text-xs font-tech">
-                <span className="text-amber-300 font-bold uppercase tracking-wider flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+                <span className="text-[#e8bd76] font-bold uppercase tracking-wider flex items-center gap-1.5">
+                  <Sparkles className="w-3.5 h-3.5 text-[#e8bd76]" />
                   <span>TRANG PHỤC THẦN KHÍ (CHUYỂN ĐỘNG VUNG CHÙY RÈN):</span>
                 </span>
                 <span className="text-[11px] text-slate-400">
-                  Đang chọn: <b className="text-amber-300">{CHARACTER_SKINS[selectedSkinId]?.name || 'Phục Trang'}</b>
+                  Đang chọn: <b className="text-[#e8bd76]">{CHARACTER_SKINS[selectedSkinId]?.name || 'Phục Trang'}</b>
                 </span>
               </div>
 
@@ -169,10 +159,10 @@ export const CharacterCreationModal: React.FC<CharacterCreationModalProps> = ({
                       key={sk.id}
                       type="button"
                       onClick={() => handleSelectSkin(sk.id)}
-                      className={`relative rounded-xl border p-2 text-center cursor-pointer transition-all flex flex-col items-center gap-1.5 group ${
+                      className={`relative rounded-md border p-2 text-center cursor-pointer transition-all flex flex-col items-center gap-1.5 group ${
                         isSelected
                           ? 'bg-slate-800/90 border-amber-400 ring-2 ring-amber-400/50 shadow-lg scale-[1.02] z-10'
-                          : 'bg-slate-950/70 border-slate-800 hover:border-slate-700 hover:bg-slate-900/60'
+                          : 'bg-[#060914]/70 border-slate-800 hover:border-slate-700 hover:bg-[#0c101a]/60'
                       }`}
                       title={`${sk.name} · ${sk.sectTitle}\n${sk.description}`}
                     >
@@ -188,7 +178,7 @@ export const CharacterCreationModal: React.FC<CharacterCreationModalProps> = ({
                       ) : null}
 
                       {/* Outfit Card Image */}
-                      <div className="w-full aspect-[3/4] rounded-lg overflow-hidden bg-slate-900/90 relative border border-slate-700/50">
+                      <div className="w-full aspect-[3/4] rounded-lg overflow-hidden bg-[#0c101a]/90 relative border border-slate-700/50">
                         <img
                           src={`${import.meta.env.BASE_URL || './'}${sk.cardPath}`}
                           alt={sk.name}
@@ -200,7 +190,7 @@ export const CharacterCreationModal: React.FC<CharacterCreationModalProps> = ({
 
                       {/* Outfit Name & Details */}
                       <span className={`text-[11px] font-tech font-bold leading-tight truncate w-full ${
-                        isSelected ? 'text-amber-300' : 'text-slate-200'
+                        isSelected ? 'text-[#e8bd76]' : 'text-slate-200'
                       }`}>
                         {sk.name}
                       </span>
@@ -213,8 +203,8 @@ export const CharacterCreationModal: React.FC<CharacterCreationModalProps> = ({
               </div>
 
               {/* Lore / Description Line */}
-              <div className="text-[10px] font-tech text-slate-400 italic bg-slate-950/60 py-1 px-2.5 rounded-lg border border-slate-800/60 truncate">
-                ✨ {CHARACTER_SKINS[selectedSkinId]?.description || ''}
+              <div className="text-[10px] font-tech text-slate-400 italic bg-[#060914]/60 py-1 px-2.5 rounded-lg border border-slate-800/60 truncate">
+                {CHARACTER_SKINS[selectedSkinId]?.description || ''}
               </div>
             </div>
           </div>
@@ -222,7 +212,7 @@ export const CharacterCreationModal: React.FC<CharacterCreationModalProps> = ({
           {/* RIGHT COLUMN: SECT SELECTION, SKILLS, AND COMMIT */}
           <div className="lg:col-span-7 flex flex-col gap-2.5">
             {/* Character Name Input Row */}
-            <div className="p-3 rounded-2xl bg-slate-900/70 border border-slate-800 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
+            <div className="p-3 rounded-md bg-[#0c101a]/70 border border-slate-800 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
               <div className="text-xs font-tech font-semibold text-slate-300 whitespace-nowrap">
                 ĐẠO HIỆU THỢ RÈN:
               </div>
@@ -233,12 +223,12 @@ export const CharacterCreationModal: React.FC<CharacterCreationModalProps> = ({
                   value={characterName}
                   onChange={(e) => setCharacterName(e.target.value)}
                   placeholder="Nhập tên nhân vật..."
-                  className="flex-1 bg-slate-950 border border-slate-700 focus:border-amber-400 px-3 py-1.5 rounded-xl text-sm font-tech text-amber-200 outline-none transition-colors"
+                  className="flex-1 bg-[#060914] border border-slate-700 focus:border-amber-400 px-3 py-1.5 rounded-md text-sm font-tech text-[#e8bd76] outline-none transition-colors"
                 />
                 <button
                   type="button"
                   onClick={handleRandomizeName}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-amber-300 border border-slate-700 text-xs font-tech cursor-pointer transition-colors shrink-0"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-[#e8bd76] border border-slate-700 text-xs font-tech cursor-pointer transition-colors shrink-0"
                   title="Ngẫu nhiên tên thợ rèn hào hiệp"
                 >
                   <Dices className="w-3.5 h-3.5" />
@@ -257,10 +247,10 @@ export const CharacterCreationModal: React.FC<CharacterCreationModalProps> = ({
                     key={cId}
                     type="button"
                     onClick={() => handleSelectClass(cId)}
-                    className={`p-2.5 rounded-2xl border text-left transition-all cursor-pointer flex flex-col justify-between min-h-[100px] relative overflow-hidden ${
+                    className={`p-2.5 rounded-md border text-left transition-all cursor-pointer flex flex-col justify-between min-h-[100px] relative overflow-hidden ${
                       isSelected
-                        ? 'bg-slate-900/95 border-amber-400 ring-2 ring-amber-400/40 shadow-lg scale-[1.02]'
-                        : 'bg-slate-950/60 border-slate-800/90 hover:border-slate-700 hover:bg-slate-900/50'
+                        ? 'bg-[#0c101a]/95 border-amber-400 ring-2 ring-amber-400/40 shadow-lg scale-[1.02]'
+                        : 'bg-[#060914]/60 border-slate-800/90 hover:border-slate-700 hover:bg-[#0c101a]/50'
                     }`}
                   >
                     {/* Selected check badge */}
@@ -272,7 +262,7 @@ export const CharacterCreationModal: React.FC<CharacterCreationModalProps> = ({
 
                     <div>
                       <div className="flex items-center gap-1.5 mb-1">
-                        <div className="w-6 h-6 rounded-lg flex items-center justify-center bg-slate-950/80 border border-slate-800 shrink-0">
+                        <div className="w-6 h-6 rounded-lg flex items-center justify-center bg-[#060914]/80 border border-slate-800 shrink-0">
                           {getClassIcon(cId)}
                         </div>
                         <div className="min-w-0">
@@ -295,7 +285,7 @@ export const CharacterCreationModal: React.FC<CharacterCreationModalProps> = ({
             </div>
 
             {/* Selected Class Deep-Dive Showcase */}
-            <div className="p-3.5 rounded-2xl bg-gradient-to-b from-[#0B0F1E] to-[#070912] border border-slate-800 flex flex-col gap-2.5">
+            <div className="p-3.5 rounded-md bg-gradient-to-b from-[#0B0F1E] to-[#070912] border border-slate-800 flex flex-col gap-2.5">
               {/* Header of Class */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 border-b border-slate-800/80 pb-2">
                 <div>
@@ -305,21 +295,21 @@ export const CharacterCreationModal: React.FC<CharacterCreationModalProps> = ({
                     </span>
                     <span className="text-[11px] text-slate-400 font-tech">Vũ khí: {selectedClass.weaponName}</span>
                   </div>
-                  <p className="text-[11px] text-amber-200/90 italic font-tech mt-1">
+                  <p className="text-[11px] text-[#e8bd76]/90 italic font-tech mt-1">
                     "{selectedClass.motto}"
                   </p>
                 </div>
 
                 <div className="text-left sm:text-right font-tech text-xs">
                   <span className="text-slate-400">Đặc tính: </span>
-                  <span className="text-cyan-300 font-bold">{selectedClass.roleSummary}</span>
+                  <span className="text-[#e8bd76] font-bold">{selectedClass.roleSummary}</span>
                 </div>
               </div>
 
               {/* 4 Skills [Q] [W] [E] [R] Evolution Grid */}
               <div>
-                <div className="text-[10px] font-tech font-bold text-amber-300 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
-                  <Sparkles className="w-3 h-3 text-amber-400" />
+                <div className="text-[10px] font-tech font-bold text-[#e8bd76] uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+                  <Sparkles className="w-3 h-3 text-[#e8bd76]" />
                   <span>BỘ 4 KỸ NĂNG TIẾN HÓA CỦA {selectedClass.name.toUpperCase()} (Q - W - E - R):</span>
                 </div>
 
@@ -329,10 +319,10 @@ export const CharacterCreationModal: React.FC<CharacterCreationModalProps> = ({
                     return (
                       <div
                         key={slotKey}
-                        className="p-2 rounded-xl bg-slate-950/70 border border-slate-800/80 flex items-start gap-2"
+                        className="p-2 rounded-md bg-[#060914]/70 border border-slate-800/80 flex items-start gap-2"
                       >
-                        <div className="w-7 h-7 rounded-lg bg-slate-900 border border-slate-700 flex flex-col items-center justify-center shrink-0">
-                          <span className="text-xs font-bold text-amber-300">[{slotKey}]</span>
+                        <div className="w-7 h-7 rounded-lg bg-[#0c101a] border border-slate-700 flex flex-col items-center justify-center shrink-0">
+                          <span className="text-xs font-bold text-[#e8bd76]">[{slotKey}]</span>
                           <span className="text-[7px] text-slate-400">{sk.unlockLevel === 1 ? 'Lv.1' : `Lv.${sk.unlockLevel}`}</span>
                         </div>
 
@@ -341,11 +331,11 @@ export const CharacterCreationModal: React.FC<CharacterCreationModalProps> = ({
                             <span className="font-bold text-slate-200 text-xs truncate">
                               {sk.name}
                             </span>
-                            <span className="text-[9px] text-cyan-300 shrink-0">
+                            <span className="text-[9px] text-[#e8bd76] shrink-0">
                               {sk.cooldownSec > 0 ? `CD ${sk.cooldownSec}s` : sk.overdriveCost > 0 ? `Tốn ${sk.overdriveCost} OD` : 'Nội tại'}
                             </span>
                           </div>
-                          <div className="text-[9px] text-amber-400/90 font-medium mb-0.5">
+                          <div className="text-[9px] text-[#e8bd76]/90 font-medium mb-0.5">
                             {sk.typeTitle}
                           </div>
                           <p className="text-[10px] text-slate-400 leading-snug line-clamp-2">
@@ -362,7 +352,7 @@ export const CharacterCreationModal: React.FC<CharacterCreationModalProps> = ({
               <div className="pt-1.5 border-t border-slate-800/80 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-1 text-[11px] font-tech">
                 <div className="text-slate-400">
                   <span className="text-slate-300 font-bold">2 Nhánh Chuyển Chức (Lv.120): </span>
-                  <span className="text-purple-300">① {selectedClass.subClasses.a.name} ({selectedClass.subClasses.a.focus})</span>
+                  <span className="text-[#e8bd76]">① {selectedClass.subClasses.a.name} ({selectedClass.subClasses.a.focus})</span>
                   <span> · </span>
                   <span className="text-emerald-300">② {selectedClass.subClasses.b.name} ({selectedClass.subClasses.b.focus})</span>
                 </div>
@@ -379,7 +369,7 @@ export const CharacterCreationModal: React.FC<CharacterCreationModalProps> = ({
                 type="button"
                 disabled={isSubmitting}
                 onClick={handleCommit}
-                className="group flex items-center justify-center gap-2.5 px-7 py-3 rounded-2xl bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 font-tech font-bold text-xs sm:text-sm tracking-[0.12em] uppercase shadow-lg shadow-amber-500/25 transition-all cursor-pointer active:scale-95 shrink-0"
+                className="group flex items-center justify-center gap-2.5 px-7 py-3 rounded-md bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 font-tech font-bold text-xs sm:text-sm tracking-[0.12em] uppercase shadow-lg shadow-amber-500/25 transition-all cursor-pointer active:scale-95 shrink-0"
               >
                 <span>BÁI SƯ NHẬP PHÁI — BƯỚC VÀO THIÊN TRẬN</span>
                 <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />

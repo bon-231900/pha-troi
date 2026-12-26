@@ -14,6 +14,7 @@ import { ChronicleRecord, TitleNavTab, TitlePagesOverlay } from './TitlePages';
 // ==============================================================================
 
 export interface LandingHubProps {
+  onDaily: () => void;
   onStartDrop1: () => void;
   onOpenLiveMode: () => void;
   googleProfile?: GoogleUserProfile | null;
@@ -39,11 +40,15 @@ const FALLBACK_BOSS: ServerBossState = {
 };
 
 const DROP2_ORACLE_TEASERS = [
-  'Phàm nhân đòi đập vỡ bầu trời bằng phím Cách? Khẩu khí lớn đấy, bước lên biện luận thử xem.',
-  'Ngươi chê thiên đạo bất công? Nói một câu đủ sắc bén, ta tự tay nứt vòm trời cho ngươi qua.',
-  'Búa sắt chỉ phá được đá. Muốn phá Thiên Đạo AI, lý lẽ của ngươi phải nặng hơn ngàn cân.',
-  'Hàng trăm kẻ đã thử thuyết phục ta mở phong ấn. Chín mươi chín kẻ đều cạn lời ở hiệp ba.',
+  'Nếu trời đổ, ai sẽ gánh phần còn lại?',
+  'Ngươi muốn phá phong ấn hay chỉ muốn đổi người giữ chìa khóa?',
+  'Ta giữ vòm trời từ trước nhát búa đầu tiên. Ai sẽ giữ nó sau nhát cuối?',
 ];
+
+function initialTab(): TitleNavTab {
+  const tab = new URLSearchParams(window.location.search).get('tab');
+  return tab === 'world' || tab === 'character' || tab === 'features' || tab === 'news' || tab === 'streamer' || tab === 'chronicle' ? tab : 'home';
+}
 
 const artBase = `${import.meta.env.BASE_URL}assets/art/`;
 
@@ -71,7 +76,7 @@ function formatCompactDamage(value: number): string {
 }
 
 export const LandingHub: React.FC<LandingHubProps> = ({
-  onStartDrop1,
+  onDaily, onStartDrop1,
   onOpenLiveMode,
   googleProfile = null,
   onGoogleLogin,
@@ -88,7 +93,7 @@ export const LandingHub: React.FC<LandingHubProps> = ({
   const [isAudioActive, setIsAudioActive] = useState<boolean>(false);
 
   // Active informational/chronicle/streamer drawer tab
-  const [activeTab, setActiveTab] = useState<TitleNavTab>('home');
+  const [activeTab, setActiveTab] = useState<TitleNavTab>(initialTab);
   const [isTransitioning, setIsTransitioning] = useState<boolean>(false);
 
   // Live server data
@@ -212,6 +217,10 @@ export const LandingHub: React.FC<LandingHubProps> = ({
 
   const handleOpenTab = (tab: TitleNavTab) => {
     setActiveTab(tab);
+    const url = new URL(window.location.href);
+    if (tab === 'home') url.searchParams.delete('tab');
+    else url.searchParams.set('tab', tab);
+    window.history.replaceState(null, '', url);
     if (tab !== 'home') {
       soundEngine.unlockAudio();
       soundEngine.playStanceSwitch('W');
@@ -479,6 +488,10 @@ export const LandingHub: React.FC<LandingHubProps> = ({
                 </button>
               </div>
 
+              <button type="button" onClick={onDaily} className="text-left inline-flex gap-3 items-center text-[#f2c376] py-2 font-semibold cursor-pointer hover:underline">
+                Thiên Phạt mỗi ngày <span className="text-xs text-[#c9c5bd]">90 nhịp · Thi xếp hạng</span>
+              </button>
+
               {/* Mobile Quick Nav Strip */}
               <div className="flex md:hidden flex-wrap items-center gap-x-5 gap-y-2 pt-2 text-[11px] font-tech tracking-[0.16em] uppercase text-[#b5b0a4]">
                 <button
@@ -740,7 +753,7 @@ export const LandingHub: React.FC<LandingHubProps> = ({
                   <div>
                     <p className="font-tech text-[#d4a24c] uppercase tracking-wider">Chống Lag OBS</p>
                     <p className="text-[#b5b0a4] mt-1">
-                      Gom tim 250ms, khử trùng lặp Gift Streak, Ring Buffer 0 leak RAM.
+                      Gộp lượt tim mỗi 250 ms. Quà theo chuỗi chỉ tính phần tăng thêm.
                     </p>
                   </div>
                   <div>
@@ -785,7 +798,7 @@ export const LandingHub: React.FC<LandingHubProps> = ({
                     DROP #02 · SẮP RA MẮT · ĐẤU TRÍ AI
                   </p>
                   <h3 className="text-balance font-display text-xl font-bold text-[#ece8df]">
-                    Cãi Nhau Với Thiên Đạo AI
+                    Đối chất với Thiên Đạo
                   </h3>
 
                   {/* Interactive DecryptedText Teaser Box */}
@@ -813,7 +826,7 @@ export const LandingHub: React.FC<LandingHubProps> = ({
                     onClick={handleCycleOracleTeaser}
                     className="shrink-0 text-xs font-tech font-semibold tracking-[0.12em] uppercase text-[#d4a24c] hover:text-[#e6be72] bg-transparent border-none p-0 cursor-pointer"
                   >
-                    Khiêu khích thử →
+                    Đổi câu hỏi →
                   </button>
                 </div>
               </BentoTilt>

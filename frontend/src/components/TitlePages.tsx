@@ -88,13 +88,13 @@ const TAB_META: Record<Exclude<TitleNavTab, 'home'>, { kicker: string; title: st
   },
   character: {
     kicker: 'HỆ PHÁI & Y PHỤC · Q W E R',
-    title: 'Tứ Đại Môn Phái & Tủ Đồ Tiên Gia',
+    title: 'Tứ Đại Môn Phái & Chiến Giáp',
     subtitle: 'Mười sáu chiêu thức chân truyền và các bộ y phục rèn búa đã hoàn thiện.',
   },
   features: {
     kicker: 'CƠ CHẾ CHIẾN ĐẤU · DROP #01',
     title: 'Cấu Trúc Gameplay Toàn Dân Phá Trời',
-    subtitle: 'Canh nhịp 100 BPM, quản lý nhiệt Hỏa Hẩu, bảo hiểm rơi đồ Pity và co-op toàn máy chủ.',
+    subtitle: 'Canh nhịp 100 BPM, quản lý nhiệt lò, bảo hiểm rơi đồ Pity và co-op toàn máy chủ.',
   },
   news: {
     kicker: 'NHẬT KÝ PHIÊN BẢN · PHATROI.COM',
@@ -503,7 +503,7 @@ export const TitlePagesOverlay: React.FC<TitlePageProps> = ({
                 </h3>
                 <p className="text-sm text-[#b5b0a4] leading-relaxed">
                   Từ thời Thái Cổ, bầu trời không phải là hư vô mà là một Mái Vòm Phong Ấn giam cầm
-                  linh khí nhân gian. Trên đỉnh núi Bất Chu, vạn thợ rèn tề tựu quanh Vạn Cổ Đúc
+                  nhiệt lực nhân gian. Trên đỉnh núi Bất Chu, vạn thợ rèn tề tựu quanh Vạn Cổ Đúc
                   Thần Đài — hội tụ hàng ngàn nhát búa trực tuyến cùng lúc để làm nứt vỡ từng tầng
                   trời, viết lại trật tự thiên đạo.
                 </p>
@@ -532,7 +532,7 @@ export const TitlePagesOverlay: React.FC<TitlePageProps> = ({
                           src={`${cleanBase}assets/art/sky_states/${s.file}`}
                           alt={`Tầng ${s.id}: ${s.name}`}
                           loading="lazy"
-                          className="w-full h-full object-cover"
+                          className="w-full h-full object-cover scale-125"
                         />
                         <span className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded-[3px] bg-[#060914]/90 text-[10px] font-tech font-bold text-[#d4a24c]">
                           {s.pct}
@@ -562,9 +562,9 @@ export const TitlePagesOverlay: React.FC<TitlePageProps> = ({
                       desc: 'Ngự trên đỉnh mây sấm sét, chuyên rèn Lôi Kiếm và búa sét tốc độ cao, nhát búa dứt khoát như tia chớp.',
                     },
                     {
-                      code: '02 · VIÊM DƯƠNG PHÁI',
+                      code: '02 · XÍCH LÔ PHÁI',
                       name: 'Phần Thiên Các',
-                      desc: 'Tọa lạc giữa biển nham thạch cổ vực, điều khiển Hỏa Hẩu cực hạn, nung đỏ đe thép để thiêu rụi phòng ngự.',
+                      desc: 'Tọa lạc giữa biển nham thạch cổ vực, điều khiển Nhiệt lò cực hạn, nung đỏ đe thép để thiêu rụi phòng ngự.',
                     },
                     {
                       code: '03 · SƠN NHẠC TÔNG',
@@ -572,7 +572,7 @@ export const TitlePagesOverlay: React.FC<TitlePageProps> = ({
                       desc: 'Dưới chân cột chống trời, đúc trọng chùy Huyền Vũ ngàn cân, mỗi cú giáng đè nát giáp trời.',
                     },
                     {
-                      code: '04 · HUYỀN ÂM PHÁI',
+                      code: '04 · HUYỀN CHUNG PHÁI',
                       name: 'Thái Ất Tông',
                       desc: 'Ẩn mình giữa rừng trúc bích ngọc, hòa tiếng búa như chuông cổ, gia cố đe thép và cộng hưởng cho toàn đội.',
                     },
@@ -620,7 +620,7 @@ export const TitlePagesOverlay: React.FC<TitlePageProps> = ({
                         : 'text-[#8c8a84] hover:text-[#ece8df]'
                     }`}
                   >
-                    Tủ Đồ Tiên Gia
+                    Chiến Giáp
                   </button>
                 </div>
 
@@ -765,7 +765,7 @@ export const TitlePagesOverlay: React.FC<TitlePageProps> = ({
                 {
                   num: '02',
                   meta: 'QUẢN LÝ NHIỆT LƯỢNG',
-                  title: 'Hỏa Hẩu & Overdrive Tầng 3',
+                  title: 'Nhiệt lò & Overdrive Tầng 3',
                   desc: 'Mỗi cú gõ hoàn hảo tích nhiệt cho Đại Lò Rèn. Đạt ngưỡng 8/8 ngọc Overdrive mở khóa chiêu E/R và tăng mạnh tỷ lệ rơi thần khí.',
                 },
                 {
@@ -835,7 +835,7 @@ export const TitlePagesOverlay: React.FC<TitlePageProps> = ({
                   date: '05/11/2026',
                   tag: 'MÔN PHÁI',
                   points: [
-                    'Ra mắt Tứ Đại Môn Phái: Lôi Đình Tông, Viêm Dương Phái, Sơn Nhạc Tông, Huyền Âm Phái với 16 tuyệt kỹ.',
+                    'Ra mắt Tứ Đại Môn Phái: Lôi Đình Tông, Xích Lô Phái, Sơn Nhạc Tông, Huyền Chung Phái với 16 tuyệt kỹ.',
                     'Đồng bộ tư thế vung búa và đòn đánh giữa các thợ rèn trên cùng chiến trường.',
                   ],
                 },

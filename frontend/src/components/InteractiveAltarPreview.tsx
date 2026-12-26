@@ -78,7 +78,7 @@ const SECT_PALETTES: Record<PlayerClassId, {
     deep: 'rgba(255, 85, 0, 0.12)',
     spark: '#FED7AA',
     rune: 'rgba(255, 85, 0, 0.65)',
-    nameVn: 'Viêm Dương',
+    nameVn: 'Xích Lô',
     strikeTitle: 'HỎA PHẦN THIÊN ĐỊA',
   },
   gravity: {
@@ -87,7 +87,7 @@ const SECT_PALETTES: Record<PlayerClassId, {
     deep: 'rgba(168, 85, 247, 0.12)',
     spark: '#F3E8FF',
     rune: 'rgba(168, 85, 247, 0.65)',
-    nameVn: 'Trọng Lực',
+    nameVn: 'Trấn Nhạc',
     strikeTitle: 'TỬ TINH CHẤN ĐỊA',
   },
   mystic: {
@@ -96,8 +96,8 @@ const SECT_PALETTES: Record<PlayerClassId, {
     deep: 'rgba(16, 185, 129, 0.12)',
     spark: '#D1FAE5',
     rune: 'rgba(16, 185, 129, 0.65)',
-    nameVn: 'Huyền Âm',
-    strikeTitle: 'HUYỀN ÂM CỘNG HƯỞNG',
+    nameVn: 'Huyền Chung',
+    strikeTitle: 'HUYỀN CHUNG CỘNG HƯỞNG',
   },
 };
 
@@ -726,7 +726,7 @@ export const InteractiveAltarPreview = forwardRef<InteractiveAltarPreviewRef, In
       }
 
       // 10. Overhead Tiên Hiệp Daoist Swallowtail Plaque
-      const plaqueTitle = `${characterName.trim() || 'Vô Danh Tu Sĩ'} · [${pal.nameVn}]`;
+      const plaqueTitle = `${characterName.trim() || 'Vô Danh Thợ Rèn'} · [${pal.nameVn}]`;
       const plaqueY = spriteTop - 18;
       drawDaoistPlaque(ctx, altarCenterX, plaqueY, plaqueTitle, selectedClassId);
 
@@ -825,7 +825,7 @@ export const InteractiveAltarPreview = forwardRef<InteractiveAltarPreviewRef, In
             boxShadow: `0 0 16px ${pal.glow}40`,
           }}
         >
-          <span>⚡ NỆN THỬ BÚA [SPACE]</span>
+          <span>NỆN THỬ BÚA [SPACE]</span>
         </button>
 
         <div className="text-[11px] font-tech text-slate-400 flex items-center gap-3">

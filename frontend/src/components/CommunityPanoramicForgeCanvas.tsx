@@ -146,11 +146,11 @@ const PLAQUE_PALETTES: Record<string, {
   bg2: string;
 }> = {
   hero: {
-    gold: '#FFD700',
-    rim: '#F59E0B',
-    glow: '#00F0FF',
-    gem: '#00F0FF',
-    text: '#FFFFFF',
+    gold: '#d6bc8c',
+    rim: '#ac8d59',
+    glow: '#18140f',
+    gem: '#e6c388',
+    text: '#fff4df',
     bg1: 'rgba(12, 18, 36, 0.96)',
     bg2: 'rgba(4, 7, 16, 0.98)',
   },
@@ -737,7 +737,7 @@ export const CommunityPanoramicForgeCanvas = forwardRef<
       anvilFire: { src: `${cleanBase}assets/art/props/prop_anvil_fire_bagua.webp`, img: new Image(), loaded: false },
       anvilLightning: { src: `${cleanBase}assets/art/props/prop_anvil_lightning_dragon.webp`, img: new Image(), loaded: false },
       anvilMountain: { src: `${cleanBase}assets/art/props/prop_anvil_mountain_stone.webp`, img: new Image(), loaded: false },
-      brazier: { src: `${cleanBase}assets/art/celestial_furnace.webp`, img: new Image(), loaded: false },
+      brazier: { src: `${cleanBase}assets/art/props/prop_furnace_bronze_brazier.webp`, img: new Image(), loaded: false },
       daoistMarker: { src: `${cleanBase}assets/art/props/prop_altar_daoist_marker.webp`, img: new Image(), loaded: false },
     };
 
@@ -991,8 +991,8 @@ export const CommunityPanoramicForgeCanvas = forwardRef<
       const renderScale = isPortrait ? Math.min(0.48, Math.max(0.36, viewW / 760)) : 0.38;
       const centerX = viewW * 0.5;
       const heroFootX = centerX - 14;
-      const impactX = heroFootX + 28 * renderScale;
-      const impactY = groundY + 4;
+      const impactX = heroFootX + 108 * renderScale;
+      const impactY = groundY - 118 * renderScale;
 
       // 1. Primary High-Definition Multi-Pass Lightning Bolt
       spawnLightningBolt(impactX, impactY, sc.glow, isCrit ? 1.4 : 1.15, sc.light, true);
@@ -1064,7 +1064,7 @@ export const CommunityPanoramicForgeCanvas = forwardRef<
 
       let badgeText: string | undefined = undefined;
       if (isCrit) {
-        badgeText = `⚡ BẠO KÍCH x${multiplier}`;
+        badgeText = `BẠO KÍCH x${multiplier}`;
       } else if (isGlance) {
         badgeText = 'DỘI BÚA';
       }
@@ -1174,7 +1174,7 @@ export const CommunityPanoramicForgeCanvas = forwardRef<
           id: textIdCounter++,
           kind: 'damage',
           valueText: `-${Math.round(damage)}`,
-          badgeText: '🤖 KHÔI LỖI',
+          badgeText: 'KHÔI LỖI',
           isGolden: false,
           isCrit: false,
           x: impactX + (Math.random() - 0.5) * 18,
@@ -1196,8 +1196,8 @@ export const CommunityPanoramicForgeCanvas = forwardRef<
       const renderScale = isPortrait ? Math.min(0.48, Math.max(0.36, viewW / 760)) : 0.38;
       const centerX = viewW * 0.5;
       const heroFootX = centerX - 14;
-      const impactX = heroFootX + 28 * renderScale;
-      const impactY = groundY + 4;
+      const impactX = heroFootX + 108 * renderScale;
+      const impactY = groundY - 118 * renderScale;
 
       screenShake = 16;
       flashIntensity = 1.8;
@@ -1233,7 +1233,7 @@ export const CommunityPanoramicForgeCanvas = forwardRef<
       const amphiW = Math.max(viewW * 1.05, viewH * (1376 / 768) * (isPortrait ? 1.3 : 1.05));
       const amphiH = amphiW * (768 / 1376);
       const amphiX = (viewW - amphiW) * 0.5 - currentMouseX * 24;
-      const amphiY = isPortrait ? viewH * 0.32 - currentMouseY * 8 : viewH * 0.28 - currentMouseY * 10;
+      const amphiY = isPortrait ? viewH * 0.65 - amphiH * (375 / 768) - currentMouseY * 8 : viewH * 0.28 - currentMouseY * 10;
 
       peerSlots.forEach((slot, idx) => {
         if (!slot.isReal) return; // Only real connected peers
@@ -1289,7 +1289,7 @@ export const CommunityPanoramicForgeCanvas = forwardRef<
         const amphiW = Math.max(viewW * 1.05, viewH * (1376 / 768) * (isPortrait ? 1.3 : 1.05));
         const amphiH = amphiW * (768 / 1376);
         const amphiX = (viewW - amphiW) * 0.5 - currentMouseX * 24;
-        const amphiY = isPortrait ? viewH * 0.32 - currentMouseY * 8 : viewH * 0.28 - currentMouseY * 10;
+        const amphiY = isPortrait ? viewH * 0.65 - amphiH * (375 / 768) - currentMouseY * 8 : viewH * 0.28 - currentMouseY * 10;
         const px = amphiX + slot.xNorm * amphiW;
         const py = amphiY + slot.yNorm * amphiH;
         const sect = STANCE_TO_SECT[payload.stance] || 'thunder';
@@ -1530,7 +1530,7 @@ export const CommunityPanoramicForgeCanvas = forwardRef<
           ctx.save();
           ctx.globalCompositeOperation = 'screen';
           ctx.globalAlpha = skyState >= 5 ? 0.35 : 0.95;
-          ctx.drawImage(mImg, moonX, moonY, moonSize, moonSize);
+          ctx.drawImage(mImg, moonX - moonSize * 7 / 18, moonY, moonSize * 16 / 9, moonSize);
           ctx.restore();
         }
 
@@ -1556,20 +1556,20 @@ export const CommunityPanoramicForgeCanvas = forwardRef<
         // ---------------------------------------------------------------------
         const skyKey = `sky${skyState}`;
         const activeSkyAsset = assets[skyKey];
-        if (activeSkyAsset && activeSkyAsset.loaded && skyState > 1) {
+        if (activeSkyAsset && activeSkyAsset.loaded) {
           const sImg = activeSkyAsset.img;
           const pX = currentMouseX * 18;
           const pY = currentMouseY * 7;
-          const sW = viewW * 0.95;
+          const sW = Math.max(viewW * 0.95, viewH * 1.05);
           const sH = sW * (sImg.height / sImg.width);
           const sX = (viewW - sW) * 0.5 - pX;
-          const sY = viewH * 0.02 - pY;
+          const sY = viewH * (isPortrait ? 0.13 : 0.02) - pY;
 
           ctx.save();
           ctx.globalCompositeOperation = 'screen';
           const pulse = 0.85 + Math.sin(now * 0.005) * 0.15;
-          ctx.globalAlpha = Math.min(1, pulse + flashIntensity * 0.4);
-          ctx.drawImage(sImg, sX, sY, sW, sH);
+          ctx.globalAlpha = Math.min(1, pulse + flashIntensity * 0.4) * (skyState === 1 ? 0.30 : 0.78);
+          ctx.drawImage(sImg, 320, 180, 1280, 720, sX, sY, sW, sH);
           ctx.restore();
         }
 
@@ -1596,12 +1596,13 @@ export const CommunityPanoramicForgeCanvas = forwardRef<
         const amphiW = Math.max(viewW * 1.05, viewH * (1376 / 768) * (isPortrait ? 1.3 : 1.05));
         const amphiH = amphiW * (768 / 1376);
         const amphiX = (viewW - amphiW) * 0.5 - currentMouseX * 24;
-        const amphiY = isPortrait ? viewH * 0.32 - currentMouseY * 8 : viewH * 0.28 - currentMouseY * 10;
+        const amphiY = isPortrait ? viewH * 0.65 - amphiH * (375 / 768) - currentMouseY * 8 : viewH * 0.28 - currentMouseY * 10;
 
         if (assets.amphitheater.loaded) {
           const amImg = assets.amphitheater.img;
           ctx.save();
-          ctx.drawImage(amImg, amphiX, amphiY, amphiW, amphiH);
+          // The painted landing sits below the logical foot anchor of the sprite rig.
+          ctx.drawImage(amImg, amphiX, amphiY - 0.145 * amphiH, amphiW, amphiH);
 
           // Ethereal Qi mist & Magma fissure atmospheric pulse
           const fissurePulse = 0.65 + Math.sin(now * 0.003) * 0.35 + flashIntensity * 0.4;
@@ -1631,7 +1632,7 @@ export const CommunityPanoramicForgeCanvas = forwardRef<
           brazierStations.forEach((bz) => {
             const bx = amphiX + bz.xNorm * amphiW;
             const by = amphiY + bz.yNorm * amphiH;
-            const bw = 54 * bz.scale;
+            const bw = 138 * bz.scale;
             const bh = bw * (bImg.height / bImg.width);
 
             // Brazier shadow
@@ -1943,7 +1944,14 @@ export const CommunityPanoramicForgeCanvas = forwardRef<
             ctx.restore();
           }
 
-          // Hero Dais Surface is completely clean and unobstructed (No rhythm clutter)
+          const anvil = activeStanceRef.current === 'W' ? assets.anvilFire :
+            activeStanceRef.current === 'E' ? assets.anvilMountain : assets.anvilLightning;
+          if (anvil.loaded && anvil.img.naturalWidth) {
+            const width = renderScale * 146;
+            const height = width * anvil.img.naturalHeight / anvil.img.naturalWidth;
+            ctx.drawImage(anvil.img, heroFootX + 108 * renderScale - width / 2, stageFootY + 6 - height, width, height);
+          }
+
           // Balanced Overhead Plaque (Charm / Caveat Calligraphy)
           const stanceMeta = HERO_STANCE_PALETTES[activeStanceRef.current] || HERO_STANCE_PALETTES.Q;
           const heroName = playerNameRef.current.trim() || 'Thợ Rèn Chính';

@@ -133,7 +133,7 @@ export const LeftTacticalPanel: React.FC<LeftTacticalPanelProps> = ({
       <div
         role="tablist"
         aria-label="Chuyển đổi danh mục Thế Trận"
-        className="grid grid-cols-3 gap-1 p-1 bg-[#080A10] border border-slate-800 rounded-xl shrink-0"
+        className="grid grid-cols-3 gap-1 p-1 bg-[#080A10] border border-slate-800 rounded-md shrink-0"
       >
         <button
           type="button"
@@ -190,15 +190,15 @@ export const LeftTacticalPanel: React.FC<LeftTacticalPanelProps> = ({
       {activeTab === 'tactical' && (
         <div className="space-y-3">
           {/* 1. Thế Trận Vạn Dân (Tactical Formation & Player Telemetry) */}
-          <div className="bg-[#080A10] border border-slate-800/90 rounded-xl p-3.5">
+          <div className="bg-[#080A10] border border-slate-800/90 rounded-md p-3.5">
             <div className="flex items-center justify-between mb-2">
               <div className="flex items-center gap-2">
-                <Swords className="w-4 h-4 text-amber-400" />
+                <Swords className="w-4 h-4 text-[#e8bd76]" />
                 <h3 className="font-display font-bold text-sm text-slate-100 tracking-wide">
                   Thế Trận Vạn Dân
                 </h3>
               </div>
-              <span className="text-xs font-tech text-cyan-300">
+              <span className="text-xs font-tech text-[#e8bd76]">
                 DPS Server: {serverDps.toLocaleString('en-US')} DMG/s
               </span>
             </div>
@@ -206,7 +206,7 @@ export const LeftTacticalPanel: React.FC<LeftTacticalPanelProps> = ({
             {stanceWeave && (
               <div className="mb-2.5 p-2 rounded-lg bg-amber-500/15 border border-amber-400/40 flex items-center justify-between animate-pulse">
                 <div className="flex items-center gap-1.5">
-                  <span className="text-amber-300 font-bold text-xs">✦ CHUYỂN THẾ:</span>
+                  <span className="text-[#e8bd76] font-bold text-xs">✦ CHUYỂN THẾ:</span>
                   <span className="text-[11px] text-amber-100">Kế thừa 50% uy lực [{stanceWeave.previousStance}]</span>
                 </div>
                 <span className="px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 font-bold text-xs font-mono">
@@ -218,7 +218,7 @@ export const LeftTacticalPanel: React.FC<LeftTacticalPanelProps> = ({
             <div className="p-2.5 rounded-lg bg-[#111625] border border-slate-800/80 mb-2.5">
               <div className="text-[11px] text-slate-400 mb-0.5">Thế Búa Đang Vận Dụng</div>
               <div className="flex items-center justify-between">
-                <span className="font-semibold text-sm text-amber-300">
+                <span className="font-semibold text-sm text-[#e8bd76]">
                   [{stanceInfo.key}] {stanceInfo.name}
                 </span>
                 <span className="text-xs font-tech text-slate-300">{stanceInfo.title}</span>
@@ -229,13 +229,13 @@ export const LeftTacticalPanel: React.FC<LeftTacticalPanelProps> = ({
             <div className="grid grid-cols-3 gap-2 font-tech text-center">
               <div className="p-2 rounded-lg bg-[#111625]/80 border border-slate-800/60">
                 <div className="text-[10px] text-slate-400">Tổng Công Phá</div>
-                <div className="text-xs sm:text-sm font-bold text-amber-300">
+                <div className="text-xs sm:text-sm font-bold text-[#e8bd76]">
                   {currentDamage.toLocaleString('en-US')}
                 </div>
               </div>
               <div className="p-2 rounded-lg bg-[#111625]/80 border border-slate-800/60">
                 <div className="text-[10px] text-slate-400">Nhịp Hoàng Kim</div>
-                <div className="text-xs sm:text-sm font-bold text-cyan-300">{perfectCount}</div>
+                <div className="text-xs sm:text-sm font-bold text-[#e8bd76]">{perfectCount}</div>
               </div>
               <div className="p-2 rounded-lg bg-[#111625]/80 border border-slate-800/60">
                 <div className="text-[10px] text-slate-400">Đỉnh Combo</div>
@@ -245,13 +245,13 @@ export const LeftTacticalPanel: React.FC<LeftTacticalPanelProps> = ({
           </div>
 
           {/* 2. Cột Mốc Cống Hiến Cá Nhân (Personal Contribution Tiers) */}
-          <div className="bg-[#080A10] border border-amber-500/30 rounded-xl p-3.5">
+          <div className="bg-[#080A10] border border-[#d4a24c]/30 rounded-md p-3.5">
             <div className="flex items-center justify-between mb-2">
-              <div className="flex items-center gap-1.5 text-amber-300 font-display font-bold text-sm">
-                <Award className="w-4 h-4 text-amber-400" />
+              <div className="flex items-center gap-1.5 text-[#e8bd76] font-display font-bold text-sm">
+                <Award className="w-4 h-4 text-[#e8bd76]" />
                 <span>Cống Hiến Cá Nhân</span>
               </div>
-              <span className="text-[11px] font-tech text-cyan-300">
+              <span className="text-[11px] font-tech text-[#e8bd76]">
                 {nextTier.badge} {nextTier.title}
               </span>
             </div>
@@ -260,11 +260,11 @@ export const LeftTacticalPanel: React.FC<LeftTacticalPanelProps> = ({
             <div className="mb-2">
               <div className="flex items-center justify-between text-[11px] font-tech text-slate-300 mb-1">
                 <span>Đã góp vào Vòm Trời:</span>
-                <span className="font-bold text-amber-300">
+                <span className="font-bold text-[#e8bd76]">
                   {currentDamage.toLocaleString('en-US')} / {nextTier.damageRequired.toLocaleString('en-US')} DMG
                 </span>
               </div>
-              <div className="h-2 w-full bg-slate-900 rounded-full overflow-hidden border border-slate-800">
+              <div className="h-2 w-full bg-[#0c101a] rounded-full overflow-hidden border border-slate-800">
                 <div
                   className="h-full bg-gradient-to-r from-amber-500 to-orange-400 transition-all duration-300"
                   style={{ width: `${progressPct}%` }}
@@ -282,12 +282,12 @@ export const LeftTacticalPanel: React.FC<LeftTacticalPanelProps> = ({
                     key={tier.id}
                     className={`p-2 rounded-lg border flex items-center justify-between text-xs transition-colors ${
                       reached
-                        ? 'bg-amber-500/10 border-amber-500/40 text-slate-100'
+                        ? 'bg-amber-500/10 border-[#d4a24c]/40 text-slate-100'
                         : 'bg-[#111625]/60 border-slate-800/80 text-slate-400'
                     }`}
                   >
                     <div className="min-w-0 pr-2">
-                      <div className="flex items-center gap-1 font-semibold text-amber-200">
+                      <div className="flex items-center gap-1 font-semibold text-[#e8bd76]">
                         <span>{tier.badge}</span>
                         <span className="truncate">{tier.title}</span>
                         <span className="text-[10px] text-slate-400 font-tech">
@@ -321,10 +321,10 @@ export const LeftTacticalPanel: React.FC<LeftTacticalPanelProps> = ({
           </div>
 
           {/* 3. Boss Combat Log (Nhật Ký Lò Rèn & Chiến Sự) */}
-          <div className="bg-[#080A10] border border-slate-800/90 rounded-xl p-3.5 flex flex-col min-h-[160px] max-h-[190px]">
+          <div className="bg-[#080A10] border border-slate-800/90 rounded-md p-3.5 flex flex-col min-h-[160px] max-h-[190px]">
             <div className="flex items-center justify-between mb-2">
               <div className="flex items-center gap-2">
-                <ScrollText className="w-4 h-4 text-cyan-400" />
+                <ScrollText className="w-4 h-4 text-[#e8bd76]" />
                 <h3 className="font-display font-bold text-sm text-slate-100 tracking-wide">
                   Nhật Ký Chiến Trường
                 </h3>
@@ -339,9 +339,9 @@ export const LeftTacticalPanel: React.FC<LeftTacticalPanelProps> = ({
                   <span
                     className={
                       entry.tone === 'gold'
-                        ? 'text-amber-300'
+                        ? 'text-[#e8bd76]'
                         : entry.tone === 'cyan'
-                        ? 'text-cyan-300'
+                        ? 'text-[#e8bd76]'
                         : entry.tone === 'red'
                         ? 'text-red-400'
                         : 'text-slate-300'
@@ -355,7 +355,7 @@ export const LeftTacticalPanel: React.FC<LeftTacticalPanelProps> = ({
           </div>
 
           {/* 4. Truyền Âm Vạn Dân (Live Multiplayer Chat) */}
-          <div className="bg-[#080A10] border border-slate-800/90 rounded-xl p-3.5 flex flex-col min-h-[180px]">
+          <div className="bg-[#080A10] border border-slate-800/90 rounded-md p-3.5 flex flex-col min-h-[180px]">
             <div className="flex items-center justify-between mb-2">
               <div className="flex items-center gap-2">
                 <MessageSquare className="w-4 h-4 text-emerald-400" />
@@ -372,13 +372,13 @@ export const LeftTacticalPanel: React.FC<LeftTacticalPanelProps> = ({
                   key={msg.id}
                   className={`p-2 rounded-lg ${
                     msg.isPlayer
-                      ? 'bg-amber-500/10 border border-amber-500/30'
+                      ? 'bg-amber-500/10 border border-[#d4a24c]/30'
                       : 'bg-[#111625] border border-slate-800/60'
                   }`}
                 >
                   <div className="flex items-center justify-between mb-0.5">
                     <span
-                      className={`font-semibold ${msg.isPlayer ? 'text-amber-300' : 'text-cyan-300'}`}
+                      className={`font-semibold ${msg.isPlayer ? 'text-[#e8bd76]' : 'text-[#e8bd76]'}`}
                     >
                       {msg.sender}
                     </span>
@@ -416,7 +416,7 @@ export const LeftTacticalPanel: React.FC<LeftTacticalPanelProps> = ({
       {activeTab === 'guild' && (
         <div className="space-y-3">
           {/* Current Guild Banner */}
-          <div className="p-3.5 rounded-xl bg-gradient-to-br from-[#120d1c] to-[#1c1228] border border-orange-500/30 shadow-lg space-y-2">
+          <div className="p-3.5 rounded-md bg-gradient-to-br from-[#120d1c] to-[#1c1228] border border-orange-500/30 shadow-lg space-y-2">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <span className="text-2xl">{currentGuild.icon}</span>
@@ -434,7 +434,7 @@ export const LeftTacticalPanel: React.FC<LeftTacticalPanelProps> = ({
 
             {/* Guild Aura Perk */}
             <div className="p-2 rounded-lg bg-black/40 border border-orange-500/20 text-xs font-tech text-orange-200">
-              ⚡ <b>Hào Quang Phường Rèn:</b> {currentGuild.auraPerk}
+              <b>Hiệu ứng phường:</b> {currentGuild.auraPerk}
             </div>
 
             {/* Great Hearth Level & Contribution */}
@@ -444,11 +444,11 @@ export const LeftTacticalPanel: React.FC<LeftTacticalPanelProps> = ({
                   <Flame className="w-3.5 h-3.5 text-orange-400" />
                   Đại Hỏa Lò Phường: Cấp {hearthState.level}/10
                 </span>
-                <span className="text-amber-300 font-bold">
-                  {hearthState.exp} / {expNeeded} LT ({hearthProgressPct.toFixed(0)}%)
+                <span className="text-[#e8bd76] font-bold">
+                  {hearthState.exp} / {expNeeded} TT ({hearthProgressPct.toFixed(0)}%)
                 </span>
               </div>
-              <div className="h-2 w-full bg-slate-900 rounded-full overflow-hidden border border-slate-800">
+              <div className="h-2 w-full bg-[#0c101a] rounded-full overflow-hidden border border-slate-800">
                 <div
                   className="h-full bg-gradient-to-r from-orange-500 to-amber-400 transition-all duration-300 shadow-sm shadow-orange-500/50"
                   style={{ width: `${hearthProgressPct}%` }}
@@ -458,7 +458,7 @@ export const LeftTacticalPanel: React.FC<LeftTacticalPanelProps> = ({
               {/* Donate Buttons */}
               <div className="flex items-center justify-between pt-1 gap-2">
                 <div className="text-[10px] font-tech text-slate-400">
-                  Linh Thạch có: <b className="text-cyan-300">{linhThach.toLocaleString('en-US')}</b>
+                  Tinh Thạch có: <b className="text-[#e8bd76]">{linhThach.toLocaleString('en-US')}</b>
                 </div>
                 <div className="flex gap-1.5">
                   <button
@@ -471,7 +471,7 @@ export const LeftTacticalPanel: React.FC<LeftTacticalPanelProps> = ({
                         : 'bg-slate-800 text-slate-500 cursor-not-allowed'
                     }`}
                   >
-                    Góp +50 LT
+                    Góp +50 TT
                   </button>
                   <button
                     type="button"
@@ -483,7 +483,7 @@ export const LeftTacticalPanel: React.FC<LeftTacticalPanelProps> = ({
                         : 'bg-slate-800 text-slate-500 cursor-not-allowed'
                     }`}
                   >
-                    Góp +200 LT
+                    Góp +200 TT
                   </button>
                 </div>
               </div>
@@ -491,9 +491,9 @@ export const LeftTacticalPanel: React.FC<LeftTacticalPanelProps> = ({
           </div>
 
           {/* Vũ Điệu Khai Thiên: Tam Điểm Lôi Hỏa Card */}
-          <div className="p-3 rounded-xl bg-[#080A10] border border-cyan-500/30 space-y-1.5">
-            <div className="flex items-center gap-1.5 text-cyan-300 font-tech font-bold text-xs">
-              <Zap className="w-4 h-4 text-cyan-400 animate-pulse" />
+          <div className="p-3 rounded-md bg-[#080A10] border border-cyan-500/30 space-y-1.5">
+            <div className="flex items-center gap-1.5 text-[#e8bd76] font-tech font-bold text-xs">
+              <Zap className="w-4 h-4 text-[#e8bd76] animate-pulse" />
               <span>VŨ ĐIỆU KHAI THIÊN: TAM ĐIỂM LÔI HỎA</span>
             </div>
             <p className="text-[11px] text-slate-300 leading-relaxed font-sans">
@@ -512,7 +512,7 @@ export const LeftTacticalPanel: React.FC<LeftTacticalPanelProps> = ({
               return (
                 <div
                   key={g.id}
-                  className={`p-3 rounded-xl border transition-all ${
+                  className={`p-3 rounded-md border transition-all ${
                     isSelected
                       ? 'bg-orange-950/20 border-orange-500/60 ring-1 ring-orange-500/40'
                       : 'bg-[#080A10] border-slate-800 hover:border-slate-700'
@@ -538,7 +538,7 @@ export const LeftTacticalPanel: React.FC<LeftTacticalPanelProps> = ({
                   </div>
 
                   <p className="text-[11px] text-slate-300 mb-2 font-tech">
-                    ⚡ {g.auraPerk}
+                    {g.auraPerk}
                   </p>
 
                   <div className="flex justify-end pt-2 border-t border-slate-800/80">
@@ -569,20 +569,20 @@ export const LeftTacticalPanel: React.FC<LeftTacticalPanelProps> = ({
       {activeTab === 'vaults' && (
         <div className="space-y-3">
           {/* Active Vault Card Header */}
-          <div className="p-3.5 rounded-xl bg-gradient-to-br from-[#0c1424] to-[#121c32] border border-cyan-500/40 shadow-xl space-y-1.5">
+          <div className="p-3.5 rounded-md bg-gradient-to-br from-[#0c1424] to-[#121c32] border border-cyan-500/40 shadow-xl space-y-1.5">
             <div className="flex items-center justify-between">
-              <span className="text-[10px] font-tech px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 font-bold border border-cyan-500/30">
+              <span className="text-[10px] font-tech px-2 py-0.5 rounded bg-cyan-500/20 text-[#e8bd76] font-bold border border-cyan-500/30">
                 ĐANG CÔNG PHÁ: TẦNG {currentVault.id}/9
               </span>
-              <span className="text-xs font-tech text-amber-300 font-bold">
+              <span className="text-xs font-tech text-[#e8bd76] font-bold">
                 {formatInteger(currentVault.maxHp)} HP
               </span>
             </div>
-            <h4 className="font-tech font-bold text-sm text-cyan-300">
+            <h4 className="font-tech font-bold text-sm text-[#e8bd76]">
               {currentVault.name} · {currentVault.title}
             </h4>
             <div className="text-xs font-tech text-slate-200">
-              Trùm: <b className="text-amber-300">{currentVault.bossName}</b> ({currentVault.bossTitle})
+              Trùm: <b className="text-[#e8bd76]">{currentVault.bossName}</b> ({currentVault.bossTitle})
             </div>
             <p className="text-[11px] text-slate-400 italic font-sans leading-relaxed pt-1 border-t border-slate-800">
               "{currentVault.loreSummary}"
@@ -601,7 +601,7 @@ export const LeftTacticalPanel: React.FC<LeftTacticalPanelProps> = ({
               return (
                 <div
                   key={vault.id}
-                  className={`p-3 rounded-xl border transition-all ${
+                  className={`p-3 rounded-md border transition-all ${
                     isCurrent
                       ? 'bg-cyan-950/25 border-cyan-500/60 ring-1 ring-cyan-500/40'
                       : 'bg-[#080A10] border-slate-800 hover:border-slate-700'
@@ -617,11 +617,11 @@ export const LeftTacticalPanel: React.FC<LeftTacticalPanelProps> = ({
                           {vault.name}
                         </h5>
                       </div>
-                      <p className="text-[10px] text-cyan-300 font-tech mt-0.5">{vault.title}</p>
+                      <p className="text-[10px] text-[#e8bd76] font-tech mt-0.5">{vault.title}</p>
                     </div>
 
                     <div className="text-right shrink-0">
-                      <div className="text-xs font-tech font-bold text-amber-300">
+                      <div className="text-xs font-tech font-bold text-[#e8bd76]">
                         {formatInteger(vault.maxHp)} HP
                       </div>
                       <div className="text-[9px] font-tech text-rose-400">
@@ -631,23 +631,23 @@ export const LeftTacticalPanel: React.FC<LeftTacticalPanelProps> = ({
                   </div>
 
                   <div className="text-[11px] font-tech text-slate-300 mb-2">
-                    Boss: <b className="text-amber-200">{vault.bossName}</b>
+                    Boss: <b className="text-[#e8bd76]">{vault.bossName}</b>
                     <span className="text-slate-400 text-[10px] block truncate">{vault.bossTitle}</span>
                   </div>
 
                   {/* World Raid v3.1 Mechanics Breakdown */}
-                  <div className="grid grid-cols-2 gap-1 text-[9px] font-tech bg-slate-950/60 p-2 rounded-lg border border-slate-800/80 mb-2">
+                  <div className="grid grid-cols-2 gap-1 text-[9px] font-tech bg-[#060914]/60 p-2 rounded-lg border border-slate-800/80 mb-2">
                     <div>
                       <span className="text-slate-400">Quy mô: </span>
-                      <span className="text-cyan-300 font-semibold">{vault.recommendedPlayers}</span>
+                      <span className="text-[#e8bd76] font-semibold">{vault.recommendedPlayers}</span>
                     </div>
                     <div>
                       <span className="text-slate-400">Phá Giáp: </span>
-                      <span className="text-purple-300 font-semibold">{vault.armorBreakMaxPoints} pt (-{vault.armorRegenPerSec}/s)</span>
+                      <span className="text-[#e8bd76] font-semibold">{vault.armorBreakMaxPoints} pt (-{vault.armorRegenPerSec}/s)</span>
                     </div>
                     <div>
                       <span className="text-slate-400">Hàn Khí: </span>
-                      <span className="text-amber-300 font-semibold">{vault.serverChillPerSec > 0 ? `+${vault.serverChillPerSec}` : vault.serverChillPerSec}°C/s ({vault.meltingThreshold}°C)</span>
+                      <span className="text-[#e8bd76] font-semibold">{vault.serverChillPerSec > 0 ? `+${vault.serverChillPerSec}` : vault.serverChillPerSec}°C/s ({vault.meltingThreshold}°C)</span>
                     </div>
                     <div className="truncate" title={vault.wipeMechanicDesc}>
                       <span className="text-slate-400">Đại Chiêu: </span>
@@ -661,8 +661,8 @@ export const LeftTacticalPanel: React.FC<LeftTacticalPanelProps> = ({
 
                   <div className="flex justify-end pt-2 border-t border-slate-800/80">
                     {isCurrent ? (
-                      <span className="text-xs font-tech font-bold text-cyan-300 flex items-center gap-1">
-                        <CheckCircle className="w-3.5 h-3.5 text-cyan-400" /> ĐANG CÔNG PHÁ
+                      <span className="text-xs font-tech font-bold text-[#e8bd76] flex items-center gap-1">
+                        <CheckCircle className="w-3.5 h-3.5 text-[#e8bd76]" /> ĐANG CÔNG PHÁ
                       </span>
                     ) : (
                       <button

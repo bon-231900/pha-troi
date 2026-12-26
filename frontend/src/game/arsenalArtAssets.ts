@@ -3,7 +3,7 @@
 // HỆ THỐNG ASSET ART CHO LÒ RÈN, BẢN MỆNH THẦN KHÍ & PHÙ THẠCH (ARSENAL)
 // ==============================================================================
 
-import { EquipmentSlotKey, RuneType } from './rules';
+import type { EquipmentSlotKey, ItemRarity, RuneType } from './rules';
 
 /**
  * 6 Lục Đại Bản Mệnh Thần Khí (Vĩnh Cửu)
@@ -63,7 +63,7 @@ export const RUNE_ART_BY_TYPE: Record<RuneType, { url: string; elementVfxColor: 
   mystic: {
     url: './assets/art/runes/gem_rune_mystic.webp',
     elementVfxColor: '#34D399',
-    name: 'Huyền Âm Bích Ngọc',
+    name: 'Huyền Chung Bích Ngọc',
   },
   fortune: {
     url: './assets/art/runes/gem_rune_fortune.webp',
@@ -108,8 +108,12 @@ export const STAT_SIGIL_ASSETS: Record<'str' | 'dex' | 'int' | 'pen' | 'spi', { 
   },
 };
 
-export function getRelicArt(slotKey: EquipmentSlotKey): { primary: string; fallback: string; title: string } {
-  return RELIC_ART_ASSETS[slotKey] || {
+export function getRelicArt(slotKey: EquipmentSlotKey, rarity?: ItemRarity): { primary: string; fallback: string; title: string } {
+  const art = RELIC_ART_ASSETS[slotKey];
+  if (art && rarity && !['epic', 'legendary', 'mythic', 'tier_b', 'tier_a', 'tier_s'].includes(rarity)) {
+    return { ...art, primary: art.fallback };
+  }
+  return art || {
     primary: './assets/art/items/item_hammer.webp',
     fallback: './assets/art/items/item_hammer.webp',
     title: 'Thần Khí',

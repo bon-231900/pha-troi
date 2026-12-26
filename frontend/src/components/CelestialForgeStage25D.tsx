@@ -78,11 +78,11 @@ const PLAQUE_PALETTES: Record<
   { gold: string; rim: string; glow: string; gem: string; text: string; bg1: string; bg2: string }
 > = {
   hero: {
-    gold: '#FFD700',
-    rim: '#F59E0B',
-    glow: '#00F0FF',
-    gem: '#00F0FF',
-    text: '#FFFFFF',
+    gold: '#d6bc8c',
+    rim: '#ac8d59',
+    glow: '#18140f',
+    gem: '#e6c388',
+    text: '#fff4df',
     bg1: 'rgba(12, 18, 36, 0.96)',
     bg2: 'rgba(4, 7, 16, 0.98)',
   },
@@ -886,7 +886,39 @@ export const CelestialForgeStage25D = forwardRef<
     auroraMesh.renderOrder = -3;
     scene.add(auroraMesh);
 
-    const moonGeo = new THREE.PlaneGeometry(5.6, 5.6);
+    // Keep only the current painted sky in GPU memory. The procedural dome still handles impacts.
+    const skyNames = ['pristine', 'incipient', 'spreading', 'severe', 'cataclysm', 'shattered'];
+    const ink = new THREE.MeshBasicMaterial({
+      transparent: true, opacity: 0.4, depthWrite: false, fog: false, blending: THREE.AdditiveBlending,
+    });
+    const painting = new THREE.Mesh(new THREE.PlaneGeometry(26, 26 * 9 / 16), ink);
+    painting.position.set(0, 5.2, -25);
+    painting.renderOrder = -2;
+    painting.visible = false;
+    scene.add(painting);
+    let state = -1;
+    const inkThresholds = [0.15, 0.35, 0.55, 0.75, 0.95];
+    function setInkStage(progress: number) {
+      let next = 0;
+      while (next < inkThresholds.length && progress >= inkThresholds[next]) next++;
+      if (next === state) return;
+      state = next;
+      const file = 'sky_state_' + (next + 1) + '_' + skyNames[next] + '.webp';
+      textureLoader.load(cleanBase + 'assets/art/sky_states/' + file, texture => {
+        if (cancelled || state !== next) { texture.dispose(); return; }
+        texture.colorSpace = THREE.SRGBColorSpace;
+        // The brushwork sits on a 1280 × 720 field inside a transparent 1920 × 1080 plate.
+        texture.repeat.set(2 / 3, 2 / 3);
+        texture.offset.set(1 / 6, 1 / 6);
+        ink.map?.dispose();
+        ink.map = texture;
+        ink.opacity = next === 0 ? 0.26 : 0.72;
+        ink.needsUpdate = true;
+        painting.visible = true;
+      });
+    }
+
+    const moonGeo = new THREE.PlaneGeometry(4.15 * 16 / 9, 4.15);
     const moonTex = loadTexture('assets/art/sky_celestial_moon.webp', true);
     const moonMat = new THREE.MeshBasicMaterial({
       map: moonTex,
@@ -897,11 +929,11 @@ export const CelestialForgeStage25D = forwardRef<
       fog: false,
     });
     const moonMesh = new THREE.Mesh(moonGeo, moonMat);
-    moonMesh.position.set(6.4, 6.7, -27);
+    moonMesh.position.set(8.5, 7.6, -27);
     moonMesh.renderOrder = -2;
     scene.add(moonMesh);
 
-    const templeGeo = new THREE.PlaneGeometry(11.5, 6.8);
+    const templeGeo = new THREE.PlaneGeometry(15.5, 15.5 * 9 / 16);
     const templeTex = loadTexture('assets/art/bg_floating_temple.webp', true);
     const templeMat = new THREE.MeshBasicMaterial({
       map: templeTex,
@@ -1058,7 +1090,7 @@ export const CelestialForgeStage25D = forwardRef<
       fire: loadTexture('assets/art/props/prop_anvil_fire_bagua.webp', true),
       mountain: loadTexture('assets/art/props/prop_anvil_mountain_stone.webp', true),
     };
-    const anvilGeo = new THREE.PlaneGeometry(0.95, 1.25);
+    const anvilGeo = new THREE.PlaneGeometry(1.18, 1.18);
     const anvilMat = new THREE.MeshStandardMaterial({
       map: anvilTextures.lightning,
       transparent: true,
@@ -1435,6 +1467,8 @@ export const CelestialForgeStage25D = forwardRef<
     const golemHammerTex = loadTexture('assets/art/items/item_hammer.webp', true);
     const golemHammerMat = new THREE.MeshBasicMaterial({
       map: golemHammerTex,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
       color: 0xbae6fd,
       transparent: true,
       opacity: 0.95,
@@ -1811,7 +1845,7 @@ export const CelestialForgeStage25D = forwardRef<
 
       let badgeText: string | undefined;
       if (isCrit) {
-        badgeText = `⚡ BẠO KÍCH x${multiplier}`;
+        badgeText = `BẠO KÍCH x${multiplier}`;
       } else if (isGlance) {
         badgeText = 'DỘI BÚA';
       }
@@ -1876,7 +1910,7 @@ export const CelestialForgeStage25D = forwardRef<
           id: textIdCounter++,
           kind: 'damage',
           valueText: `-${Math.round(damage)}`,
-          badgeText: '🤖 KHÔI LỖI',
+          badgeText: 'KHÔI LỖI',
           isGolden: false,
           isCrit: false,
           x: impactScreen.x + (Math.random() - 0.5) * 18,
@@ -1954,6 +1988,7 @@ export const CelestialForgeStage25D = forwardRef<
       const safeMaxHp = Math.max(1, bossMaxHpRef.current);
       const crackProgress = Math.max(0, Math.min(1, 1 - bossHpRef.current / safeMaxHp));
 
+      setInkStage(crackProgress);
       targetFogColor.set(activeTheme.fogHex);
       sceneFog.color.lerp(targetFogColor, 0.08);
 
@@ -2008,7 +2043,7 @@ export const CelestialForgeStage25D = forwardRef<
       // Gently drift painted ink clouds & animate moon/aurora presence
       cloudsMesh.position.x = Math.sin(simTimeSec * 0.08) * 1.4;
       auroraMat.opacity = 0.56 + Math.sin(simTimeSec * 0.6) * 0.08 + skyFlashIntensity * 0.16;
-      moonMat.opacity = crackProgress >= 0.72 ? 0.45 : 0.92;
+      moonMat.opacity = crackProgress >= 0.72 ? 0.35 : 0.68;
 
       // 3. Dynamic 3-Light Rig & Central Anvil / Rune Pool
       targetDirColor.set(activeTheme.directionalHex).lerp(
@@ -2265,17 +2300,24 @@ export const CelestialForgeStage25D = forwardRef<
           );
         }
 
-        // Active Remote Peer Nameplates
+        // Keep remote labels clear of the hero and each other in the narrow live view.
+        let labeledSides = 0;
         for (let i = 0; i < MAX_PEERS; i++) {
           const slot = peerSlots[i];
           if (!slot.isReal || !slot.name) continue;
           peerPlaqueWorldTmp.set(slot.x, slot.y + 1.15 * slot.scale, slot.z);
           if (projectWorldToScreen(peerPlaqueWorldTmp, screenProjTmp)) {
+            if (viewW < 600) {
+              const x = screenProjTmp.x;
+              const side = x < viewW / 2 ? 1 : 2;
+              if (x < 76 || x > viewW - 76 || Math.abs(x - viewW / 2) < 116 || (labeledSides & side)) continue;
+              labeledSides |= side;
+            }
             drawXianxiaPlaque(
               overlayCtx,
               screenProjTmp.x,
               screenProjTmp.y,
-              slot.name,
+              viewW < 600 && slot.name.length > 14 ? slot.name.slice(0, 13) + '…' : slot.name,
               slot.stance,
               false,
               true
