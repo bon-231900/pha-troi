@@ -1788,7 +1788,7 @@ export default function App() {
   const arsenalBonuses = useMemo(() => calculateArsenalBonuses(equippedItems, upgrades), [equippedItems, upgrades]);
   const stanceSkillBonuses = useMemo(() => calculateStanceSkillBonuses(stanceSkills, activeStance), [stanceSkills, activeStance]);
   const timingBonusMs = arsenalBonuses.perfectWindowMs + stanceSkillBonuses.perfectWindowMs;
-  const { run, needle, live, commit, picking, pick, active: combatActive } = useForgeRun(
+  const { run, needle, counterWrapRef, counterRingRef, counterTextRef, live, commit, picking, pick, active: combatActive } = useForgeRun(
     [appMode, activeSlotId, playerClassId, currentVaultId, gameState === 'gameover'].join('/'),
     appMode === 'play' && gameState === 'playing' && !!playerClassId && !isLoading &&
       !dailyOpen && !isGuideModalOpen && !isFlexCardOpen && !offlineSummary?.eligible && !leftPanelOpen && !rightPanelOpen,
@@ -3610,6 +3610,10 @@ export default function App() {
     });
     return () => { current = false; };
   }, [rankingsVisible, playerId]);
+  const handleStageHeroStrike = useCallback((isGolden?: boolean) => {
+    handleHeroStrikeRef.current(Boolean(isGolden));
+  }, []);
+
   const activeGuildName = getGuild(userGuildId).name;
   const bossHpRatio = currentVault.maxHp > 0 ? Math.max(0, Math.min(1, bossHp / currentVault.maxHp)) : 1;
 
@@ -3685,20 +3689,25 @@ export default function App() {
       data-state={gameState}
     >
       {daily}
-      <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-[1] hidden lg:block bg-[length:100%_100%] bg-no-repeat opacity-50"
-        style={{backgroundImage:'url(./assets/art/foreground_pillars.webp)'}} />
       {picking && <RunRelicModal choices={run.choices} pick={pick} />}
-      {combatActive && run.started && run.counter <= WARNING_MS && (
-        <div className="pointer-events-none fixed left-1/2 top-[54%] z-20 -translate-x-1/2 -translate-y-1/2 text-center">
-          <div className="mx-auto size-20 rounded-full border-2 border-pt-brass-bright">
-            <div className="size-full rounded-full border-2 border-pt-cinnabar-bright motion-reduce:hidden"
-              style={{ transform: 'scale(' + (1 + Math.max(0, run.counter) / 560) + ')' }} />
-          </div>
-          <div className="mt-2 rounded-[5px] border border-pt-hairline-strong bg-pt-basalt/95 px-4 py-2 text-sm font-bold text-pt-brass-bright">
-            {run.counter <= parryWindow(playerClassId === 'gravity') ? 'GÕ NGAY · Q' : 'THIÊN PHẠT · ' + (run.counter / 1000).toFixed(1) + ' s'}
-          </div>
+      <div
+        ref={counterWrapRef}
+        style={{ display: 'none' }}
+        className="pointer-events-none fixed left-1/2 top-[54%] z-20 -translate-x-1/2 -translate-y-1/2 text-center"
+      >
+        <div className="mx-auto size-20 rounded-full border-2 border-pt-brass-bright">
+          <div
+            ref={counterRingRef}
+            className="size-full rounded-full border-2 border-pt-cinnabar-bright motion-reduce:hidden"
+          />
         </div>
-      )}
+        <div
+          ref={counterTextRef}
+          className="mt-2 rounded-[5px] border border-pt-hairline-strong bg-pt-basalt/95 px-4 py-2 text-sm font-bold text-pt-brass-bright"
+        >
+          THIÊN PHẠT
+        </div>
+      </div>
       {/* 0. Forge Atmospheric Loading Screen */}
       {isLoading && <LoadingScreen onLoaded={() => setIsLoading(false)} />}
 
@@ -3714,7 +3723,7 @@ export default function App() {
                 activeStance={activeStance}
                 gameState={gameState}
                 playerName={playerName}
-                onHeroStrikeAction={(isGolden) => handleHeroStrike(isGolden)}
+                onHeroStrikeAction={handleStageHeroStrike}
                 equippedSkinId={equippedSkinId}
                 weaponTier={heroWeaponTier}
                 autoForgeGolemActive={autoForgeSnapshot.autoHammerActive}
@@ -3728,7 +3737,7 @@ export default function App() {
               activeStance={activeStance}
               gameState={gameState}
               playerName={playerName}
-              onHeroStrikeAction={(isGolden) => handleHeroStrike(isGolden)}
+              onHeroStrikeAction={handleStageHeroStrike}
               equippedSkinId={equippedSkinId}
               weaponTier={heroWeaponTier}
               autoForgeGolemActive={autoForgeSnapshot.autoHammerActive}
@@ -3745,7 +3754,7 @@ export default function App() {
             activeStance={activeStance}
             gameState={gameState}
             playerName={playerName}
-            onHeroStrikeAction={(isGolden) => handleHeroStrike(isGolden)}
+            onHeroStrikeAction={handleStageHeroStrike}
             equippedSkinId={equippedSkinId}
             weaponTier={heroWeaponTier}
             autoForgeGolemActive={autoForgeSnapshot.autoHammerActive}

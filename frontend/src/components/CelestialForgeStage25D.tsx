@@ -750,14 +750,36 @@ export const CelestialForgeStage25D = forwardRef<
     const overlayCtx = overlayCanvas.getContext('2d');
     let cancelled = false;
     let contextLost = false;
+    let contextRestoreTimeout: number | null = null;
     let animFrameId = 0;
 
     const handleContextLost = (e: Event) => {
       e.preventDefault();
       contextLost = true;
-      onWebGLUnavailableRef.current?.();
+      if (contextRestoreTimeout !== null) {
+        window.clearTimeout(contextRestoreTimeout);
+      }
+      // Give the browser/GPU driver 4 seconds to restore WebGL context before ever falling back to 2D
+      contextRestoreTimeout = window.setTimeout(() => {
+        if (contextLost && !cancelled) {
+          onWebGLUnavailableRef.current?.();
+        }
+      }, 4000);
     };
+
+    const handleContextRestored = () => {
+      if (contextRestoreTimeout !== null) {
+        window.clearTimeout(contextRestoreTimeout);
+        contextRestoreTimeout = null;
+      }
+      contextLost = false;
+      syncRendererSize();
+      lastTimeMs = performance.now();
+      animFrameId = requestAnimationFrame(renderFrame);
+    };
+
     webglCanvas.addEventListener('webglcontextlost', handleContextLost);
+    webglCanvas.addEventListener('webglcontextrestored', handleContextRestored);
 
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -1698,6 +1720,7 @@ export const CelestialForgeStage25D = forwardRef<
 
     spawnTouchRippleClosureRef.current = (x: number, y: number) => {
       const sc = getActiveSectColors(activeStanceRef.current);
+      if (touchRipples.length >= 8) touchRipples.shift();
       touchRipples.push({
         x,
         y,
@@ -1738,6 +1761,7 @@ export const CelestialForgeStage25D = forwardRef<
       // 2D Overlay Shockwave at projected Anvil impact
       const impactScreen = { x: viewW * 0.5, y: viewH * 0.65 };
       projectWorldToScreen(ANVIL_WORLD_POS, impactScreen);
+      if (shockwaves.length >= 10) shockwaves.shift();
       shockwaves.push({
         x: impactScreen.x,
         y: impactScreen.y,
@@ -1882,6 +1906,7 @@ export const CelestialForgeStage25D = forwardRef<
       const vx = side * (64 + laneTier * 38 + (Math.random() - 0.5) * 14);
       const vy = -136 - (damageBurstSlot % 3) * 26 - Math.random() * 14;
 
+      if (floatingTexts.length >= 24) floatingTexts.shift();
       floatingTexts.push({
         id: textIdCounter++,
         kind: 'damage',
@@ -1992,6 +2017,13 @@ export const CelestialForgeStage25D = forwardRef<
 
     const renderFrame = (nowMs: number) => {
       if (cancelled || contextLost) return;
+
+      // Skip GPU/2D draw completely while backgrounded to prevent WebGL context eviction
+      if (typeof document !== 'undefined' && document.hidden) {
+        lastTimeMs = nowMs;
+        animFrameId = requestAnimationFrame(renderFrame);
+        return;
+      }
 
       if (qualityTierRef.current !== lastAppliedTier) {
         lastAppliedTier = qualityTierRef.current;
@@ -2499,7 +2531,12 @@ export const CelestialForgeStage25D = forwardRef<
       cancelAnimationFrame(animFrameId);
       resizeObserver.disconnect();
       window.removeEventListener('mousemove', handleMouseMove);
+      if (contextRestoreTimeout !== null) {
+        window.clearTimeout(contextRestoreTimeout);
+        contextRestoreTimeout = null;
+      }
       webglCanvas.removeEventListener('webglcontextlost', handleContextLost);
+      webglCanvas.removeEventListener('webglcontextrestored', handleContextRestored);
       badgeHoangKim.onload = null;
       badgeBaoKich.onload = null;
 

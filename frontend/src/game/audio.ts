@@ -119,7 +119,8 @@ class CelestialAudioEngine {
   }
 
   public triggerHaptic(pattern: number | number[]) {
-    if (this.muted || typeof navigator === 'undefined' || !navigator.vibrate) return;
+    if (this.muted || typeof navigator === 'undefined' || typeof navigator.vibrate !== 'function') return;
+    if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
     try {
       navigator.vibrate(pattern);
     } catch {

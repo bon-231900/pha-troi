@@ -265,9 +265,8 @@ function drawModularHeroCutout(
   ctx.scale(pose.scaleX * strikeScaleBoost, pose.scaleY * strikeScaleBoost);
 
   if (pose.phase === 'IMPACT' || pose.isHitstop) {
-    // Restrained warm antique-gold rim pulse (<= 0.26 opacity, preserves full sprite detail)
-    ctx.shadowColor = 'rgba(224, 193, 132, 0.26)';
-    ctx.shadowBlur = Math.min(12, 6 + pose.rimIntensity * 4);
+    // Zero shadowBlur (CPU Gaussian blur bottleneck); subtle scale pop preserves crisp sprite detail
+    ctx.globalAlpha = Math.min(1, ctx.globalAlpha);
   }
   void sectLightColor;
 
@@ -388,13 +387,9 @@ function drawXianxiaPlaque(
   ctx.closePath();
   ctx.fill();
 
-  // Plaque Rim
+  // Plaque Rim (zero shadowBlur for 60 FPS 2D performance)
   ctx.strokeStyle = isReal ? pal.rim : 'rgba(166, 156, 142, 0.42)';
   ctx.lineWidth = isHero ? 1.7 : 1.2;
-  if (isReal) {
-    ctx.shadowColor = pal.glow;
-    ctx.shadowBlur = isHero ? 9 : 5;
-  }
   ctx.stroke();
   ctx.restore();
 
@@ -425,8 +420,6 @@ function drawXianxiaPlaque(
     ctx.strokeStyle = pal.gold;
     ctx.lineWidth = 1.2;
     ctx.lineCap = 'round';
-    ctx.shadowColor = pal.glow;
-    ctx.shadowBlur = 4;
 
     // Left cloud curl
     ctx.beginPath();
@@ -485,10 +478,6 @@ function drawXianxiaPlaque(
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = isReal ? pal.text : 'rgba(166, 156, 142, 0.78)';
-  if (isReal) {
-    ctx.shadowColor = pal.glow;
-    ctx.shadowBlur = isHero ? 7 : 4;
-  }
   ctx.fillText(text, 0, 1);
   ctx.restore();
 
@@ -905,6 +894,7 @@ export const CommunityPanoramicForgeCanvas = forwardRef<
       const currentStanceKey = activeStanceRef.current;
       const sect = STANCE_TO_SECT[currentStanceKey] || 'thunder';
       const sc = SECT_COLORS[sect] || SECT_COLORS.thunder;
+      if (touchRipples.length >= 8) touchRipples.shift();
       touchRipples.push({
         x,
         y,
@@ -977,8 +967,9 @@ export const CommunityPanoramicForgeCanvas = forwardRef<
       });
       lightningBolts.push(bolt);
 
-      const newZaps = createElectricZapParticles(targetX, targetY, 10, lightColor, power);
+      const newZaps = createElectricZapParticles(targetX, targetY, 8, lightColor, power);
       electricZaps.push(...newZaps);
+      if (electricZaps.length > 24) electricZaps.splice(0, electricZaps.length - 24);
     };
 
     const executeHeroStrikeVisuals = (isCrit = false) => {
@@ -1018,6 +1009,7 @@ export const CommunityPanoramicForgeCanvas = forwardRef<
       }
 
       // 3. Multi-tier shockwave
+      if (shockwaves.length >= 10) shockwaves.shift();
       shockwaves.push({
         x: impactX,
         y: impactY,
@@ -1027,10 +1019,11 @@ export const CommunityPanoramicForgeCanvas = forwardRef<
         color: sc.light,
       });
 
-      // 4. Electric Zap Streak Particles (capped to 10 max)
-      const zapCount = isCrit ? 10 : 6;
+      // 4. Electric Zap Streak Particles (capped to 24 total)
+      const zapCount = isCrit ? 8 : 5;
       const newZaps = createElectricZapParticles(impactX, impactY, zapCount, sc.spark, isCrit ? 1.3 : 1.0);
       electricZaps.push(...newZaps);
+      if (electricZaps.length > 24) electricZaps.splice(0, electricZaps.length - 24);
 
       // 5. Molten Sparks
       const sparkCount = isCrit ? 44 : 24;
@@ -1104,6 +1097,7 @@ export const CommunityPanoramicForgeCanvas = forwardRef<
       const vx = side * (64 + laneTier * 38 + (Math.random() - 0.5) * 14);
       const vy = -136 - (damageBurstSlot % 3) * 26 - Math.random() * 14;
 
+      if (floatingTexts.length >= 24) floatingTexts.shift();
       floatingTexts.push({
         id: textIdCounter++,
         kind: 'damage',
@@ -1961,14 +1955,8 @@ export const CommunityPanoramicForgeCanvas = forwardRef<
             const spriteLeft = heroFootX - dw * 0.46;
             const spriteTop = stageFootY - baseLineY;
 
-            // Hero Sprite (restrained warm antique-gold highlight pulse on impact frame, preserving detail)
-            ctx.save();
-            if (heroFrameIdx === 3) {
-              ctx.shadowColor = 'rgba(224, 193, 132, 0.26)';
-              ctx.shadowBlur = 10;
-            }
+            // Hero Sprite (crisp, zero CPU shadowBlur)
             ctx.drawImage(sheet, sx, sy, FRAME_W, FRAME_H, spriteLeft, spriteTop, dw, dh);
-            ctx.restore();
           }
 
           const anvil = activeStanceRef.current === 'W' ? assets.anvilFire :
@@ -2130,27 +2118,18 @@ export const CommunityPanoramicForgeCanvas = forwardRef<
           ctx.textBaseline = 'middle';
 
           if (ft.kind === 'damage') {
-            // 1. Ornate Game Art Badges (HOÀNG KIM / BẠO KÍCH)
+            // 1. Ornate Game Art Badges (HOÀNG KIM / BẠO KÍCH) — zero shadowBlur for 60 FPS
             if (ft.isGolden && assets.badgeHoangKim.loaded) {
               const bImg = assets.badgeHoangKim.img;
               const bW = 76;
               const bH = bW * (bImg.height / bImg.width);
-              ctx.save();
-              ctx.shadowColor = '#F59E0B';
-              ctx.shadowBlur = 6;
               ctx.drawImage(bImg, -bW * 0.5, -bH - 6, bW, bH);
-              ctx.restore();
             } else if (ft.isCrit && assets.badgeBaoKich.loaded) {
               const bImg = assets.badgeBaoKich.img;
               const bW = 70;
               const bH = bW * (bImg.height / bImg.width);
-              ctx.save();
-              ctx.shadowColor = '#00F0FF';
-              ctx.shadowBlur = 6;
               ctx.drawImage(bImg, -bW * 0.5, -bH - 6, bW, bH);
-              ctx.restore();
             } else if (ft.badgeText) {
-              ctx.save();
               ctx.font = '700 11px "Saira", sans-serif';
               const bw = ctx.measureText(ft.badgeText).width + 14;
               const bh = 17;
@@ -2163,32 +2142,22 @@ export const CommunityPanoramicForgeCanvas = forwardRef<
               ctx.stroke();
 
               ctx.fillStyle = ft.color;
-              ctx.shadowColor = ft.glowColor;
-              ctx.shadowBlur = 4;
               ctx.fillText(ft.badgeText, 0, -bh - 3);
-              ctx.restore();
             }
 
             // 2. Bold Modern Damage Number
-            ctx.save();
             ctx.font = '900 29px "Saira", sans-serif';
-            ctx.shadowColor = ft.glowColor;
-            ctx.shadowBlur = ft.scale > 1.1 ? 10 : 4;
             ctx.lineWidth = 4.5;
             ctx.strokeStyle = '#0d0b09';
             ctx.strokeText(ft.valueText, 0, 4);
 
             ctx.fillStyle = ft.color;
             ctx.fillText(ft.valueText, 0, 4);
-            ctx.restore();
           } else {
             // Majestic Skill Banner
-            ctx.save();
             ctx.font = '900 20px "Playfair Display", serif';
             ctx.lineWidth = 4.0;
             ctx.strokeStyle = '#0d0b09';
-            ctx.shadowColor = ft.glowColor;
-            ctx.shadowBlur = 8;
             ctx.strokeText(ft.valueText, 0, 0);
             ctx.fillStyle = ft.color;
             ctx.fillText(ft.valueText, 0, 0);
@@ -2201,7 +2170,6 @@ export const CommunityPanoramicForgeCanvas = forwardRef<
               ctx.fillStyle = '#ece5d8';
               ctx.fillText(ft.badgeText, 0, 18);
             }
-            ctx.restore();
           }
 
           ctx.restore();
