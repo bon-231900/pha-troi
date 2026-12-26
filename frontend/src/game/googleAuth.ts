@@ -2,10 +2,11 @@
 // DỰ ÁN WEBGAME "PHÁ TRỜI" (PHATROI.COM) - GOOGLE SIGN-IN & CLOUD SAVE CLIENT
 // ==============================================================================
 
+import { getApiBaseUrl } from './apiBase';
 import { safeStorage } from './storage';
 
 export const GOOGLE_CLIENT_ID = '325984073866-an8facrtq5edm0aetm5ok3qmrf00oq7t.apps.googleusercontent.com';
-const API_BASE_URL = 'https://phatroi-api.beanbinh2000.workers.dev/api';
+const API_BASE_URL = getApiBaseUrl();
 const PROFILE_STORAGE_KEY = 'phatroi_google_profile';
 const SESSION_TOKEN_STORAGE_KEY = 'phatroi_session_token';
 

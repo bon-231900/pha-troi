@@ -126,20 +126,18 @@ export function detectQualityTier(env?: QualityDetectionEnv): QualityTier {
 /**
  * Resolves the active stage renderer (`'25d'` vs `'2d'`) from user preference,
  * detected quality tier, and WebGL capability.
- * In `'auto'` mode, `'high'` and `'medium'` use `'25d'`, while `'lite'` stays on `'2d'`.
+ * In `'auto'` mode, all tiers (`'high'`, `'medium'`, `'lite'`) use `'25d'`
+ * whenever WebGL is supported (lowering DPR & spark budget on `'lite'`).
  */
 export function resolveEffectiveRenderMode(
   pref: RenderModePreference,
-  qualityTier: QualityTier,
+  _qualityTier: QualityTier,
   webglSupported: boolean
 ): EffectiveRenderMode {
   if (!webglSupported || pref === '2d') {
     return '2d';
   }
-  if (pref === '25d') {
-    return '25d';
-  }
-  return qualityTier === 'lite' ? '2d' : '25d';
+  return '25d';
 }
 
 /** Atmosphere, sky shader, fracture emission, and key-light palette for one Celestial Vault. */

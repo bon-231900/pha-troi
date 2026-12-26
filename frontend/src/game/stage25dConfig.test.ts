@@ -161,10 +161,10 @@ test('resolveEffectiveRenderMode handles auto, 25d, 2d preferences and WebGL fal
     assert.equal(resolveEffectiveRenderMode('25d', tier, true), '25d');
   }
 
-  // Auto mode uses 25d on high/medium and falls back to 2d on lite
+  // Auto mode uses unified 25d across all tiers whenever WebGL is available
   assert.equal(resolveEffectiveRenderMode('auto', 'high', true), '25d');
   assert.equal(resolveEffectiveRenderMode('auto', 'medium', true), '25d');
-  assert.equal(resolveEffectiveRenderMode('auto', 'lite', true), '2d');
+  assert.equal(resolveEffectiveRenderMode('auto', 'lite', true), '25d');
 });
 
 test('VAULT_25D_THEMES and getVault25DTheme cover all 9 Celestial Vaults with valid palettes', () => {

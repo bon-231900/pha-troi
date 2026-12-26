@@ -79,7 +79,6 @@ import { safeStorage } from './game/storage';
 import { TopBossHeader } from './components/TopBossHeader';
 import { LeftTacticalPanel, CombatLogEntry, ChatMessage } from './components/LeftTacticalPanel';
 import type { LeaderboardEntry } from './components/RightProgressionPanel';
-import { LoadingScreen } from './components/LoadingScreen';
 import {
   loadCharacterSlots,
   getActiveSlotId,
@@ -94,16 +93,11 @@ import { ClassSkillBar } from './components/ClassSkillBar';
 import { MultiplayerClient } from './game/multiplayer';
 import { serverSyncClient } from './game/serverSync';
 import { googleAuthService, GoogleUserProfile } from './game/googleAuth';
+import type { CommunityPanoramicForgeCanvasHandle } from './components/stageTypes';
 import {
-  CommunityPanoramicForgeCanvas,
-  CommunityPanoramicForgeCanvasHandle,
-} from './components/CommunityPanoramicForgeCanvas';
-import {
-  RenderModePreference,
   QualityTier,
   isWebGLAvailable,
   detectQualityTier,
-  resolveEffectiveRenderMode,
 } from './game/stage25dConfig';
 import { resolveWeaponTierKey } from './game/modularCutout';
 import { LootNotificationFeed, LootToastItem } from './components/LootNotificationFeed';
@@ -115,12 +109,6 @@ const CelestialForgeStage25D = lazy(() =>
   import('./components/CelestialForgeStage25D').then((m) => ({
     default: m.CelestialForgeStage25D,
   }))
-);
-const LandingHub = lazy(() =>
-  import('./components/LandingHub').then((m) => ({ default: m.LandingHub }))
-);
-const LiveOverlayStage916 = lazy(() =>
-  import('./components/LiveOverlayStage916').then((m) => ({ default: m.LiveOverlayStage916 }))
 );
 const FlexCardModal = lazy(() =>
   import('./components/FlexCardModal').then((m) => ({ default: m.FlexCardModal }))
@@ -148,68 +136,10 @@ const OfflineMeditationModal = lazy(() =>
 );
 
 type GameState = 'title' | 'character_select' | 'playing' | 'paused' | 'gameover';
-type AppRouteMode = 'hub' | 'play' | 'live';
 
-interface InitialUrlRoute {
-  mode: AppRouteMode;
-  room: string;
-  bridge: string;
-  demo: boolean;
-}
-
-function parseUrlRoute(): InitialUrlRoute {
-  if (typeof window === 'undefined') {
-    return { mode: 'hub', room: '', bridge: 'ws://localhost:8788', demo: true };
-  }
-  const params = new URLSearchParams(window.location.search);
-  const rawMode = (params.get('mode') || '').trim().toLowerCase();
-  const room = (params.get('room') || '').trim();
-  const bridgeParam = (params.get('bridge') || '').trim();
-  const demoParam = params.get('demo');
-  const autostart = params.get('autostart') === '1';
-
-  const mode: AppRouteMode =
-    rawMode === 'live'
-      ? 'live'
-      : rawMode === 'play' || autostart
-        ? 'play'
-        : 'hub';
-
-  const demo = demoParam === '1' || (!room && !bridgeParam);
-  return {
-    mode,
-    room,
-    bridge: bridgeParam || 'ws://localhost:8788',
-    demo,
-  };
-}
-
-function updateUrlMode(nextMode: AppRouteMode, liveOpts?: { room?: string; bridge?: string; demo?: boolean }) {
-  if (typeof window === 'undefined' || !window.history?.replaceState) return;
-  try {
-    const url = new URL(window.location.href);
-    url.searchParams.delete('autostart');
-    url.searchParams.delete('tab');
-    if (nextMode === 'hub') {
-      url.searchParams.delete('mode');
-      url.searchParams.delete('room');
-      url.searchParams.delete('bridge');
-      url.searchParams.delete('demo');
-    } else if (nextMode === 'play') {
-      url.searchParams.set('mode', 'play');
-      url.searchParams.delete('room');
-      url.searchParams.delete('bridge');
-      url.searchParams.delete('demo');
-    } else if (nextMode === 'live') {
-      url.searchParams.set('mode', 'live');
-      if (liveOpts?.room) url.searchParams.set('room', liveOpts.room);
-      if (liveOpts?.bridge) url.searchParams.set('bridge', liveOpts.bridge);
-      if (liveOpts?.demo) url.searchParams.set('demo', '1');
-    }
-    window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
-  } catch {
-    // Ignore history API errors on restricted origins
-  }
+export interface Drop1AppProps {
+  onReturnToHub?: () => void;
+  onOpenLiveMode?: () => void;
 }
 
 const INITIAL_CHAT: ChatMessage[] = [
@@ -244,26 +174,18 @@ function getInitialSaveString(): string | null {
   }
 }
 
-export default function App() {
-  const [initialRoute] = useState<InitialUrlRoute>(() => parseUrlRoute());
-  const [appMode, setAppMode] = useState<AppRouteMode>(initialRoute.mode);
-  const [liveRouteConfig, setLiveRouteConfig] = useState<{ room: string; bridge: string; demo: boolean }>({
-    room: initialRoute.room,
-    bridge: initialRoute.bridge,
-    demo: initialRoute.demo,
-  });
+export default function App({
+  onReturnToHub: onReturnToHubProp,
+  onOpenLiveMode: onOpenLiveModeProp,
+}: Drop1AppProps = {}) {
   const [dailyOpen, setDailyOpen] = useState(false);
   const [latency, setLatency] = useState(() => boundedOffset(Number(safeStorage.getItem('phatroi_latency'))));
   const [isFlexCardOpen, setIsFlexCardOpen] = useState<boolean>(false);
 
-  const appModeRef = useRef<AppRouteMode>(appMode);
-  appModeRef.current = appMode;
   const isFlexCardOpenRef = useRef<boolean>(isFlexCardOpen);
   isFlexCardOpenRef.current = isFlexCardOpen;
 
-  const [gameState, setGameState] = useState<GameState>(() => {
-    return initialRoute.mode === 'play' ? 'playing' : 'title';
-  });
+  const [gameState, setGameState] = useState<GameState>('playing');
 
   // Boss & Multiplayer Raid State (De-inflated RPG integer numbers)
   const [bossHp, setBossHp] = useState<number>(() => {
@@ -386,16 +308,7 @@ export default function App() {
     });
   }, []);
 
-  // Graphics Render Mode (2.5D Three.js vs 2D Panoramic Canvas) & Hardware Tier Detection
-  const [renderModePref, setRenderModePref] = useState<RenderModePreference>(() => {
-    try {
-      const saved = safeStorage.getItem('phatroi_render_mode');
-      if (saved === 'auto' || saved === '25d' || saved === '2d') {
-        return saved;
-      }
-    } catch {}
-    return 'auto';
-  });
+  // Unified 2.5D Three.js Stage Quality Tier & Hardware Detection
   const [hardwareGraphicsProfile] = useState<{
     webglSupported: boolean;
     qualityTier: QualityTier;
@@ -404,28 +317,31 @@ export default function App() {
     const qualityTier = detectQualityTier({ webglSupported });
     return { webglSupported, qualityTier };
   });
+  const [qualityTier, setQualityTier] = useState<QualityTier>(() => {
+    try {
+      const saved = safeStorage.getItem('phatroi_quality_tier');
+      if (saved === 'high' || saved === 'medium' || saved === 'lite') {
+        return saved;
+      }
+    } catch {}
+    return hardwareGraphicsProfile.qualityTier;
+  });
   const [webglRuntimeFailed, setWebglRuntimeFailed] = useState<boolean>(false);
 
   const effectiveWebglSupported =
     hardwareGraphicsProfile.webglSupported && !webglRuntimeFailed;
-  const effectiveRenderMode = resolveEffectiveRenderMode(
-    renderModePref,
-    hardwareGraphicsProfile.qualityTier,
-    effectiveWebglSupported
-  );
 
-  const handleChangeRenderMode = useCallback((mode: RenderModePreference) => {
-    setRenderModePref(mode);
-    safeStorage.setItem('phatroi_render_mode', mode);
+  const handleChangeQualityTier = useCallback((tier: QualityTier) => {
+    setQualityTier(tier);
+    safeStorage.setItem('phatroi_quality_tier', tier);
   }, []);
 
   const handleWebGLUnavailable = useCallback(() => {
     setWebglRuntimeFailed(true);
   }, []);
 
-  // Network & Loading State (only show Forge loading curtain when entering Drop #01 directly)
+  // Network State
   const [isOffline, setIsOffline] = useState<boolean>(true);
-  const [isLoading, setIsLoading] = useState<boolean>(() => initialRoute.mode === 'play');
 
   // Resources & Progression: Starting at 0 TT per design spec
   const [linhThach, setLinhThach] = useState<number>(() => {
@@ -916,7 +832,7 @@ export default function App() {
         slotIndex: p.slotIndex,
       }))
     );
-  }, [onlinePeers, effectiveRenderMode]);
+  }, [onlinePeers, qualityTier, effectiveWebglSupported]);
 
   const appendCombatLog = useCallback(
     (text: string, tone: CombatLogEntry['tone'] = 'neutral') => {
@@ -997,29 +913,38 @@ export default function App() {
     tutorialStep,
   };
 
-  // Auto-save progression to safeStorage (Account vs Guest slot separation)
+  // Auto-save progression to safeStorage (Account vs Guest slot separation + dirty-check)
+  const lastSavedPayloadRef = useRef<string>('');
   useEffect(() => {
-    const saveState = () => {
+    const saveState = (force = false) => {
       try {
+        const snapshot = latestAutoSavePayloadRef.current;
+        const snapshotJson = JSON.stringify(snapshot);
+        if (!force && snapshotJson === lastSavedPayloadRef.current) {
+          return;
+        }
+        lastSavedPayloadRef.current = snapshotJson;
         const payload = {
-          ...latestAutoSavePayloadRef.current,
+          ...snapshot,
           lastActiveTimestamp: Date.now(),
         };
+        const serialized = JSON.stringify(payload);
         updateActiveSlotProgress(activeSlotId, payload, googleUser?.googleId);
         const activeKey = googleUser ? `phatroi_account_${googleUser.googleId}` : 'phatroi_guest_save';
-        safeStorage.setItem(activeKey, JSON.stringify(payload));
+        safeStorage.setItem(activeKey, serialized);
         // Also keep legacy key synced only if guest
         if (!googleUser) {
-          safeStorage.setItem('phatroi_save_v6', JSON.stringify(payload));
+          safeStorage.setItem('phatroi_save_v6', serialized);
         }
       } catch {}
     };
 
-    const timer = setInterval(saveState, 3000);
-    window.addEventListener('beforeunload', saveState);
+    const timer = setInterval(() => saveState(false), 3000);
+    const onBeforeUnload = () => saveState(true);
+    window.addEventListener('beforeunload', onBeforeUnload);
     return () => {
       clearInterval(timer);
-      window.removeEventListener('beforeunload', saveState);
+      window.removeEventListener('beforeunload', onBeforeUnload);
     };
   }, [googleUser, activeSlotId]);
 
@@ -1086,7 +1011,7 @@ export default function App() {
       },
       onRemoteChat: (chat) => {
         setChatMessages((prev) => [
-          ...prev,
+          ...prev.slice(-49),
           {
             id: Date.now(),
             sender: `${chat.author}`,
@@ -1789,8 +1714,8 @@ export default function App() {
   const stanceSkillBonuses = useMemo(() => calculateStanceSkillBonuses(stanceSkills, activeStance), [stanceSkills, activeStance]);
   const timingBonusMs = arsenalBonuses.perfectWindowMs + stanceSkillBonuses.perfectWindowMs;
   const { run, needle, counterWrapRef, counterRingRef, counterTextRef, live, commit, picking, pick, active: combatActive } = useForgeRun(
-    [appMode, activeSlotId, playerClassId, currentVaultId, gameState === 'gameover'].join('/'),
-    appMode === 'play' && gameState === 'playing' && !!playerClassId && !isLoading &&
+    ['play', activeSlotId, playerClassId, currentVaultId, gameState === 'gameover'].join('/'),
+    gameState === 'playing' && !!playerClassId &&
       !dailyOpen && !isGuideModalOpen && !isFlexCardOpen && !offlineSummary?.eligible && !leftPanelOpen && !rightPanelOpen,
     isShieldBroken, playerClassId === 'gravity', getTotalForgeLevel(upgrades) >= AUTO_FORGE_UNLOCK_LEVELS.KEEP_HEAT && autoForgeSettings.autoKeepHeat,
     arsenalBonuses.heatDecayReductionPct, latency,
@@ -3357,7 +3282,7 @@ export default function App() {
 
   const handleSendChat = useCallback((content: string) => {
     setChatMessages((prev) => [
-      ...prev,
+      ...prev.slice(-49),
       {
         id: Date.now(),
         sender: 'Bạn · Đại Sư Rèn Đúc',
@@ -3373,60 +3298,34 @@ export default function App() {
     handleHeroStrikeRef.current = handleHeroStrike;
   }, [handleHeroStrike]);
 
-  useEffect(() => {
-    const onPopState = () => {
-      const next = parseUrlRoute();
-      setAppMode(next.mode);
-      setLiveRouteConfig({ room: next.room, bridge: next.bridge, demo: next.demo });
-      if (next.mode === 'play') {
-        setGameState((prev) => (prev === 'title' ? 'playing' : prev));
-      } else if (next.mode === 'hub') {
-        setIsFlexCardOpen(false);
-        setGameState('title');
-      }
-    };
-    window.addEventListener('popstate', onPopState);
-    return () => window.removeEventListener('popstate', onPopState);
-  }, []);
-
-  const handleEnterDrop1FromHub = useCallback(() => {
-    setIsLoading(false);
-    setAppMode('play');
-    updateUrlMode('play');
-    setGameState((prev) => (prev === 'playing' ? 'playing' : 'playing'));
-  }, []);
-
   const handleOpenLiveMode = useCallback(() => {
     setIsFlexCardOpen(false);
     setLeftPanelOpen(false);
     setRightPanelOpen(false);
-    setIsLoading(false);
-    const nextDemo = !liveRouteConfig.room && liveRouteConfig.bridge === 'ws://localhost:8788' ? true : liveRouteConfig.demo;
-    setLiveRouteConfig((prev) => ({ ...prev, demo: nextDemo }));
-    setAppMode('live');
-    updateUrlMode('live', {
-      room: liveRouteConfig.room || undefined,
-      bridge: liveRouteConfig.room ? liveRouteConfig.bridge : undefined,
-      demo: nextDemo,
-    });
-  }, [liveRouteConfig]);
+    if (onOpenLiveModeProp) {
+      onOpenLiveModeProp();
+    } else if (typeof window !== 'undefined') {
+      window.location.assign('/?mode=live&demo=1');
+    }
+  }, [onOpenLiveModeProp]);
 
   const handleReturnToHub = useCallback(() => {
     setIsFlexCardOpen(false);
     setLeftPanelOpen(false);
     setRightPanelOpen(false);
-    setIsLoading(false);
-    setAppMode('hub');
-    setGameState('title');
-    updateUrlMode('hub');
-  }, []);
+    if (onReturnToHubProp) {
+      onReturnToHubProp();
+    } else if (typeof window !== 'undefined') {
+      window.location.assign('/');
+    }
+  }, [onReturnToHubProp]);
 
   useEffect(() => {
-    if (gameState === 'playing' && appMode === 'play') {
+    if (gameState === 'playing') {
       window.focus();
       if (document.body) document.body.focus();
     }
-  }, [gameState, appMode]);
+  }, [gameState]);
 
   // Keyboard Shortcuts: Space, Q/W/E/R, P/Esc, M, [ and ]
   const heldKeysRef = useRef<Set<string>>(new Set());
@@ -3439,9 +3338,8 @@ export default function App() {
         (e.target instanceof HTMLElement && e.target.isContentEditable);
       if (isInput) return;
 
-      // Never hijack keyboard on LandingHub, Live 9:16 mode, or while FlexCardModal is open
+      // Never hijack keyboard while modal overlays are open
       if (
-        appModeRef.current !== 'play' ||
         gameStateRef.current === 'title' ||
         dailyOpen || isFlexCardOpenRef.current || picking || isGuideModalOpen || !!offlineSummary?.eligible
       ) {
@@ -3627,59 +3525,7 @@ export default function App() {
     </Suspense>
   );
 
-  // MODE 1: TikTok LIVE 9:16 OBS Overlay (full-screen, skips gameplay panels & duplicate 3D stage)
-  if (appMode === 'live') {
-    return (
-      <div
-        key="mode-live"
-        className="relative min-h-screen h-screen w-screen overflow-hidden bg-pt-ink text-pt-ivory"
-      >
-        <Suspense
-          fallback={
-            <div className="fixed inset-0 bg-pt-ink text-pt-ivory flex items-center justify-center font-tech text-xs tracking-[0.2em] uppercase">
-              ĐANG KHỞI TẠO CHẾ ĐỘ TIKTOK LIVE 9:16...
-            </div>
-          }
-        >
-          <LiveOverlayStage916
-            initialRoom={liveRouteConfig.room}
-            initialBridgeUrl={liveRouteConfig.bridge}
-            demoMode={liveRouteConfig.demo}
-            onExit={handleReturnToHub}
-          />
-        </Suspense>
-      </div>
-    );
-  }
-
-  // MODE 2: Interactive Drops Hub (Default landing route `/`)
-  if (appMode === 'hub' || gameState === 'title') {
-    return (
-      <div
-        key="mode-hub"
-        className="relative min-h-screen w-screen bg-pt-ink text-pt-ivory"
-      >
-        <Suspense
-          fallback={
-            <div className="fixed inset-0 bg-pt-ink text-pt-brass flex items-center justify-center font-tech text-xs tracking-[0.22em] uppercase">
-              PHÁ TRỜI · PHATROI.COM
-            </div>
-          }
-        >
-          <LandingHub
-            onDaily={() => setDailyOpen(true)}
-            onStartDrop1={handleEnterDrop1FromHub}
-            onOpenLiveMode={handleOpenLiveMode}
-            googleProfile={googleUser}
-            onGoogleLogin={handleGoogleLogin}
-          />
-        </Suspense>
-        {daily}
-      </div>
-    );
-  }
-
-  // MODE 3: Drop #01 Gameplay (`/?mode=play`)
+  // Drop #01 Gameplay (`/?mode=play`) — Single Unified 2.5D Stage
   return (
     <div
       key="mode-play"
@@ -3708,26 +3554,17 @@ export default function App() {
           THIÊN PHẠT
         </div>
       </div>
-      {/* 0. Forge Atmospheric Loading Screen */}
-      {isLoading && <LoadingScreen onLoaded={() => setIsLoading(false)} />}
 
-      {/* 1. MAIN PLAYABLE SCENE: Lazy 2.5D Three.js Stage with 2D Panoramic Canvas Fallback */}
-      <div className={`fixed inset-0 w-full z-0 pointer-events-auto ${hudVisible && effectiveRenderMode === '25d' ? 'max-md:bottom-[120px]' : ''}`}>
-        {effectiveRenderMode === '25d' ? (
+      {/* 1. SINGLE UNIFIED 2.5D STAGE (Three.js HD-2D across all tiers; static notice only if WebGL is disabled) */}
+      <div className={`fixed inset-0 w-full z-0 pointer-events-auto ${hudVisible ? 'max-md:bottom-[120px]' : ''}`}>
+        {effectiveWebglSupported ? (
           <Suspense
             fallback={
-              <CommunityPanoramicForgeCanvas
-                ref={canvasHandleRef}
-                bossHp={bossHp}
-                bossMaxHp={currentVault.maxHp}
-                activeStance={activeStance}
-                gameState={gameState}
-                playerName={playerName}
-                onHeroStrikeAction={handleStageHeroStrike}
-                equippedSkinId={equippedSkinId}
-                weaponTier={heroWeaponTier}
-                autoForgeGolemActive={autoForgeSnapshot.autoHammerActive}
-              />
+              <div className="fixed inset-0 bg-pt-ink flex items-center justify-center">
+                <div className="font-tech text-xs tracking-[0.22em] uppercase text-pt-brass/80">
+                  ĐANG KHỞI TẠO ĐẠI LÒ RÈN 2.5D...
+                </div>
+              </div>
             }
           >
             <CelestialForgeStage25D
@@ -3742,23 +3579,33 @@ export default function App() {
               weaponTier={heroWeaponTier}
               autoForgeGolemActive={autoForgeSnapshot.autoHammerActive}
               vaultId={currentVaultId}
-              qualityTier={hardwareGraphicsProfile.qualityTier}
+              qualityTier={qualityTier}
               onWebGLUnavailable={handleWebGLUnavailable}
             />
           </Suspense>
         ) : (
-          <CommunityPanoramicForgeCanvas
-            ref={canvasHandleRef}
-            bossHp={bossHp}
-            bossMaxHp={currentVault.maxHp}
-            activeStance={activeStance}
-            gameState={gameState}
-            playerName={playerName}
-            onHeroStrikeAction={handleStageHeroStrike}
-            equippedSkinId={equippedSkinId}
-            weaponTier={heroWeaponTier}
-            autoForgeGolemActive={autoForgeSnapshot.autoHammerActive}
-          />
+          <div className="fixed inset-0 bg-pt-ink flex items-center justify-center overflow-hidden">
+            <img
+              src={`${import.meta.env.BASE_URL}assets/art/celestial_splash_bg.webp`}
+              alt=""
+              className="absolute inset-0 w-full h-full object-cover opacity-35"
+            />
+            <div className="relative z-10 max-w-md mx-4 p-6 rounded-md bg-pt-basalt/95 border border-pt-hairline-strong text-center">
+              <div className="font-serif-vn text-lg font-bold text-pt-brass-bright mb-2">
+                Trình duyệt tạm khóa WebGL 2.5D
+              </div>
+              <p className="text-xs text-pt-ivory-dim leading-relaxed mb-4">
+                Sân khấu Phá Trời chạy thống nhất trên WebGL 2.5D. Hãy bật Tăng tốc phần cứng (Hardware Acceleration) hoặc thử khởi tạo lại GPU.
+              </p>
+              <button
+                type="button"
+                onClick={() => setWebglRuntimeFailed(false)}
+                className="pt-btn-brass px-4 py-2 text-xs font-bold uppercase tracking-wider cursor-pointer"
+              >
+                Khởi tạo lại 2.5D
+              </button>
+            </div>
+          </div>
         )}
       </div>
 
@@ -4242,11 +4089,9 @@ export default function App() {
             equippedSkinId={equippedSkinId}
             onEquipSkin={handleEquipSkin}
             onOpenGuide={() => setIsGuideModalOpen(true)}
-            renderModePref={renderModePref}
-            effectiveRenderMode={effectiveRenderMode}
-            qualityTier={hardwareGraphicsProfile.qualityTier}
+            qualityTier={qualityTier}
             webglSupported={effectiveWebglSupported}
-            onChangeRenderMode={handleChangeRenderMode}
+            onChangeQualityTier={handleChangeQualityTier}
           />
         </Suspense>
       )}

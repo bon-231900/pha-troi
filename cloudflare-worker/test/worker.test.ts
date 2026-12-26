@@ -914,3 +914,105 @@ it('replays a daily attempt once, ranks only the best and never exposes tickets 
   assert.deepEqual((await (await call()).json() as any).top,[]);
   raw.close();
 });
+
+describe('Security Hardening: Origin Allowlist, Payload Limit & Strike Rate-Limiting', () => {
+  it('blocks untrusted third-party Origin on POST and OPTIONS while allowing phatroi.com', async () => {
+    const { db, raw } = createTestD1();
+    const app = createApp({ now: () => 1_700_000_000_000 });
+    const env: Env = { DB: db };
+
+    const evilPost = await app.fetch(
+      new Request('https://phatroi.com/api/boss/strike', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Origin: 'https://evil-attacker.example',
+        },
+        body: JSON.stringify({ playerId: 'bad', vaultId: 1, damage: 100 }),
+      }),
+      env
+    );
+    assert.equal(evilPost.status, 403);
+    assert.equal(evilPost.headers.get('Access-Control-Allow-Origin'), null);
+
+    const evilPreflight = await app.fetch(
+      new Request('https://phatroi.com/api/boss/strike', {
+        method: 'OPTIONS',
+        headers: { Origin: 'https://evil-attacker.example' },
+      }),
+      env
+    );
+    assert.equal(evilPreflight.status, 403);
+
+    const trustedPost = await app.fetch(
+      new Request('https://phatroi.com/api/boss/strike', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Origin: 'https://phatroi.com',
+        },
+        body: JSON.stringify({ playerId: 'good-1', playerName: '<b>Thợ Rèn</b>', vaultId: 1, damage: 500 }),
+      }),
+      env
+    );
+    assert.equal(trustedPost.status, 200);
+    assert.equal(trustedPost.headers.get('Access-Control-Allow-Origin'), 'https://phatroi.com');
+    assert.equal(trustedPost.headers.get('Vary'), 'Origin');
+
+    const lbRes = await app.fetch(new Request('https://phatroi.com/api/leaderboard?limit=5'), env);
+    const lbData = await readJson(lbRes);
+    const rows = lbData.leaderboard as Array<Record<string, unknown>>;
+    assert.equal(rows[0].player_name, 'bThợ Rèn/b');
+    raw.close();
+  });
+
+  it('rejects oversized strike payloads with 413 and throttles rapid burst strikes with 429', async () => {
+    const { db, raw } = createTestD1();
+    let fakeNow = 1_700_000_000_000;
+    const app = createApp({ now: () => fakeNow });
+    const env: Env = { DB: db };
+
+    const hugeRes = await app.fetch(
+      new Request('https://phatroi.com/api/boss/strike', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ playerId: 'p-big', playerName: 'A'.repeat(5000), vaultId: 1, damage: 100 }),
+      }),
+      env
+    );
+    assert.equal(hugeRes.status, 413);
+
+    const first = await app.fetch(
+      new Request('https://phatroi.com/api/boss/strike', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '203.0.113.10' },
+        body: JSON.stringify({ playerId: 'p-fast', vaultId: 1, damage: 100 }),
+      }),
+      env
+    );
+    assert.equal(first.status, 200);
+
+    fakeNow += 200;
+    const tooFast = await app.fetch(
+      new Request('https://phatroi.com/api/boss/strike', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '203.0.113.10' },
+        body: JSON.stringify({ playerId: 'p-fast', vaultId: 1, damage: 100 }),
+      }),
+      env
+    );
+    assert.equal(tooFast.status, 429);
+
+    fakeNow += 800;
+    const allowedAgain = await app.fetch(
+      new Request('https://phatroi.com/api/boss/strike', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '203.0.113.10' },
+        body: JSON.stringify({ playerId: 'p-fast', vaultId: 1, damage: 100 }),
+      }),
+      env
+    );
+    assert.equal(allowedAgain.status, 200);
+    raw.close();
+  });
+});

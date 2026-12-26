@@ -62,12 +62,19 @@ export interface PlayerProfileRecord {
   created_at: number;
 }
 
+export interface IpStrikeWindow {
+  windowStart: number;
+  count: number;
+}
+
 export interface MemoryStore {
   bossState: Record<number, BossStateRecord>;
   leaderboard: Map<string, LeaderboardRecord>;
   profiles: Map<string, PlayerProfileRecord>;
   oracleTaunts: Record<number, OracleTauntRecord>;
   chronicles: ChronicleRecord[];
+  strikeTimestamps?: Map<string, number>;
+  ipStrikeWindows?: Map<string, IpStrikeWindow>;
 }
 
 export interface WorkerDeps {
@@ -78,7 +85,45 @@ export interface WorkerDeps {
 }
 
 const MAX_SAVE_DATA_BYTES = 512_000;
+const MAX_STRIKE_BODY_BYTES = 4_096;
+const MAX_STRIKE_DAMAGE = 50_000_000;
+const MIN_STRIKE_INTERVAL_MS = 800;
+const IP_STRIKE_WINDOW_MS = 10_000;
+const MAX_STRIKES_PER_IP_WINDOW = 20;
+const MAX_RATE_LIMIT_ENTRIES = 5_000;
 const utf8Encoder = new TextEncoder();
+
+const ALLOWED_ORIGINS = new Set<string>([
+  'https://phatroi.com',
+  'https://www.phatroi.com',
+  'https://bon-231900.github.io',
+]);
+
+const LOCAL_ORIGIN_PATTERN = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
+
+export function isAllowedOrigin(origin: string): boolean {
+  return ALLOWED_ORIGINS.has(origin) || LOCAL_ORIGIN_PATTERN.test(origin);
+}
+
+function buildCorsHeaders(request: Request): Record<string, string> {
+  const origin = request.headers.get('Origin');
+  const headers: Record<string, string> = {
+    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Admin-Key',
+    'Content-Type': 'application/json; charset=utf-8',
+  };
+
+  if (!origin) {
+    headers['Access-Control-Allow-Origin'] = '*';
+  } else if (isAllowedOrigin(origin)) {
+    headers['Access-Control-Allow-Origin'] = origin;
+    headers['Vary'] = 'Origin';
+  } else {
+    headers['Vary'] = 'Origin';
+  }
+
+  return headers;
+}
 
 export function createMemoryStore(): MemoryStore {
   return {
@@ -87,23 +132,36 @@ export function createMemoryStore(): MemoryStore {
     profiles: new Map<string, PlayerProfileRecord>(),
     oracleTaunts: {},
     chronicles: [],
+    strikeTimestamps: new Map<string, number>(),
+    ipStrikeWindows: new Map<string, IpStrikeWindow>(),
   };
 }
 
 const defaultMemoryStore: MemoryStore = createMemoryStore();
 
-const CORS_HEADERS: Record<string, string> = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Admin-Key',
-  'Content-Type': 'application/json; charset=utf-8',
-};
+function sanitizeDisplayName(raw: unknown, fallback: string, maxLen: number = 64): string {
+  if (typeof raw !== 'string') return fallback;
+  const cleaned = raw.replace(/[\p{C}<>]/gu, '').trim().slice(0, maxLen);
+  return cleaned || fallback;
+}
 
-function jsonResponse(data: unknown, status: number = 200): Response {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: CORS_HEADERS,
-  });
+function sanitizeIdentifier(raw: unknown, fallback: string, maxLen: number = 64): string {
+  if (typeof raw !== 'string') return fallback;
+  const cleaned = raw.replace(/[\p{C}<>\s]/gu, '').slice(0, maxLen);
+  return cleaned || fallback;
+}
+
+function createJsonResponder(corsHeaders: Record<string, string>) {
+  return function jsonResponse(
+    data: unknown,
+    status: number = 200,
+    extraHeaders?: Record<string, string>
+  ): Response {
+    return new Response(JSON.stringify(data), {
+      status,
+      headers: extraHeaders ? { ...corsHeaders, ...extraHeaders } : corsHeaders,
+    });
+  };
 }
 
 function formatBossStateResponse(state: BossStateRecord, now: number, totalContributors?: number) {
@@ -130,24 +188,36 @@ function clampFiniteNumber(raw: unknown, min: number, max: number, fallback: num
   return Math.max(min, Math.min(max, num));
 }
 
-async function readJsonBodyObject(request: Request): Promise<Record<string, unknown> | null> {
+async function readJsonBodyObject(
+  request: Request,
+  maxBytes?: number
+): Promise<{ ok: true; body: Record<string, unknown> } | { ok: false; reason: 'too_large' | 'invalid' }> {
+  if (maxBytes !== undefined) {
+    const contentLength = Number(request.headers.get('Content-Length'));
+    if (Number.isFinite(contentLength) && contentLength > maxBytes) {
+      return { ok: false, reason: 'too_large' };
+    }
+  }
   let rawText: string;
   try {
     rawText = await request.text();
   } catch {
-    return null;
+    return { ok: false, reason: 'invalid' };
+  }
+  if (maxBytes !== undefined && utf8Encoder.encode(rawText).byteLength > maxBytes) {
+    return { ok: false, reason: 'too_large' };
   }
   if (!rawText || rawText.trim().length === 0) {
-    return null;
+    return { ok: false, reason: 'invalid' };
   }
   try {
     const parsed: unknown = JSON.parse(rawText);
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-      return null;
+      return { ok: false, reason: 'invalid' };
     }
-    return parsed as Record<string, unknown>;
+    return { ok: true, body: parsed as Record<string, unknown> };
   } catch {
-    return null;
+    return { ok: false, reason: 'invalid' };
   }
 }
 
@@ -195,12 +265,28 @@ export async function handleRequest(
   env: Env,
   deps: WorkerDeps = {}
 ): Promise<Response> {
+  const corsHeaders = buildCorsHeaders(request);
+  const jsonResponse = createJsonResponder(corsHeaders);
+  const requestOrigin = request.headers.get('Origin');
+
   // 1. CORS Preflight
   if (request.method === 'OPTIONS') {
+    if (requestOrigin && !isAllowedOrigin(requestOrigin)) {
+      return new Response(null, { status: 403, headers: { Vary: 'Origin' } });
+    }
     return new Response(null, {
       status: 204,
-      headers: CORS_HEADERS,
+      headers: corsHeaders,
     });
+  }
+
+  // Block untrusted cross-site browser Origin on mutating endpoints
+  if (
+    (request.method === 'POST' || request.method === 'PUT' || request.method === 'DELETE') &&
+    requestOrigin &&
+    !isAllowedOrigin(requestOrigin)
+  ) {
+    return jsonResponse({ success: false, error: 'Origin not allowed' }, 403);
   }
 
   const nowFn = deps.now ?? (() => Date.now());
@@ -244,10 +330,13 @@ export async function handleRequest(
 
     // 4. POST /api/boss/strike - Gom đòn sát thương (Batched Strike) & Trừ máu nguyên tử
     if (request.method === 'POST' && pathname === '/api/boss/strike') {
-      const body = await readJsonBodyObject(request);
-      if (!body) {
-        return jsonResponse({ success: false, error: 'Invalid JSON request body' }, 400);
+      const parsedBody = await readJsonBodyObject(request, MAX_STRIKE_BODY_BYTES);
+      if (!parsedBody.ok) {
+        return parsedBody.reason === 'too_large'
+          ? jsonResponse({ success: false, error: 'Payload quá lớn (tối đa 4096 bytes)' }, 413)
+          : jsonResponse({ success: false, error: 'Invalid JSON request body' }, 400);
       }
+      const body = parsedBody.body;
 
       const vaultId = body.vaultId === undefined ? 1 : parseStrictVaultId(body.vaultId);
       if (vaultId === null) {
@@ -257,12 +346,53 @@ export async function handleRequest(
         );
       }
 
-      const rawPlayerId = typeof body.playerId === 'string' ? body.playerId.trim() : '';
-      const playerId = (rawPlayerId || 'anonymous').slice(0, 64);
-      const rawPlayerName = typeof body.playerName === 'string' ? body.playerName.trim() : '';
-      const playerName = (rawPlayerName || 'Thợ Rèn Ẩn Danh').slice(0, 64);
+      const playerId = sanitizeIdentifier(body.playerId, 'anonymous', 64);
+      const playerName = sanitizeDisplayName(body.playerName, 'Thợ Rèn Ẩn Danh', 64);
+      const clientIp = (
+        request.headers.get('CF-Connecting-IP') ||
+        request.headers.get('X-Forwarded-For')?.split(',')[0] ||
+        ''
+      ).trim();
 
-      const damage = clampFiniteNumber(body.damage, 0, 100_000_000, 0);
+      if (clientIp) {
+        const strikeTimestamps =
+          memoryStore.strikeTimestamps ?? (memoryStore.strikeTimestamps = new Map<string, number>());
+        const strikeKey = `${clientIp}:${playerId}:${vaultId}`;
+        const lastStrikeAt = strikeTimestamps.get(strikeKey);
+        if (lastStrikeAt !== undefined && now - lastStrikeAt < MIN_STRIKE_INTERVAL_MS) {
+          return jsonResponse(
+            { success: false, error: 'Tần suất ra đòn quá nhanh, vui lòng đợi nhịp kế tiếp' },
+            429,
+            { 'Retry-After': '1' }
+          );
+        }
+        if (strikeTimestamps.size >= MAX_RATE_LIMIT_ENTRIES) {
+          strikeTimestamps.clear();
+        }
+        strikeTimestamps.set(strikeKey, now);
+
+        const ipWindows =
+          memoryStore.ipStrikeWindows ??
+          (memoryStore.ipStrikeWindows = new Map<string, IpStrikeWindow>());
+        const currentWindow = ipWindows.get(clientIp);
+        if (!currentWindow || now - currentWindow.windowStart >= IP_STRIKE_WINDOW_MS) {
+          if (ipWindows.size >= MAX_RATE_LIMIT_ENTRIES) {
+            ipWindows.clear();
+          }
+          ipWindows.set(clientIp, { windowStart: now, count: 1 });
+        } else {
+          if (currentWindow.count >= MAX_STRIKES_PER_IP_WINDOW) {
+            return jsonResponse(
+              { success: false, error: 'Quá nhiều lượt gửi sát thương từ cùng địa chỉ mạng' },
+              429,
+              { 'Retry-After': '2' }
+            );
+          }
+          currentWindow.count += 1;
+        }
+      }
+
+      const damage = clampFiniteNumber(body.damage, 0, MAX_STRIKE_DAMAGE, 0);
       const raidContribution = clampFiniteNumber(body.raidContribution, 0, 500_000, 0);
       const shatterPoints = clampFiniteNumber(body.shatterPoints, 0, 500, 0);
       const furnaceCooling = clampFiniteNumber(body.furnaceCooling, -500, 500, 0);
@@ -376,10 +506,11 @@ export async function handleRequest(
         return jsonResponse({ success: false, error: secretError }, 503);
       }
 
-      const body = await readJsonBodyObject(request);
-      if (!body) {
+      const parsedBody = await readJsonBodyObject(request);
+      if (!parsedBody.ok) {
         return jsonResponse({ success: false, error: 'Invalid JSON request body' }, 400);
       }
+      const body = parsedBody.body;
 
       const credential = typeof body.credential === 'string' ? body.credential.trim() : '';
       const accessToken = typeof body.accessToken === 'string' ? body.accessToken.trim() : '';
@@ -476,10 +607,11 @@ export async function handleRequest(
         return jsonResponse({ success: false, error: 'Unauthorized: invalid or expired session' }, 401);
       }
 
-      const body = await readJsonBodyObject(request);
-      if (!body) {
+      const parsedBody = await readJsonBodyObject(request);
+      if (!parsedBody.ok) {
         return jsonResponse({ success: false, error: 'Invalid JSON request body' }, 400);
       }
+      const body = parsedBody.body;
 
       if (
         body.googleId !== undefined &&

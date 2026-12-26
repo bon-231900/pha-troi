@@ -1,12 +1,12 @@
 {
-  "name": "Phá Trời - The Celestial Forge",
+  "name": "Phá Trời · phatroi.com",
   "short_name": "Phá Trời",
-  "description": "Vạn Cổ Đúc Thần Đài · Webgame Tu Tiên Luyện Khí & Boss Raid Đỉnh Cao",
+  "description": "Lò rèn nhịp trực tuyến 2.5D, Thiên Phạt 90 nhịp mỗi ngày và chế độ TikTok LIVE 9:16 tại phatroi.com.",
   "start_url": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#060914",
-  "theme_color": "#060914",
+  "background_color": "#0d0b09",
+  "theme_color": "#0d0b09",
   "icons": [
     {
       "src": "./icon.svg",

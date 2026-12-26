@@ -3,6 +3,7 @@
 // THIÊN ĐẠO AI ORACLE & CHRONICLES CLIENT
 // ==============================================================================
 
+import { getApiBaseUrl } from './apiBase.ts';
 import { getCelestialVault } from './rules.ts';
 
 export type OracleMood = 'mocking' | 'furious' | 'cracking' | 'awestruck';
@@ -99,18 +100,10 @@ const LOCAL_FALLBACK_TAUNTS: Record<OracleMood, readonly string[]> = {
 };
 
 /**
- * Matches the Cloudflare Worker API base URL convention in serverSync.ts.
+ * Uses the unified Phá Trời API base URL (same-origin /api on phatroi.com).
  */
 export function getOracleApiBase(): string {
-  if (typeof window !== 'undefined') {
-    const isLocal =
-      window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-    if (isLocal) {
-      return 'https://phatroi-api.beanbinh2000.workers.dev/api';
-    }
-    return 'https://phatroi-api.beanbinh2000.workers.dev/api';
-  }
-  return 'https://phatroi.com/api';
+  return getApiBaseUrl();
 }
 
 function normalizeVaultId(vaultId: number): number {

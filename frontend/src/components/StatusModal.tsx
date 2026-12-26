@@ -3,8 +3,6 @@ import { PlayerClassMeta, CHARACTER_SKINS, AVAILABLE_CHARACTER_SKINS } from '../
 import { Sparkles, Monitor } from 'lucide-react';
 import { HEADER_ICON_ASSETS } from '../game/headerArtAssets';
 import {
-  RenderModePreference,
-  EffectiveRenderMode,
   QualityTier,
   QUALITY_TIER_SETTINGS,
 } from '../game/stage25dConfig';
@@ -26,11 +24,9 @@ export interface StatusModalProps {
   equippedSkinId?: string;
   onEquipSkin?: (skinId: string) => void;
   onOpenGuide?: () => void;
-  renderModePref?: RenderModePreference;
-  effectiveRenderMode?: EffectiveRenderMode;
   qualityTier?: QualityTier;
   webglSupported?: boolean;
-  onChangeRenderMode?: (mode: RenderModePreference) => void;
+  onChangeQualityTier?: (tier: QualityTier) => void;
 }
 
 export const StatusModal: React.FC<StatusModalProps> = ({
@@ -50,11 +46,9 @@ export const StatusModal: React.FC<StatusModalProps> = ({
   equippedSkinId = 'skin_default',
   onEquipSkin,
   onOpenGuide,
-  renderModePref = 'auto',
-  effectiveRenderMode = '2d',
   qualityTier = 'medium',
   webglSupported = true,
-  onChangeRenderMode,
+  onChangeQualityTier,
 }) => {
   const currentDamage = Math.round(
     typeof playerTotalDamage === 'number'
@@ -198,56 +192,45 @@ export const StatusModal: React.FC<StatusModalProps> = ({
                 </button>
               )}
 
-              {/* 2A. Chế Độ Đồ Họa (2.5D / 2D) */}
-              {onChangeRenderMode && (
-                <div className="p-2.5 rounded-md bg-[#0c101a]/70 border border-slate-800 flex flex-col gap-2 text-left">
+              {/* 2A. Chất Lượng Đồ Họa 2.5D */}
+              {onChangeQualityTier && (
+                <div className="p-2.5 rounded-md bg-pt-basalt/90 border border-pt-hairline flex flex-col gap-2 text-left">
                   <div className="flex flex-wrap items-center justify-between gap-1.5 text-xs font-tech">
-                    <span className="text-[#e8bd76] font-bold uppercase tracking-wider flex items-center gap-1.5">
-                      <Monitor className="w-3.5 h-3.5 text-[#e8bd76]" />
-                      <span>Chế Độ Đồ Họa (2.5D / 2D)</span>
+                    <span className="text-pt-brass-bright font-bold uppercase tracking-wider flex items-center gap-1.5">
+                      <Monitor className="w-3.5 h-3.5 text-pt-brass" />
+                      <span>Chất Lượng Đồ Họa 2.5D</span>
                     </span>
-                    <div className="flex items-center gap-1.5">
-                      <span
-                        className="px-2 py-0.5 rounded-full bg-[#060914]/90 border border-cyan-500/35 text-[10px] text-[#e8bd76] font-semibold"
-                        title={`Mức chất lượng tự phát hiện: ${qualityMeta.labelVi}`}
-                      >
-                        {qualityMeta.labelVi}
-                      </span>
-                      <span
-                        className={`px-1.5 py-0.5 rounded text-[10px] font-bold uppercase border ${
-                          effectiveRenderMode === '25d'
-                            ? 'bg-emerald-950/70 border-emerald-500/40 text-emerald-300'
-                            : 'bg-amber-950/70 border-[#d4a24c]/40 text-[#e8bd76]'
-                        }`}
-                      >
-                        {effectiveRenderMode === '25d' ? '2.5D' : '2D'}
-                      </span>
-                    </div>
+                    <span
+                      className="px-2 py-0.5 rounded bg-pt-ink border border-pt-hairline-strong text-[10px] text-pt-ivory-dim font-semibold"
+                      title={`Mức chất lượng đang dùng: ${qualityMeta.labelVi}`}
+                    >
+                      {qualityMeta.labelVi}
+                    </span>
                   </div>
 
                   <div className="grid grid-cols-3 gap-1.5 font-tech">
                     {(
                       [
-                        { id: 'auto', label: 'Tự động' },
-                        { id: '25d', label: 'Three.js 2.5D' },
-                        { id: '2d', label: '2D Tiết Kiệm Pin' },
+                        { id: 'high', label: 'Cao' },
+                        { id: 'medium', label: 'Trung Bình' },
+                        { id: 'lite', label: 'Nhẹ' },
                       ] as const
                     ).map((opt) => {
-                      const isSelected = renderModePref === opt.id;
-                      const isDisabled = opt.id === '25d' && !webglSupported;
+                      const isSelected = qualityTier === opt.id;
+                      const isDisabled = !webglSupported;
                       return (
                         <button
                           key={opt.id}
                           type="button"
                           disabled={isDisabled}
-                          onClick={() => onChangeRenderMode(opt.id)}
+                          onClick={() => onChangeQualityTier(opt.id)}
                           aria-pressed={isSelected}
                           className={`px-2 py-2 rounded-md border text-[11px] font-bold transition-all ${
                             isDisabled
-                              ? 'bg-[#060914]/40 border-slate-800/60 text-slate-600 cursor-not-allowed'
+                              ? 'bg-pt-ink/50 border-pt-hairline text-pt-ash cursor-not-allowed'
                               : isSelected
-                              ? 'bg-cyan-500/20 border-cyan-400 text-[#e8bd76]  cursor-pointer'
-                              : 'bg-[#060914]/70 border-slate-800 text-slate-300 hover:border-slate-700 hover:text-white cursor-pointer'
+                              ? 'bg-pt-brass/20 border-pt-brass text-pt-brass-bright cursor-pointer'
+                              : 'bg-pt-ink/80 border-pt-hairline text-pt-ivory-dim hover:border-pt-hairline-strong hover:text-pt-ivory cursor-pointer'
                           }`}
                         >
                           {opt.label}
@@ -257,8 +240,8 @@ export const StatusModal: React.FC<StatusModalProps> = ({
                   </div>
 
                   {!webglSupported && (
-                    <div className="px-2.5 py-1.5 rounded-lg bg-amber-950/50 border border-[#d4a24c]/40 text-[10px] font-tech text-[#e8bd76]">
-                      Trình duyệt không hỗ trợ WebGL hoặc ngữ cảnh 3D bị gián đoạn — đã tự động chuyển về 2D Canvas.
+                    <div className="px-2.5 py-1.5 rounded bg-pt-cinnabar/15 border border-pt-cinnabar/40 text-[10px] font-tech text-pt-ivory-dim">
+                      Trình duyệt hiện chưa bật WebGL hoặc ngữ cảnh GPU bị gián đoạn. Hãy bật Tăng tốc phần cứng (Hardware Acceleration) để mở sân khấu 2.5D.
                     </div>
                   )}
                 </div>

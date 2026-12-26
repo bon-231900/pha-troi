@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowRight, Check, Copy, Play, Radio, X } from 'lucide-react';
+import { getApiBaseUrl } from '../game/apiBase';
 import { PLAYER_CLASSES, PlayerClassId, AVAILABLE_CHARACTER_SKINS } from '../game/rules';
 
 export type TitleNavTab =
@@ -39,7 +40,7 @@ export interface TitlePageProps {
   chroniclesLoading?: boolean;
 }
 
-const API_BASE_URL = 'https://phatroi-api.beanbinh2000.workers.dev/api';
+const API_BASE_URL = getApiBaseUrl();
 
 function normalizeChronicle(entry: ChronicleRecord) {
   return {

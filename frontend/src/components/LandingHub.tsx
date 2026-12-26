@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, Play, Radio, Volume2, VolumeX } from 'lucide-react';
+import { getApiBaseUrl } from '../game/apiBase';
 import { soundEngine } from '../game/audio';
 import { GoogleUserProfile } from '../game/googleAuth';
 import { LeaderboardEntry, ServerBossState, serverSyncClient } from '../game/serverSync';
@@ -22,7 +23,7 @@ export interface LandingHubProps {
   onGoogleLogin?: () => void;
 }
 
-const API_BASE_URL = 'https://phatroi-api.beanbinh2000.workers.dev/api';
+const API_BASE_URL = getApiBaseUrl();
 
 const FALLBACK_BOSS: ServerBossState = {
   success: false,

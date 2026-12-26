@@ -41,7 +41,7 @@ import type {
   CommunityPanoramicForgeCanvasProps,
   RemotePeerStrikePayload,
   RemotePeerInfo,
-} from './CommunityPanoramicForgeCanvas';
+} from './stageTypes';
 
 export interface CelestialForgeStage25DProps extends CommunityPanoramicForgeCanvasProps {
   qualityTier?: QualityTier;
