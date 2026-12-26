@@ -78,49 +78,49 @@ const PLAQUE_PALETTES: Record<
   { gold: string; rim: string; glow: string; gem: string; text: string; bg1: string; bg2: string }
 > = {
   hero: {
-    gold: '#d6bc8c',
-    rim: '#ac8d59',
+    gold: '#e0c184',
+    rim: '#c8a25a',
     glow: '#18140f',
-    gem: '#e6c388',
-    text: '#fff4df',
-    bg1: 'rgba(12, 18, 36, 0.96)',
-    bg2: 'rgba(4, 7, 16, 0.98)',
+    gem: '#e0c184',
+    text: '#f6f0e4',
+    bg1: 'rgba(28, 24, 20, 0.95)',
+    bg2: 'rgba(13, 11, 9, 0.97)',
   },
   thunder: {
-    gold: '#7DD3FC',
-    rim: '#00F0FF',
-    glow: '#00F0FF',
-    gem: '#38BDF8',
-    text: '#E0F2FE',
-    bg1: 'rgba(8, 18, 36, 0.95)',
-    bg2: 'rgba(3, 8, 20, 0.98)',
+    gold: '#a8cedb',
+    rim: '#7eaec0',
+    glow: '#18140f',
+    gem: '#9bc4d1',
+    text: '#ece5d8',
+    bg1: 'rgba(26, 23, 20, 0.94)',
+    bg2: 'rgba(13, 11, 9, 0.97)',
   },
   fire: {
-    gold: '#FDE68A',
-    rim: '#FF7700',
-    glow: '#FF5500',
-    gem: '#FB923C',
-    text: '#FED7AA',
-    bg1: 'rgba(28, 12, 8, 0.95)',
-    bg2: 'rgba(12, 4, 3, 0.98)',
+    gold: '#e8b684',
+    rim: '#c86a3a',
+    glow: '#18140f',
+    gem: '#de8b5b',
+    text: '#f6f0e4',
+    bg1: 'rgba(30, 20, 15, 0.94)',
+    bg2: 'rgba(14, 10, 8, 0.97)',
   },
   mystic: {
-    gold: '#A7F3D0',
-    rim: '#10B981',
-    glow: '#10B981',
-    gem: '#34D399',
-    text: '#D1FAE5',
-    bg1: 'rgba(6, 26, 18, 0.95)',
-    bg2: 'rgba(2, 12, 8, 0.98)',
+    gold: '#a8ccb7',
+    rim: '#628d76',
+    glow: '#18140f',
+    gem: '#7eb394',
+    text: '#ece5d8',
+    bg1: 'rgba(20, 24, 20, 0.94)',
+    bg2: 'rgba(12, 11, 9, 0.97)',
   },
   gravity: {
-    gold: '#E9D5FF',
-    rim: '#A855F7',
-    glow: '#C084FC',
-    gem: '#C084FC',
-    text: '#F3E8FF',
-    bg1: 'rgba(20, 10, 32, 0.95)',
-    bg2: 'rgba(8, 4, 16, 0.98)',
+    gold: '#e0c184',
+    rim: '#b08b46',
+    glow: '#18140f',
+    gem: '#c8a25a',
+    text: '#f6f0e4',
+    bg1: 'rgba(26, 21, 16, 0.94)',
+    bg2: 'rgba(13, 11, 9, 0.97)',
   },
 };
 
@@ -432,7 +432,7 @@ function drawXianxiaPlaque(
   ctx.closePath();
   ctx.fill();
 
-  ctx.strokeStyle = isReal ? pal.rim : 'rgba(148, 163, 184, 0.4)';
+  ctx.strokeStyle = isReal ? pal.rim : 'rgba(166, 156, 142, 0.42)';
   ctx.lineWidth = isHero ? 1.6 : 1.1;
   ctx.stroke();
   ctx.restore();
@@ -460,7 +460,7 @@ function drawXianxiaPlaque(
   ctx.font = isHero ? '700 14.5px "Lora", serif' : '700 12.5px "Lora", serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillStyle = isReal ? pal.text : 'rgba(148, 163, 184, 0.75)';
+  ctx.fillStyle = isReal ? pal.text : 'rgba(166, 156, 142, 0.78)';
   ctx.fillText(text, 0, 1);
   ctx.restore();
 
@@ -963,25 +963,25 @@ export const CelestialForgeStage25D = forwardRef<
     // =========================================================================
     // LAYER 2 & 3: 2.5D PARALLAX PLANES, ALTAR PLINTH, CENTRAL ANVIL & 3 LIGHTS
     // =========================================================================
-    const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 1.65);
+    const hemiLight = new THREE.HemisphereLight(0xf2e8d5, 0x221b15, 1.55);
     scene.add(hemiLight);
 
     // Light 1: Sky DirectionalLight + Front Hero Fill Light so Hero face/robes are bright & crisp
-    const skyDirLight = new THREE.DirectionalLight(initialTheme.directionalHex, 1.35);
+    const skyDirLight = new THREE.DirectionalLight(initialTheme.directionalHex, 1.3);
     skyDirLight.position.set(1.5, 9.5, 4.5);
     scene.add(skyDirLight);
 
-    const heroFrontLight = new THREE.DirectionalLight(0xfff4e0, 1.45);
+    const heroFrontLight = new THREE.DirectionalLight(0xfff3dc, 1.38);
     heroFrontLight.position.set(0.35, 2.2, 6.5);
     scene.add(heroFrontLight);
 
     // Light 2: Warm flickering Furnace PointLight
-    const furnacePointLight = new THREE.PointLight(0xff7733, 3.2, 14, 1.4);
+    const furnacePointLight = new THREE.PointLight(0xe57c3a, 2.8, 14, 1.4);
     furnacePointLight.position.set(-2.05, 1.15, 0.95);
     scene.add(furnacePointLight);
 
-    // Light 3: Anvil Impact PointLight (flashes 0.15s on strike in active stance color)
-    const anvilImpactLight = new THREE.PointLight(0x00f0ff, 0.75, 12, 1.3);
+    // Light 3: Anvil Impact PointLight (restrained warm antique-gold highlight so hero detail stays crisp)
+    const anvilImpactLight = new THREE.PointLight(0xe0b56a, 0.55, 10, 1.5);
     anvilImpactLight.position.set(0.46, 1.1, 1.2);
     scene.add(anvilImpactLight);
 
@@ -1274,10 +1274,10 @@ export const CelestialForgeStage25D = forwardRef<
               normalScale: new THREE.Vector2(0.32, 0.32),
               transparent: true,
               alphaTest: 0.05,
-              roughness: 0.72,
-              metalness: 0.08,
-              emissive: new THREE.Color(0x181c28),
-              emissiveIntensity: 0.22,
+              roughness: 0.74,
+              metalness: 0.06,
+              emissive: new THREE.Color(0x16110c),
+              emissiveIntensity: 0.10,
               side: THREE.DoubleSide,
             })
           : new THREE.MeshBasicMaterial({
@@ -1616,6 +1616,8 @@ export const CelestialForgeStage25D = forwardRef<
     const shockwaves: Shockwave2D[] = [];
     const touchRipples: TouchRipple2D[] = [];
     let textIdCounter = 1;
+    let damageBurstSlot = 0;
+    let lastDamageSpawnMs = 0;
 
     const projVecTmp = new THREE.Vector3();
     const projectWorldToScreen = (worldPos: THREE.Vector3, out: { x: number; y: number }): boolean => {
@@ -1715,8 +1717,8 @@ export const CelestialForgeStage25D = forwardRef<
       screenShake = Math.max(screenShake, isCrit ? 0.38 : 0.16);
       zoomPulse = Math.max(zoomPulse, isCrit ? 0.85 : 0.25);
       anvilFlashTimer = ANVIL_FLASH_DURATION_SEC;
-      anvilFlashColor = sc.glow;
-      skyFlashIntensity = isCrit ? 1.4 : 0.75;
+      anvilFlashColor = isCrit ? '#e8bd76' : '#d4a24c';
+      skyFlashIntensity = isCrit ? 1.0 : 0.55;
 
       // GPU Ballistic Sparks
       uploadSparkBurst('SELF', isCrit ? 'PERFECT' : 'GREAT', ANVIL_WORLD_POS);
@@ -1839,9 +1841,9 @@ export const CelestialForgeStage25D = forwardRef<
       projectWorldToScreen(ANVIL_WORLD_POS, impactScreen);
 
       const isGlance = grade === 'GLANCING';
-      const color = isGlance ? '#F87171' : isCrit ? '#FFD700' : '#F8FAFC';
-      const glowColor = isGlance ? '#EF4444' : isCrit ? '#F59E0B' : 'rgba(255, 255, 255, 0.4)';
-      const scale = isCrit ? 1.3 : isGlance ? 0.92 : 1.05;
+      const color = isGlance ? '#da5f4b' : isCrit ? '#e8bd76' : '#f6f0e4';
+      const glowColor = isGlance ? '#b84231' : isCrit ? '#c8a25a' : 'rgba(236, 229, 216, 0.35)';
+      const scale = isCrit ? 1.24 : isGlance ? 0.92 : 1.02;
 
       let badgeText: string | undefined;
       if (isCrit) {
@@ -1850,7 +1852,36 @@ export const CelestialForgeStage25D = forwardRef<
         badgeText = 'DỘI BÚA';
       }
 
-      const side = Math.random() > 0.5 ? 1 : -1;
+      // Deterministic alternating radial arc fan + vertical slot stagger (prevents -1-1-1 clumping on rapid strikes)
+      const nowMs = performance.now();
+      if (nowMs - lastDamageSpawnMs < 650) {
+        damageBurstSlot = (damageBurstSlot + 1) % 6;
+      } else {
+        damageBurstSlot = 0;
+      }
+      lastDamageSpawnMs = nowMs;
+
+      const side = damageBurstSlot % 2 === 0 ? -1 : 1;
+      const laneTier = Math.floor(damageBurstSlot / 2); // 0, 1, 2
+      const jitterX = (Math.random() - 0.5) * 14;
+      const jitterY = (Math.random() - 0.5) * 6;
+
+      let spawnX = impactScreen.x + side * (46 + laneTier * 36) + jitterX;
+      let spawnY = impactScreen.y - (32 + damageBurstSlot * 24) + jitterY;
+
+      // Active anti-overlap repulsion against recently spawned damage numbers
+      for (let i = floatingTexts.length - 1; i >= 0; i--) {
+        const other = floatingTexts[i];
+        if (other.kind !== 'damage' || other.ageSec > 0.42) continue;
+        if (Math.abs(spawnX - other.x) < 56 && Math.abs(spawnY - other.y) < 28) {
+          spawnY -= 30;
+          spawnX += side * 24;
+        }
+      }
+
+      const vx = side * (64 + laneTier * 38 + (Math.random() - 0.5) * 14);
+      const vy = -136 - (damageBurstSlot % 3) * 26 - Math.random() * 14;
+
       floatingTexts.push({
         id: textIdCounter++,
         kind: 'damage',
@@ -1858,10 +1889,10 @@ export const CelestialForgeStage25D = forwardRef<
         badgeText,
         isGolden,
         isCrit,
-        x: impactScreen.x + side * (28 + Math.random() * 38),
-        y: impactScreen.y - 24 - Math.random() * 14,
-        vx: side * (58 + Math.random() * 68),
-        vy: -125 - Math.random() * 35,
+        x: spawnX,
+        y: spawnY,
+        vx,
+        vy,
         color,
         glowColor,
         ageSec: 0,
@@ -2059,11 +2090,12 @@ export const CelestialForgeStage25D = forwardRef<
       if (anvilFlashTimer > 0) {
         anvilFlashTimer = Math.max(0, anvilFlashTimer - dt);
         const flashRatio = anvilFlashTimer / ANVIL_FLASH_DURATION_SEC;
+        // Restrained warm antique-gold specular pulse so the hero sprite never washes out into a pale-cyan silhouette
         anvilImpactLight.color.set(anvilFlashColor);
-        anvilImpactLight.intensity = 0.45 + (lastStrikeWasCrit ? 15.0 : 9.5) * flashRatio;
+        anvilImpactLight.intensity = 0.45 + (lastStrikeWasCrit ? 3.2 : 2.1) * flashRatio;
       } else {
-        anvilImpactLight.color.lerp(stanceColorTmp.set(stancePalette.rimHex), 0.15);
-        anvilImpactLight.intensity = 0.45 + Math.sin(simTimeSec * 3.5) * 0.12;
+        anvilImpactLight.color.lerp(stanceColorTmp.set('#c8a25a'), 0.12);
+        anvilImpactLight.intensity = 0.42 + Math.sin(simTimeSec * 3.5) * 0.08;
       }
 
       const desiredAnvilTex =
@@ -2134,14 +2166,14 @@ export const CelestialForgeStage25D = forwardRef<
           }
         });
 
-        // Rim glow on IMPACT / hitstop when enabled by QualityTier
+        // Restrained warm antique-gold rim highlight pulse (<= 0.24) preserving full sprite brushwork detail
         if (cutoutJoints.material instanceof THREE.MeshStandardMaterial) {
           if (currentSettings.enableRimGlow && (pose.phase === 'IMPACT' || pose.isHitstop)) {
-            cutoutJoints.material.emissive.set(stancePalette.rimHex);
-            cutoutJoints.material.emissiveIntensity = Math.min(0.65, pose.rimIntensity * 0.28);
+            cutoutJoints.material.emissive.setHex(0xd8a855);
+            cutoutJoints.material.emissiveIntensity = Math.min(0.24, 0.08 + pose.rimIntensity * 0.12);
           } else {
-            cutoutJoints.material.emissive.setHex(0x181c28);
-            cutoutJoints.material.emissiveIntensity = 0.22;
+            cutoutJoints.material.emissive.setHex(0x16110c);
+            cutoutJoints.material.emissiveIntensity = 0.10;
           }
         }
       } else {
@@ -2160,6 +2192,13 @@ export const CelestialForgeStage25D = forwardRef<
           else heroFrameIdx = 5;
         }
         tex.offset.set(heroFrameIdx / 6, 0);
+        if (heroFrameIdx === 3) {
+          heroSheetMat.emissive.setHex(0xd8a855);
+          heroSheetMat.emissiveIntensity = 0.20;
+        } else {
+          heroSheetMat.emissive.setHex(0x16110c);
+          heroSheetMat.emissiveIntensity = 0.06;
+        }
       }
 
       // 5. Auto-Forge Golem 3D Construct
@@ -2410,11 +2449,11 @@ export const CelestialForgeStage25D = forwardRef<
               overlayCtx.font = '700 11px "Saira", sans-serif';
               const bw = overlayCtx.measureText(ft.badgeText).width + 14;
               const bh = 17;
-              overlayCtx.fillStyle = 'rgba(6, 9, 18, 0.88)';
+              overlayCtx.fillStyle = 'rgba(13, 11, 9, 0.90)';
               overlayCtx.strokeStyle = ft.color;
               overlayCtx.lineWidth = 1.0;
               overlayCtx.beginPath();
-              overlayCtx.roundRect(-bw * 0.5, -bh - 12, bw, bh, 8);
+              overlayCtx.roundRect(-bw * 0.5, -bh - 12, bw, bh, 5);
               overlayCtx.fill();
               overlayCtx.stroke();
               overlayCtx.fillStyle = ft.color;
@@ -2423,14 +2462,14 @@ export const CelestialForgeStage25D = forwardRef<
 
             overlayCtx.font = '900 29px "Saira", sans-serif';
             overlayCtx.lineWidth = 4.5;
-            overlayCtx.strokeStyle = '#050811';
+            overlayCtx.strokeStyle = '#0d0b09';
             overlayCtx.strokeText(ft.valueText, 0, 4);
             overlayCtx.fillStyle = ft.color;
             overlayCtx.fillText(ft.valueText, 0, 4);
           } else {
             overlayCtx.font = '900 20px "Playfair Display", serif';
             overlayCtx.lineWidth = 4.0;
-            overlayCtx.strokeStyle = '#050811';
+            overlayCtx.strokeStyle = '#0d0b09';
             overlayCtx.strokeText(ft.valueText, 0, 0);
             overlayCtx.fillStyle = ft.color;
             overlayCtx.fillText(ft.valueText, 0, 0);
@@ -2438,9 +2477,9 @@ export const CelestialForgeStage25D = forwardRef<
             if (ft.badgeText) {
               overlayCtx.font = '700 12px "Saira", sans-serif';
               overlayCtx.lineWidth = 3;
-              overlayCtx.strokeStyle = '#050811';
+              overlayCtx.strokeStyle = '#0d0b09';
               overlayCtx.strokeText(ft.badgeText, 0, 18);
-              overlayCtx.fillStyle = '#F8FAFC';
+              overlayCtx.fillStyle = '#ece5d8';
               overlayCtx.fillText(ft.badgeText, 0, 18);
             }
           }

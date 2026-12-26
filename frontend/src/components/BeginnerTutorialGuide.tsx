@@ -24,15 +24,32 @@ export function BeginnerTutorialGuide(p: BeginnerTutorialGuideProps) {
     visited ? 'Lò đã mở. Dùng tinh thạch để nâng cấp.' : 'Mở lò rèn để xem các nâng cấp, sau đó đóng lại.',
   ];
   return (
-    <aside aria-label="Chỉ dẫn rèn" className="pointer-events-auto w-[min(92vw,520px)] rounded border border-[#d4a24c]/40 bg-[#0c101a] p-3 text-sm">
-      <div className="flex items-center justify-between gap-3 text-xs text-[#f0c472]">
-        <strong>Nhát búa đầu · {p.currentStep}/4</strong>
-        {p.currentStep === 4 && !visited && <button className="underline cursor-pointer" onClick={p.onOpenForgePanel}>Mở lò rèn</button>}
-        <button className="cursor-pointer underline" onClick={visited ? p.onClaimReward : p.onSkipTutorial}>
-          {visited ? 'Nhận 500 tinh thạch và 50 mạt sắt' : 'Bỏ qua và nhận thưởng'}
-        </button>
+    <aside
+      aria-label="Chỉ dẫn rèn"
+      className="pointer-events-auto mt-2.5 mb-2 w-[min(92vw,520px)] rounded-[5px] border-y border-r border-pt-hairline border-l-2 border-l-pt-brass bg-pt-basalt/94 px-4 py-3 text-[13px] leading-[1.5] text-pt-ivory shadow-[var(--pt-shadow-lift)]"
+    >
+      <div className="flex items-center justify-between gap-3 text-xs font-tech text-pt-brass-bright">
+        <strong className="tracking-[0.04em]">Nhát búa đầu · {p.currentStep}/4</strong>
+        <div className="flex items-center gap-3">
+          {p.currentStep === 4 && !visited && (
+            <button
+              type="button"
+              className="pt-tactile underline decoration-pt-brass/60 underline-offset-4 hover:text-pt-ivory-bright cursor-pointer"
+              onClick={p.onOpenForgePanel}
+            >
+              Mở lò rèn
+            </button>
+          )}
+          <button
+            type="button"
+            className="pt-tactile cursor-pointer underline decoration-pt-brass/60 underline-offset-4 text-pt-ash hover:text-pt-brass-bright"
+            onClick={visited ? p.onClaimReward : p.onSkipTutorial}
+          >
+            {visited ? 'Nhận 500 tinh thạch và 50 mạt sắt' : 'Bỏ qua và nhận thưởng'}
+          </button>
+        </div>
       </div>
-      <p className="mt-1">{hints[p.currentStep - 1]}</p>
+      <p className="mt-1.5 text-pt-ivory/95 leading-[1.5]">{hints[p.currentStep - 1]}</p>
     </aside>
   );
 }

@@ -146,49 +146,49 @@ const PLAQUE_PALETTES: Record<string, {
   bg2: string;
 }> = {
   hero: {
-    gold: '#d6bc8c',
-    rim: '#ac8d59',
+    gold: '#e0c184',
+    rim: '#c8a25a',
     glow: '#18140f',
-    gem: '#e6c388',
-    text: '#fff4df',
-    bg1: 'rgba(12, 18, 36, 0.96)',
-    bg2: 'rgba(4, 7, 16, 0.98)',
+    gem: '#e0c184',
+    text: '#f6f0e4',
+    bg1: 'rgba(28, 24, 20, 0.95)',
+    bg2: 'rgba(13, 11, 9, 0.97)',
   },
   thunder: {
-    gold: '#7DD3FC',
-    rim: '#00F0FF',
-    glow: '#00F0FF',
-    gem: '#38BDF8',
-    text: '#E0F2FE',
-    bg1: 'rgba(8, 18, 36, 0.95)',
-    bg2: 'rgba(3, 8, 20, 0.98)',
+    gold: '#a8cedb',
+    rim: '#7eaec0',
+    glow: '#18140f',
+    gem: '#9bc4d1',
+    text: '#ece5d8',
+    bg1: 'rgba(26, 23, 20, 0.94)',
+    bg2: 'rgba(13, 11, 9, 0.97)',
   },
   fire: {
-    gold: '#FDE68A',
-    rim: '#FF7700',
-    glow: '#FF5500',
-    gem: '#FB923C',
-    text: '#FED7AA',
-    bg1: 'rgba(28, 12, 8, 0.95)',
-    bg2: 'rgba(12, 4, 3, 0.98)',
+    gold: '#e8b684',
+    rim: '#c86a3a',
+    glow: '#18140f',
+    gem: '#de8b5b',
+    text: '#f6f0e4',
+    bg1: 'rgba(30, 20, 15, 0.94)',
+    bg2: 'rgba(14, 10, 8, 0.97)',
   },
   mystic: {
-    gold: '#A7F3D0',
-    rim: '#10B981',
-    glow: '#10B981',
-    gem: '#34D399',
-    text: '#D1FAE5',
-    bg1: 'rgba(6, 26, 18, 0.95)',
-    bg2: 'rgba(2, 12, 8, 0.98)',
+    gold: '#a8ccb7',
+    rim: '#628d76',
+    glow: '#18140f',
+    gem: '#7eb394',
+    text: '#ece5d8',
+    bg1: 'rgba(20, 24, 20, 0.94)',
+    bg2: 'rgba(12, 11, 9, 0.97)',
   },
   gravity: {
-    gold: '#E9D5FF',
-    rim: '#A855F7',
-    glow: '#C084FC',
-    gem: '#C084FC',
-    text: '#F3E8FF',
-    bg1: 'rgba(20, 10, 32, 0.95)',
-    bg2: 'rgba(8, 4, 16, 0.98)',
+    gold: '#e0c184',
+    rim: '#b08b46',
+    glow: '#18140f',
+    gem: '#c8a25a',
+    text: '#f6f0e4',
+    bg1: 'rgba(26, 21, 16, 0.94)',
+    bg2: 'rgba(13, 11, 9, 0.97)',
   },
 };
 
@@ -261,12 +261,15 @@ function drawModularHeroCutout(
   // Torso hierarchy (parent: root -> torso)
   ctx.save();
   ctx.translate(0, pose.torsoOffsetY);
-  ctx.scale(pose.scaleX, pose.scaleY);
+  const strikeScaleBoost = pose.phase === 'IMPACT' || pose.isHitstop ? 1.015 : 1.0;
+  ctx.scale(pose.scaleX * strikeScaleBoost, pose.scaleY * strikeScaleBoost);
 
   if (pose.phase === 'IMPACT' || pose.isHitstop) {
-    ctx.shadowColor = sectLightColor;
-    ctx.shadowBlur = Math.min(28, 12 * pose.rimIntensity);
+    // Restrained warm antique-gold rim pulse (<= 0.26 opacity, preserves full sprite detail)
+    ctx.shadowColor = 'rgba(224, 193, 132, 0.26)';
+    ctx.shadowBlur = Math.min(12, 6 + pose.rimIntensity * 4);
   }
+  void sectLightColor;
 
   // zIndex 1: Back cape
   if (regions.back_cape) {
@@ -386,7 +389,7 @@ function drawXianxiaPlaque(
   ctx.fill();
 
   // Plaque Rim
-  ctx.strokeStyle = isReal ? pal.rim : 'rgba(148, 163, 184, 0.4)';
+  ctx.strokeStyle = isReal ? pal.rim : 'rgba(166, 156, 142, 0.42)';
   ctx.lineWidth = isHero ? 1.7 : 1.2;
   if (isReal) {
     ctx.shadowColor = pal.glow;
@@ -481,7 +484,7 @@ function drawXianxiaPlaque(
     : '700 13.5px "Lora", serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillStyle = isReal ? pal.text : 'rgba(148, 163, 184, 0.75)';
+  ctx.fillStyle = isReal ? pal.text : 'rgba(166, 156, 142, 0.78)';
   if (isReal) {
     ctx.shadowColor = pal.glow;
     ctx.shadowBlur = isHero ? 7 : 4;
@@ -880,6 +883,8 @@ export const CommunityPanoramicForgeCanvas = forwardRef<
     let flashIntensity = 0;
     let rhythmPhase = 0.72;
     let textIdCounter = 1;
+    let damageBurstSlot = 0;
+    let lastDamageSpawnMs = 0;
 
     const lightningBolts: AdvancedLightningBolt[] = [];
     const electricZaps: ElectricZapParticle[] = [];
@@ -1058,9 +1063,9 @@ export const CommunityPanoramicForgeCanvas = forwardRef<
       const groundY = isPortrait ? viewH * 0.65 : (viewH < 500 ? viewH * 0.81 : viewH * 0.825);
 
       const isGlance = grade === 'GLANCING';
-      const color = isGlance ? '#F87171' : isCrit ? '#FFD700' : '#F8FAFC';
-      const glowColor = isGlance ? '#EF4444' : isCrit ? '#F59E0B' : 'rgba(255, 255, 255, 0.4)';
-      const scale = isCrit ? 1.30 : isGlance ? 0.92 : 1.05;
+      const color = isGlance ? '#da5f4b' : isCrit ? '#e8bd76' : '#f6f0e4';
+      const glowColor = isGlance ? '#b84231' : isCrit ? '#c8a25a' : 'rgba(236, 229, 216, 0.35)';
+      const scale = isCrit ? 1.24 : isGlance ? 0.92 : 1.02;
 
       let badgeText: string | undefined = undefined;
       if (isCrit) {
@@ -1069,13 +1074,35 @@ export const CommunityPanoramicForgeCanvas = forwardRef<
         badgeText = 'DỘI BÚA';
       }
 
-      // MMORPG Damage Fountain: arc outward to left/right sides from the anvil impact point
-      // Prevents numbers from shooting straight up into the hero face and overhead plaque
-      const side = Math.random() > 0.5 ? 1 : -1;
-      const spawnX = heroX + side * (32 + Math.random() * 40);
-      const spawnY = groundY - 30 - Math.random() * 15;
-      const vx = side * (60 + Math.random() * 70);
-      const vy = -125 - Math.random() * 35;
+      // Deterministic alternating radial arc fan + vertical slot stagger (prevents -1-1-1 clumping on rapid strikes)
+      const nowMs = performance.now();
+      if (nowMs - lastDamageSpawnMs < 650) {
+        damageBurstSlot = (damageBurstSlot + 1) % 6;
+      } else {
+        damageBurstSlot = 0;
+      }
+      lastDamageSpawnMs = nowMs;
+
+      const side = damageBurstSlot % 2 === 0 ? -1 : 1;
+      const laneTier = Math.floor(damageBurstSlot / 2); // 0, 1, 2
+      const jitterX = (Math.random() - 0.5) * 14;
+      const jitterY = (Math.random() - 0.5) * 6;
+
+      let spawnX = heroX + side * (46 + laneTier * 36) + jitterX;
+      let spawnY = groundY - (34 + damageBurstSlot * 24) + jitterY;
+
+      // Active anti-overlap repulsion against recently spawned damage numbers
+      for (let i = floatingTexts.length - 1; i >= 0; i--) {
+        const other = floatingTexts[i];
+        if (other.kind !== 'damage' || other.ageSec > 0.42) continue;
+        if (Math.abs(spawnX - other.x) < 56 && Math.abs(spawnY - other.y) < 28) {
+          spawnY -= 30;
+          spawnX += side * 24;
+        }
+      }
+
+      const vx = side * (64 + laneTier * 38 + (Math.random() - 0.5) * 14);
+      const vy = -136 - (damageBurstSlot % 3) * 26 - Math.random() * 14;
 
       floatingTexts.push({
         id: textIdCounter++,
@@ -1872,14 +1899,14 @@ export const CommunityPanoramicForgeCanvas = forwardRef<
             ctx.restore();
           }
 
-          // Forge Aura Glow (Soft ethereal ambient radial glow without crude perimeter wireframe)
+          // Forge Aura Glow (Restrained warm antique-gold ground glow)
           ctx.save();
           const auraGrad = ctx.createRadialGradient(
             heroFootX + 8, stageFootY, 8,
             heroFootX + 8, stageFootY, 70
           );
-          auraGrad.addColorStop(0, `${activeSectColor.glow}66`);
-          auraGrad.addColorStop(0.5, `${activeSectColor.glow}20`);
+          auraGrad.addColorStop(0, 'rgba(200, 162, 90, 0.24)');
+          auraGrad.addColorStop(0.5, 'rgba(200, 162, 90, 0.08)');
           auraGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
           ctx.fillStyle = auraGrad;
           ctx.beginPath();
@@ -1934,11 +1961,11 @@ export const CommunityPanoramicForgeCanvas = forwardRef<
             const spriteLeft = heroFootX - dw * 0.46;
             const spriteTop = stageFootY - baseLineY;
 
-            // Hero Sprite
+            // Hero Sprite (restrained warm antique-gold highlight pulse on impact frame, preserving detail)
             ctx.save();
             if (heroFrameIdx === 3) {
-              ctx.shadowColor = activeSectColor.light;
-              ctx.shadowBlur = 25;
+              ctx.shadowColor = 'rgba(224, 193, 132, 0.26)';
+              ctx.shadowBlur = 10;
             }
             ctx.drawImage(sheet, sx, sy, FRAME_W, FRAME_H, spriteLeft, spriteTop, dw, dh);
             ctx.restore();
@@ -2127,11 +2154,11 @@ export const CommunityPanoramicForgeCanvas = forwardRef<
               ctx.font = '700 11px "Saira", sans-serif';
               const bw = ctx.measureText(ft.badgeText).width + 14;
               const bh = 17;
-              ctx.fillStyle = 'rgba(6, 9, 18, 0.88)';
+              ctx.fillStyle = 'rgba(13, 11, 9, 0.90)';
               ctx.strokeStyle = ft.color;
               ctx.lineWidth = 1.0;
               ctx.beginPath();
-              ctx.roundRect(-bw * 0.5, -bh - 12, bw, bh, 8);
+              ctx.roundRect(-bw * 0.5, -bh - 12, bw, bh, 5);
               ctx.fill();
               ctx.stroke();
 
@@ -2146,22 +2173,22 @@ export const CommunityPanoramicForgeCanvas = forwardRef<
             ctx.save();
             ctx.font = '900 29px "Saira", sans-serif';
             ctx.shadowColor = ft.glowColor;
-            ctx.shadowBlur = ft.scale > 1.1 ? 14 : 6;
+            ctx.shadowBlur = ft.scale > 1.1 ? 10 : 4;
             ctx.lineWidth = 4.5;
-            ctx.strokeStyle = '#050811';
+            ctx.strokeStyle = '#0d0b09';
             ctx.strokeText(ft.valueText, 0, 4);
 
             ctx.fillStyle = ft.color;
             ctx.fillText(ft.valueText, 0, 4);
             ctx.restore();
           } else {
-            // Majestic Skill Banner (No sloppy cursive font)
+            // Majestic Skill Banner
             ctx.save();
             ctx.font = '900 20px "Playfair Display", serif';
             ctx.lineWidth = 4.0;
-            ctx.strokeStyle = '#050811';
+            ctx.strokeStyle = '#0d0b09';
             ctx.shadowColor = ft.glowColor;
-            ctx.shadowBlur = 10;
+            ctx.shadowBlur = 8;
             ctx.strokeText(ft.valueText, 0, 0);
             ctx.fillStyle = ft.color;
             ctx.fillText(ft.valueText, 0, 0);
@@ -2169,9 +2196,9 @@ export const CommunityPanoramicForgeCanvas = forwardRef<
             if (ft.badgeText) {
               ctx.font = '700 12px "Saira", sans-serif';
               ctx.lineWidth = 3;
-              ctx.strokeStyle = '#050811';
+              ctx.strokeStyle = '#0d0b09';
               ctx.strokeText(ft.badgeText, 0, 18);
-              ctx.fillStyle = '#F8FAFC';
+              ctx.fillStyle = '#ece5d8';
               ctx.fillText(ft.badgeText, 0, 18);
             }
             ctx.restore();

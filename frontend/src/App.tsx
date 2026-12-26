@@ -1796,7 +1796,7 @@ export default function App() {
     arsenalBonuses.heatDecayReductionPct, latency,
     () => {
       setCombo(n => Math.floor(n / 2));
-      canvasHandleRef.current?.spawnCombatText('TRƯỢT PHẢN CHẤN', 'Độ bền −12% · Chuỗi giảm một nửa', '#c85a2b', '#060914', false);
+      canvasHandleRef.current?.spawnCombatText('TRƯỢT PHẢN CHẤN', 'Độ bền −12% · Chuỗi giảm một nửa', '#da5f4b', '#0d0b09', false);
     }
   );
   const trialW = !tutorialCompleted && tutorialStep === 3;
@@ -3628,11 +3628,11 @@ export default function App() {
     return (
       <div
         key="mode-live"
-        className="relative min-h-screen h-screen w-screen overflow-hidden bg-[#060914]"
+        className="relative min-h-screen h-screen w-screen overflow-hidden bg-pt-ink text-pt-ivory"
       >
         <Suspense
           fallback={
-            <div className="fixed inset-0 bg-[#060914] text-[#ece8df] flex items-center justify-center font-tech text-xs tracking-[0.2em] uppercase">
+            <div className="fixed inset-0 bg-pt-ink text-pt-ivory flex items-center justify-center font-tech text-xs tracking-[0.2em] uppercase">
               ĐANG KHỞI TẠO CHẾ ĐỘ TIKTOK LIVE 9:16...
             </div>
           }
@@ -3653,11 +3653,11 @@ export default function App() {
     return (
       <div
         key="mode-hub"
-        className="relative min-h-screen w-screen bg-[#060914]"
+        className="relative min-h-screen w-screen bg-pt-ink text-pt-ivory"
       >
         <Suspense
           fallback={
-            <div className="fixed inset-0 bg-[#060914] text-[#d4a24c] flex items-center justify-center font-tech text-xs tracking-[0.22em] uppercase">
+            <div className="fixed inset-0 bg-pt-ink text-pt-brass flex items-center justify-center font-tech text-xs tracking-[0.22em] uppercase">
               PHÁ TRỜI · PHATROI.COM
             </div>
           }
@@ -3679,7 +3679,7 @@ export default function App() {
   return (
     <div
       key="mode-play"
-      className="relative min-h-screen h-screen w-screen overflow-hidden bg-[#04060C] text-slate-100 select-none font-sans"
+      className="relative min-h-screen h-screen w-screen overflow-hidden bg-pt-ink text-pt-ivory select-none font-sans"
       data-stance={activeStance}
       data-overdrive={overdriveActive ? 'true' : 'false'}
       data-state={gameState}
@@ -3690,11 +3690,11 @@ export default function App() {
       {picking && <RunRelicModal choices={run.choices} pick={pick} />}
       {combatActive && run.started && run.counter <= WARNING_MS && (
         <div className="pointer-events-none fixed left-1/2 top-[54%] z-20 -translate-x-1/2 -translate-y-1/2 text-center">
-          <div className="mx-auto size-20 rounded-full border-2 border-[#f0c472]">
-            <div className="size-full rounded-full border-2 border-[#e86d3c] motion-reduce:hidden"
+          <div className="mx-auto size-20 rounded-full border-2 border-pt-brass-bright">
+            <div className="size-full rounded-full border-2 border-pt-cinnabar-bright motion-reduce:hidden"
               style={{ transform: 'scale(' + (1 + Math.max(0, run.counter) / 560) + ')' }} />
           </div>
-          <div className="mt-2 rounded bg-[#060914] px-4 py-2 text-sm font-bold text-[#f0c472]">
+          <div className="mt-2 rounded-[5px] border border-pt-hairline-strong bg-pt-basalt/95 px-4 py-2 text-sm font-bold text-pt-brass-bright">
             {run.counter <= parryWindow(playerClassId === 'gravity') ? 'GÕ NGAY · Q' : 'THIÊN PHẠT · ' + (run.counter / 1000).toFixed(1) + ' s'}
           </div>
         </div>
@@ -3845,40 +3845,40 @@ export default function App() {
         )}
       </div>
 
-      {/* Anti-AI Editorial Quick Action Strip: Xuất Thẻ Sử Ký + Hub + Live 9:16 */}
+      {/* Warm Editorial Quick Action Strip: Xuất Thẻ Sử Ký + Hub + Live 9:16 */}
       {hudVisible && gameState === 'playing' && (
         <div className="fixed bottom-[164px] right-3 md:bottom-16 sm:right-5 z-20 flex items-center gap-1.5 pointer-events-auto">
           <button type="button" onClick={() => setDailyOpen(true)} title="Thiên Phạt mỗi ngày · Độ trễ và bóng nhịp"
-            className="rounded border border-[#d4a24c]/50 bg-[#181513] text-[#f0c472] text-xs font-bold px-2 py-1.5 cursor-pointer">
+            className="pt-btn-bronze text-xs px-2.5 py-1.5 cursor-pointer">
             Thiên Phạt<span className="hidden lg:inline"> mỗi ngày</span>
           </button>
           <button
             type="button"
             onClick={() => setIsFlexCardOpen(true)}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-[4px] bg-[#060914] hover:bg-[#121828] border border-[#d4a24c]/60 hover:border-[#d4a24c] text-[11px] font-tech font-bold tracking-[0.12em] uppercase text-[#ece8df] hover:text-[#d4a24c] transition-colors duration-150 cursor-pointer"
+            className="pt-btn-bronze flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-tech font-bold tracking-[0.12em] uppercase text-pt-ivory hover:text-pt-brass-bright cursor-pointer"
             title="Xuất ảnh Thẻ Sử Ký Thợ Rèn (9:16 Story & 1:1 Square)"
           >
-            <Share2 className="w-3.5 h-3.5 text-[#d4a24c]" />
+            <Share2 className="w-3.5 h-3.5 text-pt-brass" />
             <span className="hidden lg:inline">XUẤT THẺ SỬ KÝ</span><span className="lg:hidden">SỬ KÝ</span>
           </button>
 
           <button
             type="button"
             onClick={handleOpenLiveMode}
-            className="flex items-center gap-1 px-2.5 py-1.5 rounded-[4px] bg-[#060914] hover:bg-[#121828] border border-[#2a3245] hover:border-[#d4a24c]/55 text-[11px] font-tech font-semibold tracking-[0.1em] uppercase text-[#b5b0a4] hover:text-[#ece8df] transition-colors duration-150 cursor-pointer"
+            className="pt-tactile flex items-center gap-1 px-2.5 py-1.5 rounded-[5px] bg-pt-basalt hover:bg-pt-stone border border-pt-hairline hover:border-pt-hairline-strong text-[11px] font-tech font-semibold tracking-[0.1em] uppercase text-pt-ash hover:text-pt-ivory cursor-pointer"
             title="Mở chế độ TikTok LIVE 9:16"
           >
-            <Radio className="w-3.5 h-3.5 text-[#c85a2b]" />
+            <Radio className="w-3.5 h-3.5 text-pt-cinnabar-bright" />
             <span className="hidden sm:inline">LIVE 9:16</span>
           </button>
 
           <button
             type="button"
             onClick={handleReturnToHub}
-            className="flex items-center gap-1 px-2.5 py-1.5 rounded-[4px] bg-[#060914] hover:bg-[#121828] border border-[#2a3245] hover:border-[#d4a24c]/55 text-[11px] font-tech font-semibold tracking-[0.1em] uppercase text-[#b5b0a4] hover:text-[#ece8df] transition-colors duration-150 cursor-pointer"
+            className="pt-tactile flex items-center gap-1 px-2.5 py-1.5 rounded-[5px] bg-pt-basalt hover:bg-pt-stone border border-pt-hairline hover:border-pt-hairline-strong text-[11px] font-tech font-semibold tracking-[0.1em] uppercase text-pt-ash hover:text-pt-ivory cursor-pointer"
             title="Quay về Trang Chủ Drops Hub"
           >
-            <LayoutGrid className="w-3.5 h-3.5 text-[#d4a24c]" />
+            <LayoutGrid className="w-3.5 h-3.5 text-pt-brass" />
             <span className="hidden sm:inline">HUB</span>
           </button>
         </div>
@@ -3909,7 +3909,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setGameState('character_select')}
-              className="px-3 py-2 sm:px-4 sm:py-2.5 rounded-md bg-[#0c101a]/90 hover:bg-slate-800 border border-[#d4a24c]/40 text-xs sm:text-sm font-tech font-bold text-[#e8bd76] tracking-wider shadow-lg hover:border-amber-400 transition-all cursor-pointer active:scale-95 whitespace-nowrap flex items-center gap-1.5"
+              className="pt-btn-bronze px-3 py-2 sm:px-4 sm:py-2.5 text-xs sm:text-sm font-tech tracking-wider cursor-pointer whitespace-nowrap"
               title="Đổi Nhân Vật (3 Slots) & Vào Bệ Đá Bát Quái"
             >
               <span>ĐỔI HỒ SƠ</span>
@@ -3921,7 +3921,7 @@ export default function App() {
                 (e.currentTarget as HTMLElement)?.blur();
                 handleHeroStrike(false);
               }}
-              className="px-4 py-2 sm:px-5 sm:py-2.5 rounded-md bg-[#d9b777] hover:bg-[#efd19a] border border-[#e0c182] text-xs sm:text-sm font-tech font-bold text-[#0b101c] tracking-wider shadow-lg hover:border-amber-400 transition-all cursor-pointer active:scale-95 whitespace-nowrap"
+              className="pt-btn-brass px-4 py-2 sm:px-5 sm:py-2.5 text-xs sm:text-sm font-tech tracking-wider cursor-pointer whitespace-nowrap"
             >
               NỆN BÚA [SPACE]
             </button>
@@ -3932,21 +3932,21 @@ export default function App() {
         <button
           type="button"
           onClick={toggleHudVisibility}
-          className={`flex items-center gap-1.5 px-3 py-2 sm:py-2.5 rounded-md  border text-xs font-tech font-bold tracking-wider cursor-pointer transition-all shadow-lg ${
+          className={`pt-tactile flex items-center gap-1.5 px-3 py-2 sm:py-2.5 rounded-[5px] border text-xs font-tech font-bold tracking-wider cursor-pointer ${
             !hudVisible
-              ? 'bg-amber-400 text-slate-950 border-amber-300 shadow-amber-500/25'
-              : 'bg-[#060914]/85 hover:bg-[#0c101a] border-slate-800 text-slate-300 hover:text-[#e8bd76]'
+              ? 'pt-btn-brass'
+              : 'bg-pt-basalt/90 hover:bg-pt-stone border-pt-hairline text-pt-ash hover:text-pt-brass-bright hover:border-pt-hairline-strong'
           }`}
           title={hudVisible ? 'Ẩn thanh điều khiển [Phím H]' : 'Hiện thanh điều khiển [Phím H]'}
         >
           {hudVisible ? (
             <>
-              <EyeOff className="w-4 h-4 text-slate-400" />
+              <EyeOff className="w-4 h-4 text-pt-ash-muted" />
               <span className="hidden md:inline">Ẩn HUD [H]</span>
             </>
           ) : (
             <>
-              <Eye className="w-4 h-4 text-slate-950" />
+              <Eye className="w-4 h-4 text-pt-ink" />
               <span>Hiện HUD [H]</span>
             </>
           )}
@@ -3955,19 +3955,19 @@ export default function App() {
 
       {/* 4. SLIDE-OUT DRAWER 1 (LEFT): THẾ TRẬN, CỐNG HIẾN & CHAT */}
       <div
-        className={`fixed inset-y-0 left-0 z-40 w-full sm:w-[380px] md:w-[420px] bg-[#060914]/95 border-r border-[#d4a24c]/30  shadow-2xl transform transition-transform duration-300 ease-in-out flex flex-col ${
+        className={`fixed inset-y-0 left-0 z-40 w-full sm:w-[380px] md:w-[420px] bg-pt-ink/96 border-r border-pt-hairline shadow-2xl transform transition-transform duration-300 ease-in-out flex flex-col ${
           leftPanelOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
-        <div className="flex items-center justify-between px-4 py-3 border-b border-slate-800 bg-[#0c101a]/80">
-          <div className="flex items-center gap-2 text-[#e8bd76] font-tech font-bold text-sm">
-            <Shield className="w-4 h-4 text-[#e8bd76]" />
+        <div className="flex items-center justify-between px-4 py-3 border-b border-pt-hairline bg-pt-basalt/90">
+          <div className="flex items-center gap-2 text-pt-brass-bright font-tech font-bold text-sm">
+            <Shield className="w-4 h-4 text-pt-brass" />
             <span>THẾ TRẬN & CỐNG HIẾN VẠN DÂN</span>
           </div>
           <button
             type="button"
             onClick={() => setLeftPanelOpen(false)}
-            className="p-1 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-slate-100 cursor-pointer"
+            className="pt-btn-ghost p-1 text-pt-ash hover:text-pt-ivory cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -4008,11 +4008,11 @@ export default function App() {
 
       {/* 5. SLIDE-OUT DRAWER 2 (RIGHT): NÂNG CẤP, THẦN HỒN & BẢNG VÀNG - CELESTIAL STELE BOARD */}
       <div
-        className={`fixed inset-y-0 right-0 z-40 w-full sm:w-[420px] md:w-[460px] border-l-2 border-[#d4a24c]/70 shadow-[-16px_0_50px_rgba(245,158,11,0.3)] transform transition-transform duration-300 ease-in-out flex flex-col pt-safe pb-safe select-none ${
+        className={`fixed inset-y-0 right-0 z-40 w-full sm:w-[420px] md:w-[460px] border-l border-pt-hairline-strong shadow-[-16px_0_44px_rgba(5,3,2,0.75)] transform transition-transform duration-300 ease-in-out flex flex-col pt-safe pb-safe select-none ${
           rightPanelOpen ? 'translate-x-0' : 'translate-x-full'
         }`}
         style={{
-          backgroundImage: "linear-gradient(to bottom, rgba(8, 11, 20, 0.94), rgba(5, 7, 14, 0.97)), url('./assets/art/ui/arsenal/board_forge_texture.webp')",
+          backgroundImage: "linear-gradient(to bottom, rgba(15, 12, 9, 0.94), rgba(13, 11, 9, 0.97)), url('./assets/art/ui/arsenal/board_forge_texture.webp')",
           backgroundSize: 'cover',
           backgroundPosition: 'center',
         }}
@@ -4048,7 +4048,7 @@ export default function App() {
         </div>
 
         {/* Sculpted Celestial Plaque Header Banner */}
-        <div className="relative pt-3 pb-2.5 px-3 border-b-2 border-[#d4a24c]/50 bg-gradient-to-b from-[#141C33]/90 via-[#0B1020]/95 to-[#070A14] shadow-xl flex items-center justify-between shrink-0 overflow-hidden">
+        <div className="relative pt-3 pb-2.5 px-3 border-b border-pt-hairline-strong bg-gradient-to-b from-[#1f1913]/92 via-[#15120f]/96 to-[#0d0b09] shadow-xl flex items-center justify-between shrink-0 overflow-hidden">
           {/* Ornate Plaque Arch Frame Banner across Header */}
           <div className="absolute inset-0 flex items-center justify-center opacity-40 pointer-events-none">
             <img

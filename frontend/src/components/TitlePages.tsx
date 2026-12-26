@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ArrowRight, Check, Copy, Play, Radio, X } from 'lucide-react';
 import { PLAYER_CLASSES, PlayerClassId, AVAILABLE_CHARACTER_SKINS } from '../game/rules';
 
@@ -187,40 +188,45 @@ export const TitlePagesOverlay: React.FC<TitlePageProps> = ({
     }
   };
 
-  return (
+  const overlayContent = (
     <div
       role="dialog"
       aria-modal="true"
       aria-label={meta.title}
-      className="fixed inset-0 z-50 bg-[#060914] text-[#ece8df] flex flex-col overflow-hidden"
+      className="pt-grain fixed inset-0 z-[80] flex flex-col overflow-hidden bg-pt-ink text-pt-ivory"
     >
-      {/* 1. Solid Obsidian Editorial Top Header */}
-      <header className="w-full border-b border-[#1f2636] bg-[#060914] shrink-0">
-        <div className="max-w-6xl mx-auto px-5 sm:px-8 py-4 flex flex-col gap-3">
+      {/* 1. Warm Basalt Editorial Top Header */}
+      <header className="w-full shrink-0 border-b border-pt-hairline bg-pt-basalt/95">
+        <div className="mx-auto flex max-w-6xl flex-col gap-3 px-5 pt-5 sm:px-8">
           <div className="flex items-center justify-between gap-4">
             <div className="min-w-0">
-              <p className="text-[11px] font-tech tracking-[0.2em] text-[#d4a24c] uppercase">
+              <p className="pt-kicker">
                 {meta.kicker}
               </p>
-              <h2 className="font-display text-lg sm:text-2xl font-bold text-[#ece8df] mt-0.5 truncate">
+              <h2 className="pt-heading-display mt-0.5 truncate text-lg font-bold sm:text-2xl">
                 {meta.title}
               </h2>
             </div>
 
             <button
               type="button"
-              onClick={() => onSelectTab('home')}
-              className="px-3.5 py-2 rounded-[4px] bg-[#0c101a] hover:bg-[#141a29] border border-[#2a3245] hover:border-[#d4a24c]/50 text-xs font-tech tracking-[0.14em] text-[#ece8df] uppercase transition-colors duration-150 cursor-pointer flex items-center gap-1.5 shrink-0"
+              aria-label="Đóng"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                onSelectTab('home');
+              }}
+              className="pt-btn-bronze relative z-10 shrink-0 cursor-pointer px-3.5 py-2 font-tech text-xs uppercase tracking-[0.14em]"
             >
-              <X className="w-3.5 h-3.5 text-[#d4a24c]" />
-              <span>Đóng</span>
+              <X className="pointer-events-none h-3.5 w-3.5 text-pt-brass-bright" />
+              <span className="pointer-events-none">Đóng</span>
             </button>
           </div>
 
           {/* Editorial Typographic Nav Tabs (No Pills) */}
           <nav
             aria-label="Mục lục cẩm nang Phá Trời"
-            className="flex items-center gap-5 sm:gap-7 overflow-x-auto pt-1 -mb-[17px]"
+            className="flex items-center gap-5 overflow-x-auto pt-1 sm:gap-7"
           >
             {(
               [
@@ -238,10 +244,10 @@ export const TitlePagesOverlay: React.FC<TitlePageProps> = ({
                   key={item.tab}
                   type="button"
                   onClick={() => onSelectTab(item.tab)}
-                  className={`pb-3 text-xs font-tech tracking-[0.16em] uppercase whitespace-nowrap border-b-2 transition-colors duration-150 cursor-pointer bg-transparent ${
+                  className={`pt-tactile cursor-pointer whitespace-nowrap border-b-2 bg-transparent pb-3 font-tech text-xs uppercase tracking-[0.16em] ${
                     isActive
-                      ? 'border-[#d4a24c] text-[#d4a24c] font-bold'
-                      : 'border-transparent text-[#8c8a84] hover:text-[#ece8df]'
+                      ? 'border-pt-brass font-bold text-pt-brass-bright'
+                      : 'border-transparent text-pt-ash-muted hover:text-pt-ivory'
                   }`}
                 >
                   {item.label}
@@ -252,10 +258,10 @@ export const TitlePagesOverlay: React.FC<TitlePageProps> = ({
         </div>
       </header>
 
-      {/* 2. Scrollable Editorial Body */}
+      {/* 2. Scrollable Open Editorial Body */}
       <main className="flex-1 overflow-y-auto">
-        <div className="max-w-6xl mx-auto px-5 sm:px-8 py-8 sm:py-10">
-          <p className="text-sm text-[#b5b0a4] max-w-2xl leading-relaxed mb-8 font-sans-vn">
+        <div className="mx-auto max-w-6xl px-5 py-8 sm:px-8 sm:py-11">
+          <p className="mb-9 max-w-2xl font-sans-vn text-sm leading-relaxed text-pt-ash">
             {meta.subtitle}
           </p>
 
@@ -264,82 +270,113 @@ export const TitlePagesOverlay: React.FC<TitlePageProps> = ({
           {/* ============================================================== */}
           {activeTab === 'chronicle' && (
             <div className="space-y-8">
-              <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-[#1f2636] text-xs font-tech tracking-[0.14em] uppercase text-[#8c8a84]">
+              <div className="flex flex-wrap items-center justify-between gap-4 border-b border-pt-hairline pb-4 font-tech text-xs uppercase tracking-[0.14em] text-pt-ash-muted">
                 <span>
                   TỔNG SỐ TẦNG TRỜI ĐÃ VỠ:{' '}
-                  <strong className="text-[#d4a24c]">{normalizedChronicles.length}</strong>
+                  <strong className="pt-numeral text-pt-brass-bright">{normalizedChronicles.length}</strong>
                 </span>
-                <span>NGUỒN DỮ LIỆU: CLOUDFLARE D1 · PHATROI.COM</span>
+                <span>BIÊN NIÊN SỬ TRỰC TIẾP · PHATROI.COM</span>
               </div>
 
               {isChroniclesLoading ? (
-                <div className="py-16 border border-[#1f2636] rounded-[6px] bg-[#0c101a] px-6 text-left">
-                  <p className="text-xs font-tech tracking-[0.18em] text-[#d4a24c] uppercase">
+                <div className="pt-hairline-y px-2 py-16 text-left">
+                  <p className="pt-kicker">
                     ĐANG TRA CỨU BIA ĐÁ THIÊN ĐẠO...
                   </p>
-                  <p className="text-sm text-[#8c8a84] mt-2">
+                  <p className="mt-2 text-sm text-pt-ash">
                     Đồng bộ lịch sử sụp đổ các tầng Mái Vòm từ máy chủ toàn cầu.
                   </p>
                 </div>
               ) : normalizedChronicles.length === 0 ? (
-                <div className="border border-[#1f2636] rounded-[6px] bg-[#0c101a] p-6 sm:p-8 max-w-3xl">
-                  <p className="text-[11px] font-tech tracking-[0.2em] text-[#d4a24c] uppercase">
-                    KỶ NGUYÊN MỞ MÀN · TẦNG I CHƯA SỤP ĐỔ
-                  </p>
-                  <h3 className="font-display text-xl sm:text-2xl font-bold text-[#ece8df] mt-2">
-                    Trang Sử Ký Đầu Tiên Đang Chờ Người Khắc Tên
-                  </h3>
-                  <p className="text-sm text-[#b5b0a4] leading-relaxed mt-3">
-                    Hiện chưa có tầng Mái Vòm nào vỡ hoàn toàn trong mùa giải này. Người chơi tung
-                    nhát búa đưa HP Vòm Trời về 0 sẽ được khắc tên vĩnh viễn cùng Tông Môn dẫn đầu
-                    vào biên niên sử toàn máy chủ.
-                  </p>
-                  <div className="mt-6">
-                    <button
-                      type="button"
-                      onClick={onStartGame}
-                      className="px-5 py-2.5 rounded-[4px] bg-[#d4a24c] hover:bg-[#e6be72] text-[#060914] text-xs font-tech font-bold tracking-[0.15em] uppercase transition-colors duration-150 cursor-pointer inline-flex items-center gap-2"
-                    >
-                      <span>Vào Drop #01 · Giáng Búa Ngay</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </button>
+                <div className="pt-hairline-y grid grid-cols-1 items-start gap-8 py-9 sm:py-11 lg:grid-cols-12 lg:gap-12">
+                  <div className="space-y-4 lg:col-span-7">
+                    <p className="pt-kicker">
+                      KỶ NGUYÊN MỞ MÀN · TẦNG I CHƯA SỤP ĐỔ
+                    </p>
+                    <h3 className="pt-heading-display text-2xl font-bold leading-snug sm:text-3xl">
+                      Trang Sử Ký Đầu Tiên Đang Chờ Người Khắc Tên
+                    </h3>
+                    <p className="max-w-xl text-sm leading-relaxed text-pt-ash">
+                      Hiện chưa có tầng Mái Vòm nào vỡ hoàn toàn trong mùa giải này. Người chơi tung
+                      nhát búa đưa HP Vòm Trời về 0 sẽ được khắc tên vĩnh viễn cùng Tông Môn dẫn đầu
+                      vào biên niên sử toàn máy chủ.
+                    </p>
+                    <div className="pt-3">
+                      <button
+                        type="button"
+                        onClick={onStartGame}
+                        className="pt-btn-brass cursor-pointer px-5 py-2.5 font-tech text-xs uppercase tracking-[0.15em]"
+                      >
+                        <span>Vào Drop #01 · Giáng Búa Ngay</span>
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
                   </div>
+
+                  <aside className="space-y-4 lg:col-span-5 lg:border-l lg:border-pt-hairline lg:pl-9">
+                    <p className="pt-kicker">
+                      QUY ƯỚC KHẮC BIA SỬ KÝ
+                    </p>
+                    <ol className="divide-y divide-pt-hairline-subtle border-t border-pt-hairline text-xs sm:text-sm">
+                      <li className="flex gap-3.5 py-3.5">
+                        <span className="pt-numeral shrink-0 text-pt-brass">01</span>
+                        <span className="leading-relaxed text-pt-ash">
+                          <strong className="font-medium text-pt-ivory-bright">Nhát búa kết liễu:</strong>{' '}
+                          Lưu danh thợ rèn đánh sập điểm HP cuối cùng của từng tầng Mái Vòm.
+                        </span>
+                      </li>
+                      <li className="flex gap-3.5 py-3.5">
+                        <span className="pt-numeral shrink-0 text-pt-brass">02</span>
+                        <span className="leading-relaxed text-pt-ash">
+                          <strong className="font-medium text-pt-ivory-bright">Tông môn dẫn đầu:</strong>{' '}
+                          Ghi nhận đại phường có tổng sát thương cống hiến cao nhất toàn chiến dịch.
+                        </span>
+                      </li>
+                      <li className="flex gap-3.5 py-3.5">
+                        <span className="pt-numeral shrink-0 text-pt-brass">03</span>
+                        <span className="leading-relaxed text-pt-ash">
+                          <strong className="font-medium text-pt-ivory-bright">Bia đá vĩnh viễn:</strong>{' '}
+                          Mỗi tầng trời sụp đổ tự động mở ra một chương biên niên mới không thể xóa bỏ.
+                        </span>
+                      </li>
+                    </ol>
+                  </aside>
                 </div>
               ) : (
-                <div className="divide-y divide-[#1f2636] border-t border-b border-[#1f2636]">
+                <div className="pt-hairline-y divide-y divide-pt-hairline-subtle">
                   {normalizedChronicles.map((item, idx) => (
                     <article
                       key={item.id ?? idx}
-                      className="py-6 grid grid-cols-1 md:grid-cols-12 gap-4 items-start"
+                      className="grid grid-cols-1 items-start gap-5 py-7 md:grid-cols-12"
                     >
-                      <div className="md:col-span-3 space-y-1">
-                        <p className="text-[11px] font-tech tracking-[0.18em] text-[#d4a24c] uppercase">
+                      <div className="space-y-1 md:col-span-3">
+                        <p className="pt-kicker">
                           BIÊN NIÊN #{String(item.id).padStart(2, '0')} · TẦNG {item.vaultId}
                         </p>
-                        <h3 className="font-display text-lg font-bold text-[#ece8df]">
+                        <h3 className="pt-heading-display text-lg font-bold">
                           {item.vaultName}
                         </h3>
-                        <p className="text-xs font-tech text-[#7e7c76]">
+                        <p className="pt-numeral text-xs text-pt-ash-muted">
                           {formatChronicleDate(item.shatteredAt)}
                         </p>
                       </div>
 
                       <div className="md:col-span-6">
-                        <p className="font-serif-vn italic text-sm sm:text-base text-[#ece8df]/95 leading-relaxed">
+                        <p className="pt-prose-vn text-sm italic sm:text-base">
                           “{item.chronicleText}”
                         </p>
                       </div>
 
-                      <div className="md:col-span-3 space-y-1.5 text-xs font-tech md:text-right">
-                        <p className="text-[#8c8a84]">
+                      <div className="space-y-1.5 font-tech text-xs md:col-span-3 md:text-right">
+                        <p className="text-pt-ash-muted">
                           KẾT LIỄU:{' '}
-                          <span className="text-[#ece8df] font-semibold">{item.lastHitPlayer}</span>
+                          <span className="font-semibold text-pt-ivory-bright">{item.lastHitPlayer}</span>
                         </p>
-                        <p className="text-[#8c8a84]">
+                        <p className="text-pt-ash-muted">
                           TÔNG MÔN DẪN ĐẦU:{' '}
-                          <span className="text-[#d4a24c] font-semibold">{item.topGuild}</span>
+                          <span className="font-semibold text-pt-brass-bright">{item.topGuild}</span>
                         </p>
-                        <p className="text-[#7e7c76]">
+                        <p className="pt-numeral text-pt-ash-muted">
                           {item.totalContributors.toLocaleString('vi-VN')} thợ rèn góp lực
                         </p>
                       </div>
@@ -354,15 +391,15 @@ export const TitlePagesOverlay: React.FC<TitlePageProps> = ({
           {/* TAB: STREAMER LIVE GUIDE (TIKTOK LIVE 9:16) */}
           {/* ============================================================== */}
           {activeTab === 'streamer' && (
-            <div className="space-y-10">
-              {/* Quick Launch + URL Copy Ledger */}
-              <div className="border border-[#d4a24c]/30 rounded-[6px] bg-[#0c101a] p-6 sm:p-8 space-y-6">
-                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[#1f2636] pb-5">
+            <div className="space-y-11">
+              {/* Open Editorial Launch + URL Copy Ledger */}
+              <div className="pt-hairline-y space-y-6 py-7">
+                <div className="flex flex-col justify-between gap-4 border-b border-pt-hairline-subtle pb-5 md:flex-row md:items-center">
                   <div>
-                    <p className="text-[11px] font-tech tracking-[0.2em] text-[#c85a2b] uppercase font-bold">
+                    <p className="font-tech text-[11px] font-bold uppercase tracking-[0.2em] text-pt-cinnabar-bright">
                       SẴN SÀNG PHÁT SÓNG · 1080 × 1920 VERTICAL
                     </p>
-                    <h3 className="font-display text-xl sm:text-2xl font-bold text-[#ece8df] mt-1">
+                    <h3 className="pt-heading-display mt-1 text-xl font-bold sm:text-2xl">
                       Biến Phiên TikTok LIVE Thành Chiến Trường Phá Trời
                     </h3>
                   </div>
@@ -371,50 +408,50 @@ export const TitlePagesOverlay: React.FC<TitlePageProps> = ({
                     <button
                       type="button"
                       onClick={onOpenLiveMode}
-                      className="px-5 py-2.5 rounded-[4px] bg-[#d4a24c] hover:bg-[#e6be72] text-[#060914] text-xs font-tech font-bold tracking-[0.15em] uppercase transition-colors duration-150 cursor-pointer inline-flex items-center gap-2 shrink-0 self-start md:self-auto"
+                      className="pt-btn-brass shrink-0 cursor-pointer self-start px-5 py-2.5 font-tech text-xs uppercase tracking-[0.15em] md:self-auto"
                     >
-                      <Radio className="w-4 h-4" />
+                      <Radio className="h-4 w-4" />
                       <span>Mở Chế Độ Live 9:16</span>
                     </button>
                   )}
                 </div>
 
                 {/* Copyable OBS URLs */}
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                  <div className="border border-[#1f2636] rounded-[4px] bg-[#060914] p-4 space-y-2">
+                <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+                  <div className="space-y-2 border-l-2 border-pt-brass bg-pt-basalt/80 px-4 py-3.5">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] font-tech tracking-[0.16em] text-[#d4a24c] uppercase">
+                      <span className="font-tech text-[11px] uppercase tracking-[0.16em] text-pt-brass">
                         URL OBS THỰC CHIẾN (QUA TIKTOK-BRIDGE)
                       </span>
                       <button
                         type="button"
                         onClick={() => handleCopyUrl(obsLiveUrl, 'obs')}
-                        className="text-[11px] font-tech text-[#ece8df] hover:text-[#d4a24c] inline-flex items-center gap-1 cursor-pointer bg-transparent border-none p-0"
+                        className="inline-flex cursor-pointer items-center gap-1 border-none bg-transparent p-0 font-tech text-[11px] text-pt-ivory hover:text-pt-brass-bright"
                       >
-                        {copiedKey === 'obs' ? <Check className="w-3.5 h-3.5 text-[#d4a24c]" /> : <Copy className="w-3.5 h-3.5" />}
+                        {copiedKey === 'obs' ? <Check className="h-3.5 w-3.5 text-pt-brass-bright" /> : <Copy className="h-3.5 w-3.5" />}
                         <span>{copiedKey === 'obs' ? 'Đã chép' : 'Sao chép'}</span>
                       </button>
                     </div>
-                    <code className="block text-xs font-mono text-[#b5b0a4] break-all select-text">
+                    <code className="block select-text break-all font-mono text-xs text-pt-ash">
                       {obsLiveUrl}
                     </code>
                   </div>
 
-                  <div className="border border-[#1f2636] rounded-[4px] bg-[#060914] p-4 space-y-2">
+                  <div className="space-y-2 border-l-2 border-pt-hairline-strong bg-pt-basalt/80 px-4 py-3.5">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] font-tech tracking-[0.16em] text-[#8c8a84] uppercase">
+                      <span className="font-tech text-[11px] uppercase tracking-[0.16em] text-pt-ash">
                         URL CHẠY THỬ DEMO SIMULATOR (KHÔNG CẦN LIVE)
                       </span>
                       <button
                         type="button"
                         onClick={() => handleCopyUrl(obsDemoUrl, 'demo')}
-                        className="text-[11px] font-tech text-[#ece8df] hover:text-[#d4a24c] inline-flex items-center gap-1 cursor-pointer bg-transparent border-none p-0"
+                        className="inline-flex cursor-pointer items-center gap-1 border-none bg-transparent p-0 font-tech text-[11px] text-pt-ivory hover:text-pt-brass-bright"
                       >
-                        {copiedKey === 'demo' ? <Check className="w-3.5 h-3.5 text-[#d4a24c]" /> : <Copy className="w-3.5 h-3.5" />}
+                        {copiedKey === 'demo' ? <Check className="h-3.5 w-3.5 text-pt-brass-bright" /> : <Copy className="h-3.5 w-3.5" />}
                         <span>{copiedKey === 'demo' ? 'Đã chép' : 'Sao chép'}</span>
                       </button>
                     </div>
-                    <code className="block text-xs font-mono text-[#b5b0a4] break-all select-text">
+                    <code className="block select-text break-all font-mono text-xs text-pt-ash">
                       {obsDemoUrl}
                     </code>
                   </div>
@@ -422,7 +459,7 @@ export const TitlePagesOverlay: React.FC<TitlePageProps> = ({
               </div>
 
               {/* 3-Step Setup Flow */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <div className="grid grid-cols-1 gap-7 md:grid-cols-3">
                 {[
                   {
                     step: 'BƯỚC 01',
@@ -440,22 +477,22 @@ export const TitlePagesOverlay: React.FC<TitlePageProps> = ({
                     body: 'Giao diện giữ trống 35% phía dưới để không bị khung chat TikTok che khuất. Cứ 180 giây tự kích hoạt 30s Thiên Kiếp Phá Giáp x3 giữ chân người xem.',
                   },
                 ].map((s) => (
-                  <div key={s.step} className="border-t border-[#d4a24c]/35 pt-4 space-y-2">
-                    <p className="text-[11px] font-tech tracking-[0.2em] text-[#d4a24c] uppercase">
+                  <div key={s.step} className="space-y-2 border-t border-pt-hairline-strong pt-4">
+                    <p className="pt-kicker">
                       {s.step}
                     </p>
-                    <h4 className="font-display text-lg font-bold text-[#ece8df]">{s.title}</h4>
-                    <p className="text-xs sm:text-sm text-[#b5b0a4] leading-relaxed">{s.body}</p>
+                    <h4 className="pt-heading-display text-lg font-bold">{s.title}</h4>
+                    <p className="text-xs leading-relaxed text-pt-ash sm:text-sm">{s.body}</p>
                   </div>
                 ))}
               </div>
 
               {/* Viewer Command Mapping Table */}
               <div className="space-y-3">
-                <h4 className="text-xs font-tech font-bold tracking-[0.18em] text-[#d4a24c] uppercase">
+                <h4 className="pt-kicker">
                   BẢNG QUY ĐỔI TƯƠNG TÁC KHÁN GIẢ TRÊN PHIÊN LIVE
                 </h4>
-                <div className="border-t border-b border-[#1f2636] divide-y divide-[#1f2636] text-xs sm:text-sm">
+                <div className="pt-hairline-y divide-y divide-pt-hairline-subtle text-xs sm:text-sm">
                   {[
                     {
                       input: 'Gõ 1 / 2 / 3 / 4',
@@ -476,12 +513,12 @@ export const TitlePagesOverlay: React.FC<TitlePageProps> = ({
                   ].map((row) => (
                     <div
                       key={row.input}
-                      className="py-3.5 grid grid-cols-1 sm:grid-cols-12 gap-2 sm:gap-4"
+                      className="grid grid-cols-1 gap-2 py-3.5 sm:grid-cols-12 sm:gap-4"
                     >
-                      <div className="sm:col-span-4 font-tech font-semibold text-[#ece8df]">
+                      <div className="font-tech font-semibold text-pt-ivory-bright sm:col-span-4">
                         {row.input}
                       </div>
-                      <div className="sm:col-span-8 text-[#b5b0a4]">{row.action}</div>
+                      <div className="text-pt-ash sm:col-span-8">{row.action}</div>
                     </div>
                   ))}
                 </div>
@@ -493,15 +530,15 @@ export const TitlePagesOverlay: React.FC<TitlePageProps> = ({
           {/* TAB: THẾ GIỚI (WORLD & LORE) */}
           {/* ============================================================== */}
           {activeTab === 'world' && (
-            <div className="space-y-10">
-              <div className="border-l-2 border-[#d4a24c] pl-5 sm:pl-6 max-w-3xl space-y-2">
-                <p className="text-[11px] font-tech tracking-[0.2em] text-[#d4a24c] uppercase">
+            <div className="space-y-11">
+              <div className="max-w-3xl space-y-2 border-l-2 border-pt-brass pl-5 sm:pl-6">
+                <p className="pt-kicker">
                   BIÊN ĐẠO THÁI CỔ
                 </p>
-                <h3 className="font-display text-xl sm:text-2xl font-bold text-[#ece8df]">
+                <h3 className="pt-heading-display text-xl font-bold sm:text-2xl">
                   Đại Lò Rèn Vạn Cổ &amp; Mái Vòm Phong Ấn
                 </h3>
-                <p className="text-sm text-[#b5b0a4] leading-relaxed">
+                <p className="text-sm leading-relaxed text-pt-ash">
                   Từ thời Thái Cổ, bầu trời không phải là hư vô mà là một Mái Vòm Phong Ấn giam cầm
                   nhiệt lực nhân gian. Trên đỉnh núi Bất Chu, vạn thợ rèn tề tựu quanh Vạn Cổ Đúc
                   Thần Đài — hội tụ hàng ngàn nhát búa trực tuyến cùng lúc để làm nứt vỡ từng tầng
@@ -511,10 +548,10 @@ export const TitlePagesOverlay: React.FC<TitlePageProps> = ({
 
               {/* 6 Sky States */}
               <div className="space-y-4">
-                <h4 className="text-xs font-tech font-bold tracking-[0.18em] text-[#d4a24c] uppercase">
+                <h4 className="pt-kicker">
                   LỤC TRỌNG THIÊN ĐẠO · 6 TRẠNG THÁI VÒM TRỜI
                 </h4>
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3">
+                <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-6">
                   {[
                     { id: 1, name: 'Sơ Khởi', desc: 'Phong ấn nguyên vẹn', pct: '100% HP', file: 'sky_state_1_pristine.webp' },
                     { id: 2, name: 'Rạn Nứt', desc: 'Tia lôi quang đầu tiên', pct: '80% HP', file: 'sky_state_2_incipient.webp' },
@@ -525,24 +562,24 @@ export const TitlePagesOverlay: React.FC<TitlePageProps> = ({
                   ].map((s) => (
                     <div
                       key={s.id}
-                      className="rounded-[6px] border border-[#1f2636] bg-[#0c101a] p-2.5 flex flex-col gap-2"
+                      className="flex flex-col gap-2.5 border-t border-pt-hairline pt-3"
                     >
-                      <div className="aspect-[4/3] rounded-[4px] overflow-hidden bg-[#060914] relative">
+                      <div className="relative aspect-[4/3] overflow-hidden rounded-[4px] bg-pt-stone-deep">
                         <img
                           src={`${cleanBase}assets/art/sky_states/${s.file}`}
                           alt={`Tầng ${s.id}: ${s.name}`}
                           loading="lazy"
-                          className="w-full h-full object-cover scale-125"
+                          className="h-full w-full scale-125 object-cover"
                         />
-                        <span className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded-[3px] bg-[#060914]/90 text-[10px] font-tech font-bold text-[#d4a24c]">
+                        <span className="pt-numeral absolute bottom-1 right-1 rounded-[3px] bg-pt-ink/90 px-1.5 py-0.5 text-[10px] font-bold text-pt-brass-bright">
                           {s.pct}
                         </span>
                       </div>
                       <div>
-                        <h5 className="text-xs font-bold text-[#ece8df] font-tech">
+                        <h5 className="font-tech text-xs font-bold text-pt-ivory-bright">
                           {String(s.id).padStart(2, '0')} · {s.name}
                         </h5>
-                        <p className="text-[11px] text-[#8c8a84] mt-0.5 leading-snug">{s.desc}</p>
+                        <p className="mt-0.5 text-[11px] leading-snug text-pt-ash-muted">{s.desc}</p>
                       </div>
                     </div>
                   ))}
@@ -551,10 +588,10 @@ export const TitlePagesOverlay: React.FC<TitlePageProps> = ({
 
               {/* 4 Sacred Blacksmith Guilds */}
               <div className="space-y-4">
-                <h4 className="text-xs font-tech font-bold tracking-[0.18em] text-[#d4a24c] uppercase">
+                <h4 className="pt-kicker">
                   TỨ ĐẠI THÁNH ĐỊA RÈN BÚA NHÂN GIAN
                 </h4>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 gap-x-8 gap-y-6 sm:grid-cols-2">
                   {[
                     {
                       code: '01 · LÔI ĐÌNH TÔNG',
@@ -579,13 +616,13 @@ export const TitlePagesOverlay: React.FC<TitlePageProps> = ({
                   ].map((g) => (
                     <div
                       key={g.code}
-                      className="rounded-[6px] border border-[#1f2636] bg-[#0c101a] p-5 space-y-1.5"
+                      className="space-y-1.5 border-t border-pt-hairline pt-4"
                     >
-                      <p className="text-[11px] font-tech tracking-[0.16em] text-[#d4a24c] uppercase">
+                      <p className="pt-kicker">
                         {g.code}
                       </p>
-                      <h5 className="font-display text-lg font-bold text-[#ece8df]">{g.name}</h5>
-                      <p className="text-xs sm:text-sm text-[#b5b0a4] leading-relaxed">{g.desc}</p>
+                      <h5 className="pt-heading-display text-lg font-bold">{g.name}</h5>
+                      <p className="text-xs leading-relaxed text-pt-ash sm:text-sm">{g.desc}</p>
                     </div>
                   ))}
                 </div>
@@ -597,16 +634,16 @@ export const TitlePagesOverlay: React.FC<TitlePageProps> = ({
           {/* TAB: NHÂN VẬT (CHARACTERS & WARDROBE) */}
           {/* ============================================================== */}
           {activeTab === 'character' && (
-            <div className="space-y-6">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1f2636] pb-4">
-                <div className="inline-flex rounded-[4px] border border-[#1f2636] bg-[#0c101a] p-0.5">
+            <div className="space-y-7">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-pt-hairline pb-4">
+                <div className="inline-flex rounded-[5px] border border-pt-hairline bg-pt-basalt p-0.5">
                   <button
                     type="button"
                     onClick={() => setCharacterViewMode('sects')}
-                    className={`px-3.5 py-1.5 rounded-[3px] text-xs font-tech font-bold tracking-[0.12em] uppercase transition-colors duration-150 cursor-pointer ${
+                    className={`pt-tactile cursor-pointer rounded-[4px] px-3.5 py-1.5 font-tech text-xs font-bold uppercase tracking-[0.12em] ${
                       characterViewMode === 'sects'
-                        ? 'bg-[#d4a24c] text-[#060914]'
-                        : 'text-[#8c8a84] hover:text-[#ece8df]'
+                        ? 'bg-pt-brass text-pt-ink'
+                        : 'text-pt-ash hover:text-pt-ivory'
                     }`}
                   >
                     Tứ Đại Môn Phái (Q W E R)
@@ -614,17 +651,17 @@ export const TitlePagesOverlay: React.FC<TitlePageProps> = ({
                   <button
                     type="button"
                     onClick={() => setCharacterViewMode('wardrobe')}
-                    className={`px-3.5 py-1.5 rounded-[3px] text-xs font-tech font-bold tracking-[0.12em] uppercase transition-colors duration-150 cursor-pointer ${
+                    className={`pt-tactile cursor-pointer rounded-[4px] px-3.5 py-1.5 font-tech text-xs font-bold uppercase tracking-[0.12em] ${
                       characterViewMode === 'wardrobe'
-                        ? 'bg-[#d4a24c] text-[#060914]'
-                        : 'text-[#8c8a84] hover:text-[#ece8df]'
+                        ? 'bg-pt-brass text-pt-ink'
+                        : 'text-pt-ash hover:text-pt-ivory'
                     }`}
                   >
                     Chiến Giáp
                   </button>
                 </div>
 
-                <span className="text-xs font-tech text-[#8c8a84]">
+                <span className="font-tech text-xs text-pt-ash-muted">
                   {characterViewMode === 'sects'
                     ? 'Chọn môn phái để tra cứu 4 chiêu thức Q W E R'
                     : 'Trang phục rèn búa đã hoàn thiện trong Drop #01'}
@@ -632,8 +669,8 @@ export const TitlePagesOverlay: React.FC<TitlePageProps> = ({
               </div>
 
               {characterViewMode === 'sects' && (
-                <div className="space-y-5">
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div className="space-y-6">
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                     {(Object.keys(PLAYER_CLASSES) as PlayerClassId[]).map((cId) => {
                       const cls = PLAYER_CLASSES[cId];
                       const isSelected = selectedClassId === cId;
@@ -642,16 +679,16 @@ export const TitlePagesOverlay: React.FC<TitlePageProps> = ({
                           key={cId}
                           type="button"
                           onClick={() => setSelectedClassId(cId)}
-                          className={`p-3.5 rounded-[6px] border text-left cursor-pointer transition-colors duration-150 ${
+                          className={`pt-tactile cursor-pointer rounded-[5px] border p-3.5 text-left ${
                             isSelected
-                              ? 'bg-[#121826] border-[#d4a24c] text-[#ece8df]'
-                              : 'bg-[#0c101a] border-[#1f2636] text-[#b5b0a4] hover:border-[#364159]'
+                              ? 'border-pt-brass bg-pt-stone-hover text-pt-ivory-bright'
+                              : 'border-pt-hairline bg-pt-basalt text-pt-ash hover:border-pt-hairline-strong hover:bg-pt-stone'
                           }`}
                         >
-                          <p className="text-xs font-tech font-bold tracking-wider uppercase text-[#ece8df] truncate">
+                          <p className="truncate font-tech text-xs font-bold uppercase tracking-wider text-pt-ivory-bright">
                             {cls.name}
                           </p>
-                          <p className="text-[11px] text-[#d4a24c] font-tech mt-0.5 truncate">
+                          <p className="mt-0.5 truncate font-tech text-[11px] text-pt-brass">
                             {cls.sectTitle.split('·')[0].trim()}
                           </p>
                         </button>
@@ -662,44 +699,44 @@ export const TitlePagesOverlay: React.FC<TitlePageProps> = ({
                   {(() => {
                     const cls = PLAYER_CLASSES[selectedClassId];
                     return (
-                      <div className="rounded-[6px] border border-[#1f2636] bg-[#0c101a] p-5 sm:p-6 space-y-5">
-                        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-[#1f2636] pb-4">
+                      <div className="pt-hairline-y space-y-6 py-6">
+                        <div className="flex flex-col justify-between gap-3 border-b border-pt-hairline-subtle pb-4 md:flex-row md:items-center">
                           <div>
-                            <h3 className="font-display text-xl font-bold text-[#d4a24c]">
+                            <h3 className="pt-heading-display text-xl font-bold text-pt-brass-bright">
                               {cls.name} · {cls.sectTitle}
                             </h3>
-                            <p className="font-serif-vn italic text-sm text-[#b5b0a4] mt-1">
+                            <p className="pt-prose-vn mt-1 text-sm italic text-pt-ash">
                               “{cls.motto}”
                             </p>
                           </div>
-                          <span className="text-xs font-tech tracking-[0.14em] uppercase text-[#ece8df] border border-[#2a3245] bg-[#060914] px-3 py-1.5 rounded-[4px] self-start md:self-auto">
+                          <span className="self-start border-l-2 border-pt-brass pl-3 font-tech text-xs uppercase tracking-[0.14em] text-pt-ivory md:self-auto">
                             Vũ khí: {cls.weaponName}
                           </span>
                         </div>
 
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
                           {(['Q', 'W', 'E', 'R'] as const).map((key) => {
                             const sk = cls.skills[key];
                             return (
                               <div
                                 key={key}
-                                className="rounded-[4px] border border-[#1f2636] bg-[#060914] p-3.5 flex flex-col justify-between gap-3"
+                                className="flex flex-col justify-between gap-3 border-t border-pt-hairline pt-3.5"
                               >
                                 <div className="space-y-1.5">
-                                  <div className="flex items-center justify-between text-[11px] font-tech">
-                                    <span className="px-2 py-0.5 rounded-[3px] bg-[#d4a24c]/15 border border-[#d4a24c]/40 text-[#d4a24c] font-bold">
+                                  <div className="flex items-center justify-between font-tech text-[11px]">
+                                    <span className="rounded-[3px] border border-pt-hairline-strong bg-pt-stone px-2 py-0.5 font-bold text-pt-brass-bright">
                                       PHÍM {key}
                                     </span>
-                                    <span className="text-[#7e7c76]">{sk.typeTitle}</span>
+                                    <span className="text-pt-ash-muted">{sk.typeTitle}</span>
                                   </div>
-                                  <h5 className="text-sm font-bold text-[#ece8df] font-tech">
+                                  <h5 className="font-tech text-sm font-bold text-pt-ivory-bright">
                                     {sk.name}
                                   </h5>
-                                  <p className="text-xs text-[#b5b0a4] leading-relaxed">
+                                  <p className="text-xs leading-relaxed text-pt-ash">
                                     {sk.description}
                                   </p>
                                 </div>
-                                <div className="text-[11px] font-tech text-[#8c8a84] pt-2 border-t border-[#1f2636] flex justify-between">
+                                <div className="pt-numeral flex justify-between border-t border-pt-hairline-subtle pt-2 text-[11px] text-pt-ash-muted">
                                   <span>Hồi: {sk.cooldownSec}s</span>
                                   <span>Overdrive: {sk.overdriveCost}</span>
                                 </div>
@@ -714,32 +751,32 @@ export const TitlePagesOverlay: React.FC<TitlePageProps> = ({
               )}
 
               {characterViewMode === 'wardrobe' && (
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-4xl">
+                <div className="grid max-w-4xl grid-cols-1 gap-6 sm:grid-cols-3">
                   {AVAILABLE_CHARACTER_SKINS.map((sk) => (
                     <div
                       key={sk.id}
-                      className="rounded-[6px] border border-[#1f2636] bg-[#0c101a] p-4 flex flex-col gap-3"
+                      className="flex flex-col gap-3 border-t border-pt-hairline pt-4"
                     >
-                      <div className="w-full aspect-[3/4] rounded-[4px] overflow-hidden bg-[#060914] relative border border-[#1f2636]">
+                      <div className="relative aspect-[3/4] w-full overflow-hidden rounded-[5px] border border-pt-hairline bg-pt-stone-deep">
                         <img
                           src={`${cleanBase}${sk.cardPath}`}
                           alt={sk.name}
                           loading="lazy"
-                          className="w-full h-full object-cover"
+                          className="h-full w-full object-cover"
                         />
-                        <span className="absolute top-2 left-2 px-2 py-0.5 rounded-[3px] bg-[#060914]/90 border border-[#d4a24c]/40 text-[10px] font-tech font-bold uppercase tracking-wider text-[#d4a24c]">
+                        <span className="absolute left-2 top-2 rounded-[3px] border border-pt-hairline-strong bg-pt-ink/90 px-2 py-0.5 font-tech text-[10px] font-bold uppercase tracking-wider text-pt-brass-bright">
                           {sk.rarity.replace('_', ' ')}
                         </span>
                       </div>
                       <div className="space-y-1">
-                        <h5 className="font-display text-base font-bold text-[#ece8df]">
+                        <h5 className="pt-heading-display text-base font-bold">
                           {sk.name}
                         </h5>
-                        <p className="text-[11px] font-tech text-[#d4a24c] uppercase tracking-wider">
+                        <p className="font-tech text-[11px] uppercase tracking-wider text-pt-brass">
                           {sk.sectTitle}
                         </p>
-                        <p className="text-xs text-[#b5b0a4] leading-relaxed">{sk.description}</p>
-                        <p className="text-[11px] font-tech text-[#ece8df] pt-2 border-t border-[#1f2636]">
+                        <p className="text-xs leading-relaxed text-pt-ash">{sk.description}</p>
+                        <p className="border-t border-pt-hairline-subtle pt-2 font-tech text-[11px] text-pt-ivory">
                           {sk.bonusStatText}
                         </p>
                       </div>
@@ -754,7 +791,7 @@ export const TitlePagesOverlay: React.FC<TitlePageProps> = ({
           {/* TAB: TÍNH NĂNG (GAMEPLAY MECHANICS) */}
           {/* ============================================================== */}
           {activeTab === 'features' && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6">
+            <div className="grid grid-cols-1 gap-x-10 gap-y-7 md:grid-cols-2">
               {[
                 {
                   num: '01',
@@ -784,7 +821,7 @@ export const TitlePagesOverlay: React.FC<TitlePageProps> = ({
                   num: '05',
                   meta: 'ĐỒNG BỘ THỜI GIAN THỰC',
                   title: 'Đấu Trường Đa Người Toàn Cầu',
-                  desc: 'Thợ rèn đang online xuất hiện đồng thời trên các tầng đài đá, tích lũy điểm cống hiến RCS và trừ máu nguyên tử trên máy chủ Cloudflare D1.',
+                  desc: 'Thợ rèn đang online xuất hiện đồng thời trên các tầng đài đá, tích lũy điểm cống hiến RCS và trừ máu nguyên tử trên máy chủ toàn cầu thời gian thực.',
                 },
                 {
                   num: '06',
@@ -793,12 +830,12 @@ export const TitlePagesOverlay: React.FC<TitlePageProps> = ({
                   desc: 'Đăng nhập Google một chạm để đồng bộ vĩnh viễn túi đồ và tiến độ rèn giữa di động và máy tính với 3 slot môn phái độc lập.',
                 },
               ].map((f) => (
-                <div key={f.num} className="border-t border-[#1f2636] pt-4 space-y-1.5">
-                  <p className="text-[11px] font-tech tracking-[0.18em] text-[#d4a24c] uppercase">
+                <div key={f.num} className="space-y-1.5 border-t border-pt-hairline pt-4">
+                  <p className="pt-kicker">
                     {f.num} · {f.meta}
                   </p>
-                  <h4 className="font-display text-lg font-bold text-[#ece8df]">{f.title}</h4>
-                  <p className="text-xs sm:text-sm text-[#b5b0a4] leading-relaxed">{f.desc}</p>
+                  <h4 className="pt-heading-display text-lg font-bold">{f.title}</h4>
+                  <p className="text-xs leading-relaxed text-pt-ash sm:text-sm">{f.desc}</p>
                 </div>
               ))}
             </div>
@@ -808,14 +845,14 @@ export const TitlePagesOverlay: React.FC<TitlePageProps> = ({
           {/* TAB: TIN TỨC (PATCH NOTES) */}
           {/* ============================================================== */}
           {activeTab === 'news' && (
-            <div className="divide-y divide-[#1f2636] border-t border-b border-[#1f2636] max-w-4xl">
+            <div className="pt-hairline-y max-w-4xl divide-y divide-pt-hairline-subtle">
               {[
                 {
                   version: 'v4.0 · PHATROI.COM INTERACTIVE DROPS HUB & TIKTOK LIVE 9:16',
                   date: '26/12/2026',
                   tag: 'MỚI NHẤT',
                   points: [
-                    'Ra mắt Trang chủ Interactive Drops Hub theo chuẩn Anti-AI Editorial, hiển thị máu Vòm Trời trực tiếp từ Cloudflare D1.',
+                    'Ra mắt Trang chủ Interactive Drops Hub hiển thị máu Vòm Trời trực tiếp theo thời gian thực.',
                     'Mở Cổng Streamer TikTok Live 9:16 hỗ trợ OBS Browser Source 1080×1920, Vùng an toàn cho khung chat TikTok và giả lập tương tác.',
                     'Khai trương Thiên Đạo Sử Ký lưu trữ vĩnh viễn lịch sử các tầng trời đã sụp đổ.',
                   ],
@@ -840,20 +877,20 @@ export const TitlePagesOverlay: React.FC<TitlePageProps> = ({
                   ],
                 },
               ].map((n) => (
-                <article key={n.version} className="py-6 space-y-3">
-                  <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1">
+                <article key={n.version} className="space-y-3 py-6">
+                  <div className="flex flex-col justify-between gap-1 sm:flex-row sm:items-baseline">
                     <div className="space-y-1">
-                      <span className="text-[11px] font-tech tracking-[0.18em] text-[#d4a24c] uppercase">
+                      <span className="pt-kicker">
                         {n.tag} · {n.date}
                       </span>
-                      <h4 className="font-display text-base sm:text-lg font-bold text-[#ece8df]">
+                      <h4 className="pt-heading-display text-base font-bold sm:text-lg">
                         {n.version}
                       </h4>
                     </div>
                   </div>
-                  <ul className="space-y-1.5 text-xs sm:text-sm text-[#b5b0a4] leading-relaxed">
+                  <ul className="space-y-1.5 text-xs leading-relaxed text-pt-ash sm:text-sm">
                     {n.points.map((pt, j) => (
-                      <li key={j} className="pl-4 relative before:content-['—'] before:absolute before:left-0 before:text-[#d4a24c]">
+                      <li key={j} className="relative pl-4 before:absolute before:left-0 before:text-pt-brass before:content-['—']">
                         {pt}
                       </li>
                     ))}
@@ -865,23 +902,28 @@ export const TitlePagesOverlay: React.FC<TitlePageProps> = ({
         </div>
       </main>
 
-      {/* 3. Solid Bottom Action Bar */}
-      <footer className="w-full border-t border-[#1f2636] bg-[#060914] shrink-0">
-        <div className="max-w-6xl mx-auto px-5 sm:px-8 py-3.5 flex items-center justify-between gap-4">
-          <span className="text-xs font-tech tracking-[0.12em] text-[#8c8a84] uppercase truncate">
+      {/* 3. Warm Basalt Bottom Action Bar */}
+      <footer className="w-full shrink-0 border-t border-pt-hairline bg-pt-basalt">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-3.5 sm:px-8">
+          <span className="truncate font-tech text-xs uppercase tracking-[0.12em] text-pt-ash-muted">
             PHÁ TRỜI · {meta.title}
           </span>
 
           <button
             type="button"
             onClick={onStartGame}
-            className="px-5 py-2 rounded-[4px] bg-[#d4a24c] hover:bg-[#e6be72] text-[#060914] text-xs font-tech font-bold tracking-[0.15em] uppercase transition-colors duration-150 cursor-pointer inline-flex items-center gap-2 shrink-0"
+            className="pt-btn-brass shrink-0 cursor-pointer px-5 py-2 font-tech text-xs uppercase tracking-[0.15em]"
           >
-            <Play className="w-3.5 h-3.5 fill-current" />
+            <Play className="h-3.5 w-3.5 fill-current" />
             <span>Vào Drop #01</span>
           </button>
         </div>
       </footer>
     </div>
   );
+
+  if (typeof document !== 'undefined') {
+    return createPortal(overlayContent, document.body);
+  }
+  return overlayContent;
 };

@@ -89,8 +89,8 @@ const DecryptedOracleLine: React.FC<DecryptedOracleLineProps> = ({
     <p
       className={
         compact
-          ? 'font-serif-vn text-[12px] leading-[1.35] text-[#ede6d6] line-clamp-2'
-          : 'font-serif-vn text-[13px] sm:text-[14px] leading-[1.45] text-[#ede6d6]'
+          ? 'font-serif-vn text-[12.5px] leading-[1.48] text-pt-ivory line-clamp-2'
+          : 'font-serif-vn text-[13.5px] sm:text-[14px] leading-[1.55] text-pt-ivory'
       }
     >
       <span className="sr-only">{text}</span>
@@ -176,25 +176,27 @@ export const SkyOracleBanner: React.FC<SkyOracleBannerProps> = ({
       aria-live="polite"
       className={
         compact
-          ? 'w-full rounded-[4px] bg-[#060914] px-3 py-2 text-left'
-          : 'w-full rounded-[4px] bg-[#060914] px-4 py-2.5 text-left'
+          ? 'mt-2.5 w-full rounded-[5px] bg-pt-basalt/94 px-4 py-2.5 text-left shadow-[var(--pt-shadow-lift)]'
+          : 'mt-2.5 w-full rounded-[5px] bg-pt-basalt/95 px-4 py-3 text-left shadow-[var(--pt-shadow-lift)]'
       }
       style={{
-        border: `1px solid ${moodMeta.borderHex}`,
-        borderLeft: `3px solid ${moodMeta.accentHex}`,
+        borderTop: '1px solid var(--pt-hairline)',
+        borderBottom: '1px solid var(--pt-hairline)',
+        borderRight: '1px solid var(--pt-hairline-subtle)',
+        borderLeft: `2px solid ${moodMeta.accentHex}`,
       }}
     >
-      <div className="mb-1 flex items-center justify-between gap-2">
+      <div className="mb-1.5 flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
           <span
             aria-hidden="true"
-            className="inline-block h-[6px] w-[6px] shrink-0 rounded-[1px]"
+            className="inline-block h-[6px] w-[6px] shrink-0 rounded-[2px]"
             style={{ backgroundColor: moodMeta.accentHex }}
           />
           <span
             className={
               compact
-                ? 'truncate font-sans-vn text-[9px] font-semibold uppercase tracking-[0.14em]'
+                ? 'truncate font-sans-vn text-[9.5px] font-semibold uppercase tracking-[0.15em]'
                 : 'truncate font-sans-vn text-[10px] font-semibold uppercase tracking-[0.16em]'
             }
             style={{ color: moodMeta.accentHex }}
@@ -203,13 +205,13 @@ export const SkyOracleBanner: React.FC<SkyOracleBannerProps> = ({
           </span>
         </div>
 
-        <div className="flex shrink-0 items-center gap-2 font-tech text-[10px] tracking-[0.06em] text-[#9ba3b4]">
+        <div className="flex shrink-0 items-center gap-2 font-tech text-[10px] tracking-[0.06em] text-pt-ash">
           {!compact && oracle.targetName ? (
-            <span className="max-w-[160px] truncate text-[#c9bfa9]">
+            <span className="max-w-[160px] truncate text-pt-ivory/85">
               Đích danh: {oracle.targetName}
             </span>
           ) : null}
-          <span className="text-[#858e9f]">
+          <span className="text-pt-ash-muted">
             {oracle.vaultName} · {clampedHpPct}%
           </span>
         </div>

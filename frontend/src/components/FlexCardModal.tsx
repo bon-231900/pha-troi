@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Check, Copy, Download, X } from 'lucide-react';
 import {
   FLEX_CARD_FORMATS,
@@ -98,8 +99,8 @@ export const FlexCardModal: React.FC<FlexCardModalProps> = ({
     [playerName, guildName, sectId, totalDamage, forgeLevel, rankLabel, serverRank, parries, relicCount, vaultName]
   );
 
-  // Render live Canvas 2D preview whenever modal opens or inputs/format change
-  useEffect(() => {
+  // Render live Canvas 2D preview immediately whenever modal opens or inputs/format change
+  useLayoutEffect(() => {
     if (!isOpen || !canvasRef.current) return;
     try {
       renderFlexCardCanvas(model, format, canvasRef.current, portrait ?? undefined);
@@ -133,7 +134,11 @@ export const FlexCardModal: React.FC<FlexCardModalProps> = ({
 
   const handleDownload = () => {
     try {
-      const filename = downloadFlexCardPng(model, format, canvasRef.current ?? undefined);
+      const target = canvasRef.current ?? undefined;
+      if (target) {
+        renderFlexCardCanvas(model, format, target, portrait ?? undefined);
+      }
+      const filename = downloadFlexCardPng(model, format, target);
       setDownloadedName(filename);
       window.setTimeout(() => setDownloadedName(null), 3200);
     } catch {
@@ -149,50 +154,56 @@ export const FlexCardModal: React.FC<FlexCardModalProps> = ({
     }
   };
 
-  return (
+  const modalContent = (
     <div
       role="dialog"
       aria-modal="true"
       aria-labelledby="flex-card-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#03050c]/88 p-3 sm:p-5"
+      className="fixed inset-0 z-[80] flex items-center justify-center bg-pt-ink/88 p-3 sm:p-5"
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
     >
-      <div className="flex max-h-[94dvh] w-full max-w-[920px] flex-col overflow-hidden rounded-[6px] border border-[#d4a24c]/35 bg-[#060914] text-[#f2ecdc]">
+      <div
+        onClick={(event) => event.stopPropagation()}
+        className="pt-modal-sheet pt-grain flex max-h-[94dvh] w-full max-w-[940px] flex-col overflow-hidden"
+      >
         {/* Editorial Modal Header */}
-        <header className="flex items-start justify-between gap-4 border-b border-[#d4a24c]/20 bg-[#090d1b] px-5 py-4">
+        <header className="flex items-start justify-between gap-4 border-b border-pt-hairline bg-pt-ink/55 px-6 py-5">
           <div className="min-w-0 text-left">
-            <p className="font-sans-vn text-[10px] font-semibold uppercase tracking-[0.18em] text-[#d4a24c]">
+            <p className="pt-kicker">
               PHÁ TRỜI · XUẤT THẺ SỬ KÝ THỢ RÈN
             </p>
             <h2
               id="flex-card-modal-title"
-              className="mt-0.5 font-display text-[20px] font-bold leading-tight text-[#f2ecdc] sm:text-[22px]"
+              className="pt-heading-display mt-1 text-[22px] font-bold leading-tight sm:text-[24px]"
             >
               {model.playerName}
             </h2>
-            <p className="mt-1 font-sans-vn text-[12px] text-[#9ba3b4]">
-              {model.guildName} · {model.sectLabel} · Ấn ký {model.sealCode}
+            <p className="mt-1 font-sans-vn text-[12px] text-pt-ash">
+              {model.guildName} · {model.sectLabel} · Ấn ký <span className="pt-numeral text-pt-brass">{model.sealCode}</span>
             </p>
           </div>
 
           <button
             type="button"
-            onClick={onClose}
+            onClick={(event) => {
+              event.stopPropagation();
+              onClose();
+            }}
             aria-label="Đóng cửa sổ thẻ Sử Ký"
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[4px] border border-[#d4a24c]/30 bg-[#0d1224] text-[#c9bfa9] transition-colors duration-150 hover:border-[#d4a24c] hover:text-[#f2ecdc]"
+            className="pt-btn-ghost flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center border border-pt-hairline hover:border-pt-brass"
           >
-            <X className="h-4 w-4" />
+            <X className="pointer-events-none h-4 w-4 text-pt-brass-bright" />
           </button>
         </header>
 
-        {/* Body: Live Preview (Left) + Controls & Share Caption (Right) */}
-        <div className="grid flex-1 grid-cols-1 gap-5 overflow-y-auto p-5 md:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
+        {/* Body: Live Preview (Left) + Open Editorial Controls (Right) */}
+        <div className="grid flex-1 grid-cols-1 gap-6 overflow-y-auto p-6 md:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
           {/* Canvas Live Preview Stage */}
-          <div className="flex flex-col items-center justify-center rounded-[4px] border border-[#d4a24c]/20 bg-[#04060e] p-4">
+          <div className="flex flex-col items-center justify-center rounded-[5px] border border-pt-hairline-subtle bg-pt-stone-deep p-5">
             {renderError ? (
-              <p className="font-sans-vn text-[13px] text-[#d9534f]">{renderError}</p>
+              <p className="font-sans-vn text-[13px] text-pt-cinnabar-bright">{renderError}</p>
             ) : (
               <div
                 className={
@@ -202,95 +213,108 @@ export const FlexCardModal: React.FC<FlexCardModalProps> = ({
                 }
               >
                 <canvas
+                  key={format}
                   ref={canvasRef}
+                  width={dims.width}
+                  height={dims.height}
+                  data-format={format}
+                  style={{ aspectRatio: `${dims.width} / ${dims.height}` }}
                   aria-label={`Bản xem trước Thẻ Sử Ký định dạng ${dims.aspectLabel}`}
                   className={
                     format === 'story'
-                      ? 'h-auto max-h-[56dvh] w-auto max-w-full rounded-[4px] border border-[#d4a24c]/35'
-                      : 'h-auto max-h-[52dvh] w-auto max-w-full rounded-[4px] border border-[#d4a24c]/35'
+                      ? 'h-auto max-h-[56dvh] w-auto max-w-full rounded-[4px] border border-pt-hairline-strong'
+                      : 'h-auto max-h-[52dvh] w-auto max-w-full rounded-[4px] border border-pt-hairline-strong'
                   }
                 />
               </div>
             )}
 
-            <p className="mt-3 font-tech text-[11px] uppercase tracking-[0.12em] text-[#858e9f]">
+            <p className="pt-numeral mt-3.5 text-[11px] uppercase tracking-[0.14em] text-pt-ash-muted">
               Độ phân giải xuất: {dims.width} × {dims.height} px ({dims.aspectLabel}) · PNG 2D
             </p>
           </div>
 
           {/* Right Editorial Controls */}
-          <div className="flex flex-col justify-between gap-5 text-left">
-            <div className="space-y-4">
+          <div className="flex flex-col justify-between gap-6 text-left">
+            <div className="space-y-5">
               {/* Format Toggle */}
               <div>
-                <p className="mb-2 font-sans-vn text-[11px] font-semibold uppercase tracking-[0.14em] text-[#9ba3b4]">
+                <p className="mb-2.5 font-sans-vn text-[11px] font-semibold uppercase tracking-[0.15em] text-pt-ash">
                   Chọn khổ ảnh chia sẻ
                 </p>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-2 gap-2.5">
                   <button
                     type="button"
-                    onClick={() => setFormat('story')}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      setFormat('story');
+                    }}
                     aria-pressed={format === 'story'}
+                    data-format-option="story"
                     className={
                       format === 'story'
-                        ? 'rounded-[4px] border border-[#d4a24c] bg-[#161c2e] px-3 py-2.5 text-left transition-colors duration-150'
-                        : 'rounded-[4px] border border-[#d4a24c]/25 bg-[#0a0f1d] px-3 py-2.5 text-left transition-colors duration-150 hover:border-[#d4a24c]/55'
+                        ? 'pt-tactile cursor-pointer rounded-[5px] border border-pt-brass bg-pt-stone-hover px-3.5 py-2.5 text-left'
+                        : 'pt-tactile cursor-pointer rounded-[5px] border border-pt-hairline bg-pt-stone-deep px-3.5 py-2.5 text-left hover:border-pt-hairline-strong hover:bg-pt-stone'
                     }
                   >
-                    <span className="block font-sans-vn text-[13px] font-semibold text-[#f2ecdc]">
+                    <span className="pointer-events-none block font-sans-vn text-[13px] font-semibold text-pt-ivory-bright">
                       Story 9:16
                     </span>
-                    <span className="mt-0.5 block font-tech text-[11px] text-[#9ba3b4]">
+                    <span className="pt-numeral pointer-events-none mt-0.5 block text-[11px] text-pt-ash">
                       1080×1920 · TikTok / IG
                     </span>
                   </button>
 
                   <button
                     type="button"
-                    onClick={() => setFormat('square')}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      setFormat('square');
+                    }}
                     aria-pressed={format === 'square'}
+                    data-format-option="square"
                     className={
                       format === 'square'
-                        ? 'rounded-[4px] border border-[#d4a24c] bg-[#161c2e] px-3 py-2.5 text-left transition-colors duration-150'
-                        : 'rounded-[4px] border border-[#d4a24c]/25 bg-[#0a0f1d] px-3 py-2.5 text-left transition-colors duration-150 hover:border-[#d4a24c]/55'
+                        ? 'pt-tactile cursor-pointer rounded-[5px] border border-pt-brass bg-pt-stone-hover px-3.5 py-2.5 text-left'
+                        : 'pt-tactile cursor-pointer rounded-[5px] border border-pt-hairline bg-pt-stone-deep px-3.5 py-2.5 text-left hover:border-pt-hairline-strong hover:bg-pt-stone'
                     }
                   >
-                    <span className="block font-sans-vn text-[13px] font-semibold text-[#f2ecdc]">
+                    <span className="pointer-events-none block font-sans-vn text-[13px] font-semibold text-pt-ivory-bright">
                       Square 1:1
                     </span>
-                    <span className="mt-0.5 block font-tech text-[11px] text-[#9ba3b4]">
+                    <span className="pt-numeral pointer-events-none mt-0.5 block text-[11px] text-pt-ash">
                       1080×1080 · FB / Threads
                     </span>
                   </button>
                 </div>
               </div>
 
-              {/* Editorial Summary Line */}
-              <div className="border-y border-[#d4a24c]/20 py-3 font-sans-vn text-[12px] leading-relaxed text-[#c9bfa9]">
+              {/* Open Editorial Summary Ledger (Hairline-only, no boxed container) */}
+              <div className="pt-hairline-y py-3.5 font-sans-vn text-[12px] leading-relaxed text-pt-ivory">
                 <div className="flex items-baseline justify-between gap-2">
-                  <span className="text-[#858e9f]">Tổng sát thương</span>
-                  <span className="font-tech text-[14px] font-semibold text-[#ead19c]">
+                  <span className="text-pt-ash-muted">Tổng sát thương</span>
+                  <span className="pt-numeral text-[15px] font-semibold text-pt-brass-bright">
                     {model.totalDamageFormatted}
                   </span>
                 </div>
-                <div className="mt-1.5 flex items-baseline justify-between gap-2">
-                  <span className="text-[#858e9f]">Lò Rèn · Thứ Hạng</span>
-                  <span className="font-tech text-[12px] text-[#f2ecdc]">
+                <div className="mt-2 flex items-baseline justify-between gap-2">
+                  <span className="text-pt-ash-muted">Lò Rèn · Thứ Hạng</span>
+                  <span className="pt-numeral text-[12px] text-pt-ivory">
                     {model.forgeLevelLabel} · {model.serverRankLabel}
                   </span>
                 </div>
-                <div className="mt-1.5 flex items-baseline justify-between gap-2">
-                  <span className="text-[#858e9f]">Mặt trận</span>
-                  <span className="truncate text-[#f2ecdc]">{model.vaultName}</span>
+                <div className="mt-2 flex items-baseline justify-between gap-2">
+                  <span className="text-pt-ash-muted">Mặt trận</span>
+                  <span className="truncate text-pt-ivory">{model.vaultName}</span>
                 </div>
               </div>
 
               {/* Share Caption Preview */}
               <div>
-                <p className="mb-1.5 font-sans-vn text-[11px] font-semibold uppercase tracking-[0.14em] text-[#9ba3b4]">
+                <p className="mb-2 font-sans-vn text-[11px] font-semibold uppercase tracking-[0.15em] text-pt-ash">
                   Lời khoe kèm link phatroi.com
                 </p>
-                <pre className="whitespace-pre-wrap rounded-[4px] border border-[#d4a24c]/20 bg-[#0a0f1d] p-3 font-sans-vn text-[11.5px] leading-[1.5] text-[#d6cebc]">
+                <pre className="whitespace-pre-wrap border-l-2 border-pt-brass/60 bg-pt-stone-deep/80 py-3 pl-3.5 pr-3 font-sans-vn text-[11.5px] leading-[1.6] text-pt-ivory/90">
                   {model.shareCaption}
                 </pre>
               </div>
@@ -302,7 +326,7 @@ export const FlexCardModal: React.FC<FlexCardModalProps> = ({
                 type="button"
                 onClick={handleDownload}
                 disabled={portrait === undefined || rankingPending || !!renderError}
-                className="flex w-full items-center justify-center gap-2 rounded-[4px] bg-[#d4a24c] px-4 py-3 font-sans-vn text-[13px] font-bold uppercase tracking-[0.08em] text-[#060914] transition-colors duration-150 hover:bg-[#e2b45e]"
+                className="pt-btn-brass w-full cursor-pointer px-4 py-3 font-sans-vn text-[13px] uppercase tracking-[0.08em] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <Download className="h-4 w-4" />
                 <span>{portrait === undefined ? 'Đang tải chân dung' : rankingPending ? 'Đang lấy thứ hạng' : downloadedName ? 'Đã tải ảnh PNG' : 'Tải Ảnh PNG'}</span>
@@ -311,14 +335,14 @@ export const FlexCardModal: React.FC<FlexCardModalProps> = ({
               <button
                 type="button"
                 onClick={() => void handleCopyCaption()}
-                className="flex w-full items-center justify-center gap-2 rounded-[4px] border border-[#d4a24c]/45 bg-[#0b1020] px-4 py-2.5 font-sans-vn text-[13px] font-semibold text-[#f2ecdc] transition-colors duration-150 hover:border-[#d4a24c] hover:bg-[#131a2f]"
+                className="pt-btn-bronze w-full cursor-pointer px-4 py-2.5 font-sans-vn text-[13px]"
               >
-                {copied ? <Check className="h-4 w-4 text-[#d4a24c]" /> : <Copy className="h-4 w-4" />}
+                {copied ? <Check className="h-4 w-4 text-pt-brass-bright" /> : <Copy className="h-4 w-4" />}
                 <span>{copied ? 'Đã sao chép lời khoe' : 'Sao chép lời khoe'}</span>
               </button>
 
               {downloadedName ? (
-                <p className="font-tech text-[11px] text-[#d4a24c]">
+                <p className="pt-numeral text-[11px] text-pt-brass">
                   Đã lưu: {downloadedName}
                 </p>
               ) : null}
@@ -328,6 +352,11 @@ export const FlexCardModal: React.FC<FlexCardModalProps> = ({
       </div>
     </div>
   );
+
+  if (typeof document !== 'undefined') {
+    return createPortal(modalContent, document.body);
+  }
+  return modalContent;
 };
 
 export default FlexCardModal;

@@ -359,10 +359,10 @@ export const LiveOverlayStage916: React.FC<LiveOverlayStage916Props> = ({
                 sectInfo.color
               );
             } else {
-              pushTicker('chat', event.nickname, event.comment, '#E2E8F0');
+              pushTicker('chat', event.nickname, event.comment, '#ece5d8');
             }
           } else {
-            pushTicker('chat', event.nickname, event.comment, '#94A3B8');
+            pushTicker('chat', event.nickname, event.comment, '#a69c8e');
           }
           break;
         }
@@ -673,49 +673,49 @@ export const LiveOverlayStage916: React.FC<LiveOverlayStage916Props> = ({
 
   return (
     <div
-      className={`fixed inset-0 flex items-center justify-center overflow-hidden text-slate-100 ${
-        obsFlags.transparent ? 'bg-transparent' : 'bg-[#03050c]'
+      className={`fixed inset-0 flex items-center justify-center overflow-hidden text-pt-ivory ${
+        obsFlags.transparent ? 'bg-transparent' : 'bg-pt-ink'
       }`}
       data-testid="live-overlay-916-root"
     >
       {/* Strict 9:16 Vertical Canvas (1080:1920 fit the shorter dimension in OBS or mobile) */}
       <div
-        className={`relative flex h-[min(100dvh,177.77778vw)] w-full max-w-[calc(100dvh*9/16)] flex-col overflow-hidden border-x border-[#d99b26]/20 ${
-          obsFlags.transparent ? 'bg-transparent' : 'bg-[#060914]'
+        className={`relative flex h-[min(100dvh,177.77778vw)] w-full max-w-[calc(100dvh*9/16)] flex-col overflow-hidden border-x border-pt-hairline ${
+          obsFlags.transparent ? 'bg-transparent' : 'bg-pt-ink'
         }`}
         style={{ aspectRatio: '9 / 16' }}
       >
         {/* ====================================================================
             TOP 18% SAFE ZONE — Status + Boss HP Bar + 3-Second Vietnamese Guide
             ==================================================================== */}
-        <header className="relative z-20 flex h-[max(124px,18%)] shrink-0 flex-col justify-between border-b border-[#d99b26]/30 bg-[#080c19] px-3 py-1.5">
+        <header className="pt-hud-strip relative z-20 flex h-[max(124px,18%)] shrink-0 flex-col justify-between px-3 py-1.5">
           {/* Row 1: Compact Stream Status & Controls */}
           <div className="flex items-center justify-between gap-2 text-[11px] font-semibold tracking-wide">
             <div className="flex min-w-0 items-center gap-2">
               <span
                 className={`inline-flex items-center gap-1 rounded-[4px] border px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
                   isDemoMode
-                    ? 'border-[#d99b26]/60 bg-[#d99b26]/15 text-[#fbbf24]'
+                    ? 'border-pt-hairline-strong bg-pt-stone text-pt-brass-bright'
                     : connState === 'connected'
-                      ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-300'
-                      : 'border-red-500/50 bg-red-500/15 text-red-300'
+                      ? 'border-pt-jade/55 bg-pt-stone text-pt-jade'
+                      : 'border-pt-cinnabar/60 bg-pt-stone text-pt-cinnabar-bright'
                 }`}
               >
                 <Radio className="h-3 w-3" />
                 {isDemoMode ? 'DEMO' : connState === 'connected' ? 'LIVE' : 'WAIT'}
               </span>
-              <span className="truncate font-bold text-slate-200">
+              <span className="truncate font-bold text-pt-ivory-bright">
                 {room ? `@${room}` : statusMessage}
               </span>
             </div>
 
-            <div className="flex shrink-0 items-center gap-2.5 text-slate-300 tabular-nums">
+            <div className="flex shrink-0 items-center gap-2.5 text-pt-ash tabular-nums">
               <span className="inline-flex items-center gap-1" title="Người xem">
-                <Users className="h-3 w-3 text-cyan-400" />
+                <Users className="h-3 w-3 text-pt-brass" />
                 {formatCompactNumber(viewerCount)}
               </span>
               <span className="inline-flex items-center gap-1" title="Lượt thích">
-                <Heart className="h-3 w-3 text-[#ff4d00]" />
+                <Heart className="h-3 w-3 text-pt-cinnabar-bright" />
                 {formatCompactNumber(totalLikes)}
               </span>
               {!obsFlags.cleanObs && (
@@ -723,7 +723,7 @@ export const LiveOverlayStage916: React.FC<LiveOverlayStage916Props> = ({
                   <button
                     type="button"
                     onClick={() => setShowConfigDrawer((v) => !v)}
-                    className="rounded-[4px] border border-slate-700/80 bg-[#0d1326] p-1 text-slate-300 transition-colors hover:border-[#d99b26] hover:text-[#fbbf24]"
+                    className="pt-tactile rounded-[4px] border border-pt-hairline bg-pt-stone p-1 text-pt-ash hover:border-pt-brass hover:text-pt-brass-bright cursor-pointer"
                     title="Cài đặt Bridge / Demo"
                     aria-label="Cài đặt Bridge"
                   >
@@ -733,7 +733,7 @@ export const LiveOverlayStage916: React.FC<LiveOverlayStage916Props> = ({
                     <button
                       type="button"
                       onClick={onExit}
-                      className="rounded-[4px] border border-slate-700/80 bg-[#0d1326] p-1 text-slate-300 transition-colors hover:border-red-500 hover:text-red-300"
+                      className="pt-tactile rounded-[4px] border border-pt-hairline bg-pt-stone p-1 text-pt-ash hover:border-pt-cinnabar hover:text-pt-cinnabar-bright cursor-pointer"
                       title="Thoát chế độ Live"
                       aria-label="Thoát chế độ Live"
                     >
@@ -748,42 +748,42 @@ export const LiveOverlayStage916: React.FC<LiveOverlayStage916Props> = ({
           {/* Row 2: Boss HP Bar + Resonance Gauge */}
           <div className="space-y-1">
             <div className="flex items-baseline justify-between gap-2">
-              <h1 className="truncate font-serif text-[13px] font-bold tracking-wide text-[#f3d082]">
+              <h1 className="truncate font-display text-[13px] font-bold tracking-wide text-pt-brass-bright">
                 {bossName}
               </h1>
-              <span className="shrink-0 font-mono text-[11px] font-bold text-slate-200 tabular-nums">
+              <span className="shrink-0 font-tech text-[11px] font-bold text-pt-ivory tabular-nums">
                 {formatCompactNumber(bossHp)} / {formatCompactNumber(bossMaxHp)} ({hpPct.toFixed(2)}%)
               </span>
             </div>
 
             {/* Boss HP Track */}
-            <div className="relative h-3 w-full overflow-hidden rounded-[4px] border border-[#d99b26]/45 bg-[#05070f]">
+            <div className="relative h-2.5 w-full overflow-hidden rounded-[3px] border border-pt-hairline-strong bg-pt-stone-deep">
               <div
                 className="h-full transition-[width] duration-200"
                 style={{
                   width: `${hpPct}%`,
                   background: isInterruptOn
-                    ? 'linear-gradient(90deg, #dc2626 0%, #f59e0b 100%)'
-                    : 'linear-gradient(90deg, #991b1b 0%, #ff4d00 65%, #f59e0b 100%)',
+                    ? 'linear-gradient(90deg, #b84231 0%, #e0c184 100%)'
+                    : 'linear-gradient(90deg, #8a2c20 0%, #b84231 65%, #c8a25a 100%)',
                 }}
               />
             </div>
 
             {/* Resonance + Pattern Interrupt Mini Strip */}
-            <div className="flex items-center justify-between gap-2 text-[10px] text-slate-400">
+            <div className="flex items-center justify-between gap-2 text-[10px] text-pt-ash">
               <div className="flex flex-1 items-center gap-1.5">
-                <Flame className="h-3 w-3 shrink-0 text-[#ff4d00]" />
-                <span className="shrink-0 uppercase tracking-wider text-slate-300">Cộng Hưởng</span>
-                <div className="h-1.5 flex-1 overflow-hidden rounded-[2px] bg-slate-800">
+                <Flame className="h-3 w-3 shrink-0 text-pt-cinnabar-bright" />
+                <span className="shrink-0 uppercase tracking-wider text-pt-ivory/85">Cộng Hưởng</span>
+                <div className="h-1.5 flex-1 overflow-hidden rounded-[2px] bg-pt-stone-hover">
                   <div
-                    className="h-full bg-[#d4a24c] transition-[width] duration-150"
+                    className="h-full bg-pt-brass transition-[width] duration-150"
                     style={{ width: `${resonancePct}%` }}
                   />
                 </div>
               </div>
               <span
-                className={`shrink-0 font-mono font-bold tabular-nums ${
-                  isInterruptOn ? 'text-[#fbbf24]' : 'text-slate-400'
+                className={`shrink-0 font-tech font-bold tabular-nums ${
+                  isInterruptOn ? 'text-pt-brass-bright' : 'text-pt-ash'
                 }`}
               >
                 {isInterruptOn
@@ -794,7 +794,7 @@ export const LiveOverlayStage916: React.FC<LiveOverlayStage916Props> = ({
           </div>
 
           {/* Row 3: Pinned Vietnamese 3-Second Viewer Guide */}
-          <div className="rounded-[4px] border border-[#d99b26]/50 bg-[#12182b] px-2 py-1 text-center text-[10px] font-semibold text-[#fde68a]">
+          <div className="rounded-[4px] border border-pt-hairline-strong bg-pt-stone px-2 py-1 text-center text-[10px] font-semibold tracking-[0.06em] text-pt-brass-bright">
             1–4 CHỌN PHÁI · THẢ TIM GÓP LỰC · QUÀ PHÁ GIÁP
           </div>
         </header>
@@ -802,7 +802,7 @@ export const LiveOverlayStage916: React.FC<LiveOverlayStage916Props> = ({
         {/* ====================================================================
             CENTER 47% SAFE ZONE — Live 2.5D Stage + Gift Thunder + 3-Min Event
             ==================================================================== */}
-        <main className="relative z-10 min-h-0 flex-1 overflow-hidden bg-[#060914]">
+        <main className="relative z-10 min-h-0 flex-1 overflow-hidden bg-pt-ink">
           {use2DFallback ? (
             <CommunityPanoramicForgeCanvas
               ref={stageRef}
@@ -830,10 +830,10 @@ export const LiveOverlayStage916: React.FC<LiveOverlayStage916Props> = ({
           )}
 
           {/* Subtle top & bottom framing scrims inside center 47% */}
-          <div className="pointer-events-none absolute inset-x-0 top-0 h-8 bg-gradient-to-b from-[#060914]/80 to-transparent" />
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-[#060914]/90 to-transparent" />
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-8 bg-gradient-to-b from-pt-ink/80 to-transparent" />
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-pt-ink/90 to-transparent" />
 
-          <div aria-label="Sát thương theo phái" className="pointer-events-none absolute inset-x-2 top-1 z-20 bg-[#060914]/95 p-1 text-[10px] tabular-nums">
+          <div aria-label="Sát thương theo phái" className="pointer-events-none absolute inset-x-2 top-1 z-20 rounded-[4px] border border-pt-hairline bg-pt-basalt/92 px-2 py-1 text-[10px] tabular-nums">
             <div className="flex justify-between">
               {SECTS.map((key, i) => (
                 <span key={key} style={{ color: SECT_META[key].color }}>
@@ -841,25 +841,25 @@ export const LiveOverlayStage916: React.FC<LiveOverlayStage916Props> = ({
                 </span>
               ))}
             </div>
-            <div className="mt-1 flex h-1 bg-[#252937]">
+            <div className="mt-1 flex h-1 bg-pt-stone-hover rounded-[1px] overflow-hidden">
               {SECTS.map(key => <div key={key} style={{ width: percentages[key] + '%', backgroundColor: SECT_META[key].color }} />)}
             </div>
           </div>
           {/* 3-Minute Pattern Interrupt Countdown Banner */}
           {isInterruptOn && (
-            <div className="pointer-events-none absolute inset-x-3 top-10 z-20 flex items-center justify-between rounded-[6px] border border-[#f59e0b] bg-[#1a0d07]/95 px-3 py-1.5">
+            <div className="pointer-events-none absolute inset-x-3 top-10 z-20 flex items-center justify-between rounded-[5px] border border-pt-brass bg-pt-stone/95 px-3 py-1.5">
               <div className="flex items-center gap-2">
-                <Zap className="h-4 w-4 text-[#fbbf24]" />
+                <Zap className="h-4 w-4 text-pt-brass-bright" />
                 <div>
-                  <div className="text-[11px] font-black uppercase tracking-wider text-[#fde68a]">
+                  <div className="text-[11px] font-black uppercase tracking-wider text-pt-brass-bright">
                     THIÊN KIẾP PHÁ GIÁP x3
                   </div>
-                  <div className="text-[10px] text-amber-200/85">
+                  <div className="text-[10px] text-pt-ivory/85">
                     Thả tim &amp; Gõ 1-4 nhân 3 sát thương ngay!
                   </div>
                 </div>
               </div>
-              <span className="font-mono text-lg font-black text-[#fbbf24] tabular-nums">
+              <span className="font-tech text-lg font-black text-pt-brass-bright tabular-nums">
                 {interruptActiveSec}s
               </span>
             </div>
@@ -869,7 +869,7 @@ export const LiveOverlayStage916: React.FC<LiveOverlayStage916Props> = ({
           {giftBanner && (
             <div
               key={giftBanner.id}
-              className={`pointer-events-none absolute inset-x-3 z-20 flex items-center gap-2.5 rounded-[6px] border border-[#d99b26] bg-[#0b1020]/95 px-3 py-2 ${
+              className={`pointer-events-none absolute inset-x-3 z-20 flex items-center gap-2.5 rounded-[5px] border border-pt-brass bg-pt-basalt/95 px-3 py-2 ${
                 isInterruptOn ? 'top-24' : 'top-10'
               }`}
             >
@@ -877,25 +877,25 @@ export const LiveOverlayStage916: React.FC<LiveOverlayStage916Props> = ({
                 <img
                   src={giftBanner.avatarUrl}
                   alt={giftBanner.nickname}
-                  className="h-9 w-9 shrink-0 rounded-[4px] border border-[#d99b26] object-cover"
+                  className="h-9 w-9 shrink-0 rounded-[4px] border border-pt-brass object-cover"
                 />
               ) : (
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[4px] border border-[#d99b26] bg-[#1a1308] text-sm font-black text-[#fbbf24]">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[4px] border border-pt-brass bg-pt-stone text-sm font-black text-pt-brass-bright">
                   {giftBanner.nickname.slice(0, 1).toUpperCase()}
                 </div>
               )}
 
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-1.5">
-                  <span className="truncate text-xs font-extrabold text-white">
+                  <span className="truncate text-xs font-extrabold text-pt-ivory-bright">
                     {giftBanner.nickname}
                   </span>
-                  <span className="shrink-0 rounded-[3px] bg-[#d99b26]/20 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-[#fbbf24]">
+                  <span className="shrink-0 rounded-[3px] border border-pt-hairline-strong bg-pt-stone px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-pt-brass-bright">
                     THIÊN LÔI
                   </span>
                 </div>
-                <div className="truncate text-[11px] text-amber-200/90">
-                  Tặng <strong className="text-white">{giftBanner.giftName}</strong> ×
+                <div className="truncate text-[11px] text-pt-ivory/90">
+                  Tặng <strong className="text-pt-ivory-bright">{giftBanner.giftName}</strong> ×
                   {giftBanner.totalRepeatCount} · -{formatCompactNumber(giftBanner.damageDealt)} HP
                 </div>
               </div>
@@ -910,9 +910,9 @@ export const LiveOverlayStage916: React.FC<LiveOverlayStage916Props> = ({
             </div>
           )}
 
-          <div className="pointer-events-none absolute inset-x-2 bottom-1 flex justify-between gap-2 bg-[#060914]/90 px-2 py-1 text-[10px]">
-            <span className="truncate">{tickerItems[0] ? tickerItems[0].actor + ' · ' + tickerItems[0].detail : 'Chờ nhát búa đầu tiên'}</span>
-            <span className="shrink-0 text-[#f0c472]">{activePeerCount} thợ · {formatCompactNumber(sessionTotalDamage)} DMG</span>
+          <div className="pointer-events-none absolute inset-x-2 bottom-1 flex justify-between gap-2 rounded-[4px] border-t border-t-pt-hairline bg-pt-ink/90 px-2 py-1 text-[10px]">
+            <span className="truncate text-pt-ivory">{tickerItems[0] ? tickerItems[0].actor + ' · ' + tickerItems[0].detail : 'Chờ nhát búa đầu tiên'}</span>
+            <span className="shrink-0 text-pt-brass-bright">{activePeerCount} thợ · {formatCompactNumber(sessionTotalDamage)} DMG</span>
           </div>
         </main>
 
@@ -925,16 +925,16 @@ export const LiveOverlayStage916: React.FC<LiveOverlayStage916Props> = ({
             OPTIONAL STREAMER CONFIG DRAWER (Hidden in OBS clean mode)
             ==================================================================== */}
         {showConfigDrawer && !obsFlags.cleanObs && (
-          <div className="absolute inset-0 z-40 flex items-center justify-center bg-black/75 p-4">
-            <div className="w-full max-w-[340px] rounded-[6px] border border-[#d99b26]/50 bg-[#0b1020] p-4 text-xs text-slate-200">
-              <div className="mb-3 flex items-center justify-between border-b border-slate-800 pb-2">
-                <h2 className="font-serif text-sm font-bold text-[#f3d082]">
+          <div className="absolute inset-0 z-40 flex items-center justify-center bg-pt-ink/85 p-4">
+            <div className="pt-modal-sheet w-full max-w-[340px] p-4 text-xs text-pt-ivory">
+              <div className="mb-3 flex items-center justify-between pt-hairline-b pb-2">
+                <h2 className="font-display text-sm font-bold text-pt-brass-bright">
                   Cấu Hình TikTok Live OBS
                 </h2>
                 <button
                   type="button"
                   onClick={() => setShowConfigDrawer(false)}
-                  className="rounded-[4px] p-1 text-slate-400 hover:bg-slate-800 hover:text-white"
+                  className="pt-btn-ghost p-1 cursor-pointer"
                   aria-label="Đóng"
                 >
                   <X className="h-4 w-4" />
@@ -943,7 +943,7 @@ export const LiveOverlayStage916: React.FC<LiveOverlayStage916Props> = ({
 
               <form onSubmit={handleApplyConfig} className="space-y-3">
                 <div>
-                  <label className="mb-1 block text-[11px] font-semibold text-slate-400">
+                  <label className="mb-1 block text-[11px] font-semibold text-pt-ash">
                     TikTok Username (không cần @)
                   </label>
                   <input
@@ -951,12 +951,12 @@ export const LiveOverlayStage916: React.FC<LiveOverlayStage916Props> = ({
                     value={draftRoom}
                     onChange={(e) => setDraftRoom(e.target.value)}
                     placeholder="phatroi_official"
-                    className="w-full rounded-[4px] border border-slate-700 bg-[#060914] px-2.5 py-1.5 text-xs text-white outline-none focus:border-[#d99b26]"
+                    className="w-full rounded-[5px] border border-pt-hairline-strong bg-pt-ink px-2.5 py-1.5 text-xs text-pt-ivory-bright outline-none focus:border-pt-brass"
                   />
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-[11px] font-semibold text-slate-400">
+                  <label className="mb-1 block text-[11px] font-semibold text-pt-ash">
                     Local Bridge WebSocket URL
                   </label>
                   <input
@@ -964,26 +964,26 @@ export const LiveOverlayStage916: React.FC<LiveOverlayStage916Props> = ({
                     value={draftBridgeUrl}
                     onChange={(e) => setDraftBridgeUrl(e.target.value)}
                     placeholder="ws://localhost:8788"
-                    className="w-full rounded-[4px] border border-slate-700 bg-[#060914] px-2.5 py-1.5 font-mono text-xs text-white outline-none focus:border-[#d99b26]"
+                    className="w-full rounded-[5px] border border-pt-hairline-strong bg-pt-ink px-2.5 py-1.5 font-mono text-xs text-pt-ivory-bright outline-none focus:border-pt-brass"
                   />
                 </div>
 
-                <label className="flex cursor-pointer items-center justify-between rounded-[4px] border border-slate-800 bg-[#080d1a] px-2.5 py-2">
-                  <span className="text-[11px] text-slate-300">
+                <label className="flex cursor-pointer items-center justify-between rounded-[5px] border border-pt-hairline bg-pt-stone-deep px-2.5 py-2">
+                  <span className="text-[11px] text-pt-ivory">
                     Đồng bộ sát thương lên Server (3s/lần)
                   </span>
                   <input
                     type="checkbox"
                     checked={syncToServer}
                     onChange={(e) => setSyncToServer(e.target.checked)}
-                    className="h-3.5 w-3.5 accent-[#d99b26]"
+                    className="h-3.5 w-3.5 accent-[#c8a25a]"
                   />
                 </label>
 
                 <div className="grid grid-cols-2 gap-2 pt-1">
                   <button
                     type="submit"
-                    className="rounded-[4px] bg-[#d99b26] px-3 py-1.5 font-bold text-[#060914] hover:bg-[#f59e0b]"
+                    className="pt-btn-brass px-3 py-1.5 text-xs cursor-pointer"
                   >
                     Kết nối Live
                   </button>
@@ -994,7 +994,7 @@ export const LiveOverlayStage916: React.FC<LiveOverlayStage916Props> = ({
                       setSyncToServer(false);
                       setShowConfigDrawer(false);
                     }}
-                    className="rounded-[4px] border border-slate-700 bg-[#121a30] px-3 py-1.5 font-bold text-slate-200 hover:border-[#d99b26]"
+                    className="pt-btn-bronze px-3 py-1.5 text-xs cursor-pointer"
                   >
                     Chạy Demo
                   </button>
@@ -1006,7 +1006,7 @@ export const LiveOverlayStage916: React.FC<LiveOverlayStage916Props> = ({
                     triggerPatternInterrupt();
                     setShowConfigDrawer(false);
                   }}
-                  className="flex w-full items-center justify-center gap-1.5 rounded-[4px] border border-[#ff4d00]/50 bg-[#1d0e0a] px-3 py-1.5 font-bold text-amber-300 hover:bg-[#2a130c]"
+                  className="pt-tactile flex w-full items-center justify-center gap-1.5 rounded-[5px] border border-pt-cinnabar/55 bg-pt-stone px-3 py-1.5 font-bold text-pt-brass-bright hover:border-pt-cinnabar-bright hover:bg-pt-stone-hover cursor-pointer"
                 >
                   <RefreshCw className="h-3.5 w-3.5" />
                   Test Thiên Kiếp Phá Giáp x3 (30s)

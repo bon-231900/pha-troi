@@ -60,42 +60,47 @@ const SECT_PALETTES: Record<PlayerClassId, {
   deep: string;
   spark: string;
   rune: string;
+  uiAccent: string;
   nameVn: string;
   strikeTitle: string;
 }> = {
   thunder: {
-    glow: '#00F0FF',
-    light: '#38BDF8',
-    deep: 'rgba(0, 240, 255, 0.12)',
-    spark: '#E0F2FE',
-    rune: 'rgba(0, 240, 255, 0.65)',
+    glow: '#88C4D8',
+    light: '#C4E4EE',
+    deep: 'rgba(136, 196, 216, 0.11)',
+    spark: '#F3EBDC',
+    rune: 'rgba(200, 154, 75, 0.55)',
+    uiAccent: '#9bc4d1',
     nameVn: 'Lôi Đỉnh',
     strikeTitle: 'THIÊN LÔI BẠO KÍCH',
   },
   fire: {
-    glow: '#FF5500',
-    light: '#FB923C',
-    deep: 'rgba(255, 85, 0, 0.12)',
-    spark: '#FED7AA',
-    rune: 'rgba(255, 85, 0, 0.65)',
+    glow: '#D97B48',
+    light: '#EEAE7E',
+    deep: 'rgba(217, 123, 72, 0.12)',
+    spark: '#F8DFC4',
+    rune: 'rgba(217, 123, 72, 0.55)',
+    uiAccent: '#de8b5b',
     nameVn: 'Xích Lô',
     strikeTitle: 'HỎA PHẦN THIÊN ĐỊA',
   },
   gravity: {
-    glow: '#A855F7',
-    light: '#C084FC',
-    deep: 'rgba(168, 85, 247, 0.12)',
-    spark: '#F3E8FF',
-    rune: 'rgba(168, 85, 247, 0.65)',
+    glow: '#C89A4B',
+    light: '#E6C388',
+    deep: 'rgba(200, 154, 75, 0.12)',
+    spark: '#F5E7C8',
+    rune: 'rgba(200, 154, 75, 0.55)',
+    uiAccent: '#d9b168',
     nameVn: 'Trấn Nhạc',
     strikeTitle: 'TỬ TINH CHẤN ĐỊA',
   },
   mystic: {
-    glow: '#10B981',
-    light: '#34D399',
-    deep: 'rgba(16, 185, 129, 0.12)',
-    spark: '#D1FAE5',
-    rune: 'rgba(16, 185, 129, 0.65)',
+    glow: '#7EB394',
+    light: '#B5D7C3',
+    deep: 'rgba(126, 179, 148, 0.11)',
+    spark: '#E5F2E9',
+    rune: 'rgba(126, 179, 148, 0.55)',
+    uiAccent: '#8ec0a3',
     nameVn: 'Huyền Chung',
     strikeTitle: 'HUYỀN CHUNG CỘNG HƯỞNG',
   },
@@ -115,61 +120,59 @@ function drawDaoistPlaque(
   const pal = SECT_PALETTES[classId];
 
   // Font typography
-  ctx.font = '700 14px "Lora", serif';
+  ctx.font = '700 13.5px "Lora", serif';
   const tw = ctx.measureText(title).width;
 
-  const padX = 18;
-  const bw = Math.max(140, tw + padX * 2);
-  const bh = 24;
+  const padX = 16;
+  const bw = Math.max(136, tw + padX * 2);
+  const bh = 23;
   const halfW = bw * 0.5;
   const halfH = bh * 0.5;
 
-  // 1. Shadow
+  // 1. Subtle Warm Ink Shadow
   ctx.save();
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.85)';
-  ctx.filter = 'blur(6px)';
+  ctx.fillStyle = 'rgba(8, 6, 4, 0.78)';
+  ctx.filter = 'blur(5px)';
   ctx.beginPath();
-  ctx.roundRect(-halfW - 4, -halfH - 2, bw + 8, bh + 6, 6);
+  ctx.roundRect(-halfW - 3, -halfH - 1, bw + 6, bh + 5, 4);
   ctx.fill();
   ctx.restore();
 
-  // 2. Swallowtail Body
+  // 2. Swallowtail Body (Warm Smoked Obsidian)
   const chamfer = 6;
   const wingNotch = 5;
 
   ctx.save();
   const bodyGrad = ctx.createLinearGradient(0, -halfH, 0, halfH);
-  bodyGrad.addColorStop(0, '#161B2E');
-  bodyGrad.addColorStop(1, '#0B0F1C');
+  bodyGrad.addColorStop(0, '#1f1914');
+  bodyGrad.addColorStop(1, '#120e0b');
   ctx.fillStyle = bodyGrad;
 
   ctx.beginPath();
   ctx.moveTo(-halfW + chamfer, -halfH);
   ctx.lineTo(halfW - chamfer, -halfH);
   ctx.lineTo(halfW, -halfH + chamfer);
-  ctx.lineTo(halfW + wingNotch, 0); // Right swallowtail wing
+  ctx.lineTo(halfW + wingNotch, 0);
   ctx.lineTo(halfW, halfH - chamfer);
   ctx.lineTo(halfW - chamfer, halfH);
   ctx.lineTo(-halfW + chamfer, halfH);
   ctx.lineTo(-halfW, halfH - chamfer);
-  ctx.lineTo(-halfW - wingNotch, 0); // Left swallowtail wing
+  ctx.lineTo(-halfW - wingNotch, 0);
   ctx.lineTo(-halfW, -halfH + chamfer);
   ctx.closePath();
   ctx.fill();
 
-  // Gold/Sect rim
-  ctx.strokeStyle = pal.glow;
-  ctx.lineWidth = 1.3;
-  ctx.shadowColor = pal.glow;
-  ctx.shadowBlur = 8;
+  // Brushed Antique Brass Rim (zero cyber-neon glow)
+  ctx.strokeStyle = '#c89a4b';
+  ctx.lineWidth = 1.2;
   ctx.stroke();
   ctx.restore();
 
-  // 3. Inner Filigree
+  // 3. Inner Filigree Hairline
   ctx.save();
-  ctx.strokeStyle = '#FDE68A';
-  ctx.lineWidth = 0.8;
-  ctx.globalAlpha = 0.45;
+  ctx.strokeStyle = '#e8c682';
+  ctx.lineWidth = 0.7;
+  ctx.globalAlpha = 0.35;
   const inPad = 2.5;
   ctx.beginPath();
   ctx.moveTo(-halfW + chamfer + inPad, -halfH + inPad);
@@ -186,25 +189,23 @@ function drawDaoistPlaque(
   ctx.stroke();
   ctx.restore();
 
-  // 4. Inset Gems on wings
+  // 4. Inset Brass/Sect Rivets on wings
   ctx.save();
-  ctx.fillStyle = pal.glow;
-  ctx.shadowColor = pal.glow;
-  ctx.shadowBlur = 5;
+  ctx.fillStyle = pal.uiAccent;
   ctx.beginPath();
-  ctx.arc(-halfW - 1, 0, 2, 0, Math.PI * 2);
-  ctx.arc(halfW + 1, 0, 2, 0, Math.PI * 2);
+  ctx.arc(-halfW - 1, 0, 1.8, 0, Math.PI * 2);
+  ctx.arc(halfW + 1, 0, 1.8, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
 
-  // 5. Text with Handwriting Calligraphy
+  // 5. Parchment Ivory Calligraphy
   ctx.save();
-  ctx.font = '700 14px "Lora", serif';
+  ctx.font = '700 13.5px "Lora", serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.9)';
-  ctx.fillText(title, 0, 1); // Drop shadow
-  ctx.fillStyle = '#FEF08A';
+  ctx.fillStyle = 'rgba(10, 8, 6, 0.85)';
+  ctx.fillText(title, 0, 1);
+  ctx.fillStyle = '#f3e7ce';
   ctx.fillText(title, 0, 0);
   ctx.restore();
 
@@ -318,13 +319,13 @@ export const InteractiveAltarPreview = forwardRef<InteractiveAltarPreviewRef, In
     strikeTimerRef.current = 0; // Starts strike timer
     screenShakeRef.current = rating === 'PERFECT' ? 7 : rating === 'GREAT' ? 4 : 2;
 
-    // Spawn Lightning Bolt
-    const canvas = canvasRef.current;
-    if (canvas) {
-      const cw = canvas.width;
-      const ch = canvas.height;
+    // Spawn Lightning Bolt (use CSS pixel coordinates matching ctx.setTransform(dpr))
+    const container = containerRef.current;
+    if (container) {
+      const cw = container.clientWidth || 360;
+      const ch = container.clientHeight || 264;
       const impactX = cw * 0.5 + 16;
-      const impactY = ch * 0.70;
+      const impactY = ch * 0.72;
 
       // Celestial fractal lightning bolt from sky to anvil
       const bolt = createAdvancedLightningBolt(impactX, impactY, {
@@ -523,19 +524,19 @@ export const InteractiveAltarPreview = forwardRef<InteractiveAltarPreviewRef, In
       ctx.save();
       ctx.translate(offsetX, offsetY);
 
-      // 1. Clear & Background Gradient
+      // 1. Clear & Warm Charcoal Ink Background Gradient
       ctx.clearRect(-10, -10, w + 20, h + 20);
 
       const pal = SECT_PALETTES[selectedClassId];
-      const bgGrad = ctx.createRadialGradient(w * 0.5, h * 0.45, 20, w * 0.5, h * 0.5, w * 0.85);
-      bgGrad.addColorStop(0, '#0F172A');
-      bgGrad.addColorStop(0.55, '#070A14');
-      bgGrad.addColorStop(1, '#020308');
+      const bgGrad = ctx.createRadialGradient(w * 0.5, h * 0.48, 18, w * 0.5, h * 0.52, w * 0.85);
+      bgGrad.addColorStop(0, '#1c1712');
+      bgGrad.addColorStop(0.58, '#120e0b');
+      bgGrad.addColorStop(1, '#090705');
       ctx.fillStyle = bgGrad;
       ctx.fillRect(0, 0, w, h);
 
       // Ambient Sect Glow Pool
-      const sectGlowGrad = ctx.createRadialGradient(w * 0.5, h * 0.65, 10, w * 0.5, h * 0.65, w * 0.55);
+      const sectGlowGrad = ctx.createRadialGradient(w * 0.5, h * 0.68, 10, w * 0.5, h * 0.68, w * 0.52);
       sectGlowGrad.addColorStop(0, pal.deep);
       sectGlowGrad.addColorStop(1, 'transparent');
       ctx.fillStyle = sectGlowGrad;
@@ -550,7 +551,7 @@ export const InteractiveAltarPreview = forwardRef<InteractiveAltarPreviewRef, In
           m.y = h;
           m.x = Math.random() * w;
         }
-        ctx.globalAlpha = m.alpha * (0.6 + Math.sin(now * 0.003 + m.x) * 0.3);
+        ctx.globalAlpha = m.alpha * (0.55 + Math.sin(now * 0.003 + m.x) * 0.25);
         ctx.beginPath();
         ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
         ctx.fill();
@@ -559,8 +560,8 @@ export const InteractiveAltarPreview = forwardRef<InteractiveAltarPreviewRef, In
 
       // 3. Central Altar Platform (2.5D Bagua Altar)
       const altarCenterX = w * 0.5;
-      const altarCenterY = h * 0.72;
-      const altarW = Math.min(280, w * 0.82);
+      const altarCenterY = h * 0.77;
+      const altarW = Math.min(248, w * 0.74, h * 0.92);
 
       if (altarImgRef.current && assetsLoadedRef.current) {
         const aImg = altarImgRef.current;
@@ -570,10 +571,10 @@ export const InteractiveAltarPreview = forwardRef<InteractiveAltarPreviewRef, In
 
         // Ground shadow
         ctx.save();
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.85)';
-        ctx.filter = 'blur(12px)';
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.82)';
+        ctx.filter = 'blur(10px)';
         ctx.beginPath();
-        ctx.ellipse(altarCenterX, altarCenterY + altarH * 0.32, altarW * 0.46, 16, 0, 0, Math.PI * 2);
+        ctx.ellipse(altarCenterX, altarCenterY + altarH * 0.32, altarW * 0.45, 14, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
 
@@ -582,17 +583,15 @@ export const InteractiveAltarPreview = forwardRef<InteractiveAltarPreviewRef, In
       }
 
       // 4. Rotating Bagua / Daoist Rune Array on Altar
-      baguaAngle += dt * 0.45;
+      baguaAngle += dt * 0.42;
       ctx.save();
       ctx.translate(altarCenterX, altarCenterY);
       ctx.scale(1.0, 0.32); // 2.5D perspective flatten
       ctx.rotate(baguaAngle);
 
       ctx.strokeStyle = pal.rune;
-      ctx.lineWidth = 1.4;
-      ctx.shadowColor = pal.glow;
-      ctx.shadowBlur = 10;
-      ctx.globalAlpha = 0.65 + Math.sin(now * 0.003) * 0.2;
+      ctx.lineWidth = 1.25;
+      ctx.globalAlpha = 0.58 + Math.sin(now * 0.003) * 0.16;
 
       // Outer rune circle
       const runeRadius = altarW * 0.36;
@@ -610,27 +609,27 @@ export const InteractiveAltarPreview = forwardRef<InteractiveAltarPreviewRef, In
       }
       ctx.restore();
 
-      // 5. Main Hero Sprite with Strike Animation
+      // 5. Main Hero Sprite with Strike Animation (scaled to both width & height so plaque stays cleanly framed)
       const heroSheet = heroSheetRef.current;
       const FRAME_W = 360;
       const FRAME_H = 480;
-      const renderScale = Math.min(0.48, (w / 380) * 0.46);
+      const renderScale = Math.min(0.42, (w / 390) * 0.42, (h / 305) * 0.40);
       const dw = FRAME_W * renderScale;
       const dh = FRAME_H * renderScale;
-      const heroFootX = altarCenterX - 10;
+      const heroFootX = altarCenterX - 8;
       const heroFootY = altarCenterY - 4;
       const spriteLeft = heroFootX - dw * 0.46;
       const spriteTop = heroFootY - 440 * renderScale;
 
       // Hero Foot Shadow
       ctx.save();
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.75)';
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.72)';
       ctx.filter = 'blur(6px)';
       ctx.beginPath();
-      ctx.ellipse(heroFootX - 12, heroFootY + 2, 22, 6, 0, 0, Math.PI * 2);
+      ctx.ellipse(heroFootX - 10, heroFootY + 2, 20, 5.5, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.beginPath();
-      ctx.ellipse(heroFootX + 24, heroFootY + 3, 26, 7, 0, 0, Math.PI * 2);
+      ctx.ellipse(heroFootX + 20, heroFootY + 3, 24, 6.5, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
 
@@ -657,9 +656,9 @@ export const InteractiveAltarPreview = forwardRef<InteractiveAltarPreviewRef, In
 
         ctx.save();
         if (heroFrameIdx === 3) {
-          // Impact glow
-          ctx.shadowColor = pal.glow;
-          ctx.shadowBlur = 24;
+          // Restrained warm antique-gold rim pulse (preserves sprite detail)
+          ctx.shadowColor = 'rgba(226, 178, 98, 0.28)';
+          ctx.shadowBlur = 10;
         }
         ctx.drawImage(heroSheet, sx, sy, FRAME_W, FRAME_H, spriteLeft, spriteTop, dw, dh);
         ctx.restore();
@@ -725,9 +724,9 @@ export const InteractiveAltarPreview = forwardRef<InteractiveAltarPreviewRef, In
         ctx.restore();
       }
 
-      // 10. Overhead Tiên Hiệp Daoist Swallowtail Plaque
+      // 10. Overhead Tiên Hiệp Daoist Swallowtail Plaque (clamped cleanly inside canvas top)
       const plaqueTitle = `${characterName.trim() || 'Vô Danh Thợ Rèn'} · [${pal.nameVn}]`;
-      const plaqueY = spriteTop - 18;
+      const plaqueY = Math.max(22, spriteTop - 14);
       drawDaoistPlaque(ctx, altarCenterX, plaqueY, plaqueTitle, selectedClassId);
 
       // 11. Floating Combat Texts
@@ -775,63 +774,73 @@ export const InteractiveAltarPreview = forwardRef<InteractiveAltarPreviewRef, In
   const pal = SECT_PALETTES[selectedClassId];
 
   return (
-    <div className="flex flex-col w-full h-full relative select-none">
+    <div className="flex flex-col w-full relative select-none gap-2">
+      {/* Editorial Top Header Strip (positioned ABOVE canvas so it NEVER collides with the [Lôi Đỉnh] plaque) */}
+      <div className="flex items-center justify-between gap-2 pb-1.5 pt-hairline-b">
+        <div className="flex items-center gap-2 min-w-0">
+          <span
+            className="w-1.5 h-1.5 rounded-[2px] shrink-0"
+            style={{ backgroundColor: pal.uiAccent }}
+          />
+          <span className="text-[11px] font-tech font-bold tracking-[0.1em] text-pt-brass-bright uppercase whitespace-nowrap truncate">
+            BỆ ĐÁ BÁT QUÁI · NỆN THỬ CĂN CƠ
+          </span>
+        </div>
+
+        <span className="text-[10px] font-tech tracking-[0.08em] text-pt-ash uppercase whitespace-nowrap shrink-0">
+          NHỊP ĐE · 100 BPM
+        </span>
+      </div>
+
       {/* 2.5D Interactive Canvas Container */}
       <div
         ref={containerRef}
         onClick={executeStrike}
-        className="relative w-full h-[280px] sm:h-[320px] lg:h-[360px] rounded-2xl overflow-hidden border border-amber-500/30 bg-[#050811] shadow-2xl cursor-pointer group"
+        className="relative w-full h-[228px] sm:h-[246px] lg:h-[262px] rounded-[5px] overflow-hidden border border-pt-hairline-strong bg-pt-ink cursor-pointer group"
       >
         <canvas ref={canvasRef} className="block w-full h-full" />
 
-        {/* Top Header Badge */}
-        <div className="absolute top-3 left-3 right-3 flex items-center justify-between pointer-events-none">
-          <div className="flex items-center gap-2 px-2.5 py-1 rounded-lg bg-slate-950/80 border border-slate-800 backdrop-blur-sm">
-            <span className="w-2 h-2 rounded-full animate-ping" style={{ backgroundColor: pal.glow }} />
-            <span className="text-[11px] font-tech font-bold text-amber-200">
-              BỆ ĐÁ BÁT QUÁI · NỆN THỬ CĂN CƠ
-            </span>
-          </div>
-
-          <div className="text-[10px] font-tech text-slate-300 px-2 py-0.5 rounded bg-slate-900/80 border border-slate-800">
-            NHỊP ĐE: 100 BPM
-          </div>
-        </div>
-
-        {/* Center Prompt on Hover */}
-        <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between pointer-events-none">
-          <div className="text-[11px] font-tech text-slate-400 bg-slate-950/80 px-2.5 py-1 rounded-lg border border-slate-800 backdrop-blur-sm">
-            Chạm màn hình hoặc bấm <span className="text-amber-300 font-bold">[SPACE]</span> để gõ búa
+        {/* Subtle Bottom Prompt Overlay */}
+        <div className="absolute bottom-2 left-2.5 right-2.5 flex items-center justify-between gap-2 pointer-events-none">
+          <div className="text-[10.5px] font-tech text-pt-ivory/90 bg-pt-ink/85 px-2.5 py-1 rounded-[4px] border border-pt-hairline">
+            Chạm bệ hoặc bấm <span className="text-pt-brass-bright font-bold">[SPACE]</span> để gõ búa
           </div>
 
           {totalStrikes > 0 && (
-            <div className="text-[11px] font-tech text-amber-300 bg-slate-950/80 px-2.5 py-1 rounded-lg border border-slate-800 backdrop-blur-sm flex items-center gap-2">
-              <span>Đã thử: <strong>{totalStrikes}</strong> lần</span>
-              <span className="text-emerald-400">({perfectStrikes} Hoàn Hảo)</span>
+            <div className="text-[10.5px] font-tech text-pt-brass-bright bg-pt-ink/85 px-2.5 py-1 rounded-[4px] border border-pt-hairline flex items-center gap-1.5 whitespace-nowrap">
+              <span>Đã thử <strong>{totalStrikes}</strong></span>
+              <span className="text-pt-jade">({perfectStrikes} Hoàn Hảo)</span>
             </div>
           )}
         </div>
       </div>
 
-      {/* Control Bar & Feedback below Canvas */}
-      <div className="mt-3 flex flex-col sm:flex-row items-center justify-between gap-2.5 p-2.5 rounded-xl bg-slate-950/80 border border-slate-800">
-        <button
-          type="button"
-          onClick={executeStrike}
-          className="w-full sm:w-auto flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-tech font-bold tracking-wider uppercase transition-all cursor-pointer active:scale-95 shadow-lg"
-          style={{
-            backgroundColor: pal.glow,
-            color: '#000000',
-            boxShadow: `0 0 16px ${pal.glow}40`,
-          }}
-        >
-          <span>NỆN THỬ BÚA [SPACE]</span>
-        </button>
+      {/* Warm Editorial Strike Control Strip (single-line smoked-bronze button + clean metadata row) */}
+      <div className="flex flex-col gap-1.5 pt-2 pt-hairline-t">
+        <div className="flex items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={executeStrike}
+            className="pt-btn-bronze shrink-0 px-4 py-2 text-xs font-tech tracking-[0.12em] uppercase cursor-pointer"
+          >
+            NỆN THỬ BÚA [SPACE]
+          </button>
 
-        <div className="text-[11px] font-tech text-slate-400 flex items-center gap-3">
-          <span>Khí tức: <strong style={{ color: pal.glow }}>{cls.sectTitle.split('·')[0].trim()}</strong></span>
-          <span>·</span>
-          <span>Bạo phát: <strong className="text-amber-300">{cls.roleSummary.split('·')[0].trim()}</strong></span>
+          <div className="text-[11px] font-tech text-pt-ash leading-snug text-right min-w-0">
+            <span className="whitespace-nowrap">
+              Khí tức:{' '}
+              <strong style={{ color: pal.uiAccent }}>
+                {cls.sectTitle.split('·')[0].trim()}
+              </strong>
+            </span>
+          </div>
+        </div>
+
+        <div className="text-[10.5px] font-tech text-pt-ash leading-snug">
+          Bạo phát:{' '}
+          <strong className="text-pt-brass-bright font-semibold">
+            {cls.roleSummary.split('·')[0].trim()}
+          </strong>
         </div>
       </div>
     </div>
