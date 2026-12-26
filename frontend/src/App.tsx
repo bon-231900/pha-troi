@@ -76,9 +76,13 @@ import {
 import { soundEngine } from './game/audio';
 import { hapticEngine } from './game/haptics';
 import { safeStorage } from './game/storage';
+import { useForgeAudio } from './game/useForgeAudio';
+import { getInitialSaveString, useForgePersistence } from './game/useForgePersistence';
+import { useForgeMultiplayer } from './game/useForgeMultiplayer';
+import { useServerWorldSync } from './game/useServerWorldSync';
+import { useForgeShortcuts } from './game/useForgeShortcuts';
 import { TopBossHeader } from './components/TopBossHeader';
 import { LeftTacticalPanel, CombatLogEntry, ChatMessage } from './components/LeftTacticalPanel';
-import type { LeaderboardEntry } from './components/RightProgressionPanel';
 import {
   loadCharacterSlots,
   getActiveSlotId,
@@ -153,25 +157,6 @@ function getTimeString(): string {
   const mins = String(d.getMinutes()).padStart(2, '0');
   const secs = String(d.getSeconds()).padStart(2, '0');
   return `${mins}:${secs}`;
-}
-
-function getInitialSaveString(): string | null {
-  try {
-    const storedProfileStr = safeStorage.getItem('phatroi_google_profile');
-    if (storedProfileStr) {
-      const prof = JSON.parse(storedProfileStr);
-      if (prof?.googleId) {
-        const accSave = safeStorage.getItem(`phatroi_account_${prof.googleId}`);
-        if (accSave && accSave.length > 50 && accSave !== '{}') {
-          return accSave;
-        }
-        return null;
-      }
-    }
-    return safeStorage.getItem('phatroi_guest_save') || safeStorage.getItem('phatroi_save_v6');
-  } catch {
-    return null;
-  }
 }
 
 export default function App({
@@ -769,29 +754,7 @@ export default function App({
   const lastSealLayerIdRef = useRef<number>(1);
   const [muted, setMuted] = useState<boolean>(false);
 
-  // Global user interaction listener to unlock AudioContext on first tap
-  useEffect(() => {
-    const handleFirstGesture = () => {
-      soundEngine.unlockAudio();
-    };
-    window.addEventListener('pointerdown', handleFirstGesture, { once: true });
-    window.addEventListener('keydown', handleFirstGesture, { once: true });
-    return () => {
-      window.removeEventListener('pointerdown', handleFirstGesture);
-      window.removeEventListener('keydown', handleFirstGesture);
-    };
-  }, []);
-
-  // Sync BGM with Game State (Pause on pause/modal, resume on playing)
-  useEffect(() => {
-    if (dailyOpen) {
-      soundEngine.pauseBgm();
-    } else if (gameState === 'playing') {
-      soundEngine.resumeBgm();
-    } else if (gameState === 'paused' || gameState === 'character_select') {
-      soundEngine.pauseBgm();
-    }
-  }, [gameState, dailyOpen]);
+  useForgeAudio({ gameState, dailyOpen });
 
   const [combatLogs, setCombatLogs] = useState<CombatLogEntry[]>([
     {
@@ -845,11 +808,6 @@ export default function App({
     },
     []
   );
-
-  // Sync document.body.dataset.state
-  useEffect(() => {
-    document.body.dataset.state = gameState;
-  }, [gameState]);
 
   // Render-updated snapshot ref so auto-save interval/beforeunload persist every latest field without resetting the 3s timer
   const latestAutoSavePayloadRef = useRef({
@@ -913,307 +871,55 @@ export default function App({
     tutorialStep,
   };
 
-  // Auto-save progression to safeStorage (Account vs Guest slot separation + dirty-check)
-  const lastSavedPayloadRef = useRef<string>('');
-  useEffect(() => {
-    const saveState = (force = false) => {
-      try {
-        const snapshot = latestAutoSavePayloadRef.current;
-        const snapshotJson = JSON.stringify(snapshot);
-        if (!force && snapshotJson === lastSavedPayloadRef.current) {
-          return;
-        }
-        lastSavedPayloadRef.current = snapshotJson;
-        const payload = {
-          ...snapshot,
-          lastActiveTimestamp: Date.now(),
-        };
-        const serialized = JSON.stringify(payload);
-        updateActiveSlotProgress(activeSlotId, payload, googleUser?.googleId);
-        const activeKey = googleUser ? `phatroi_account_${googleUser.googleId}` : 'phatroi_guest_save';
-        safeStorage.setItem(activeKey, serialized);
-        // Also keep legacy key synced only if guest
-        if (!googleUser) {
-          safeStorage.setItem('phatroi_save_v6', serialized);
-        }
-      } catch {}
-    };
+  useForgePersistence({
+    snapshotRef: latestAutoSavePayloadRef,
+    activeSlotId,
+    googleUser,
+  });
 
-    const timer = setInterval(() => saveState(false), 3000);
-    const onBeforeUnload = () => saveState(true);
-    window.addEventListener('beforeunload', onBeforeUnload);
-    return () => {
-      clearInterval(timer);
-      window.removeEventListener('beforeunload', onBeforeUnload);
-    };
-  }, [googleUser, activeSlotId]);
+  useForgeMultiplayer({
+    currentVaultId,
+    activeStance,
+    userGuildId,
+    activeStanceRef,
+    userGuildIdRef,
+    latestWorldStateRef,
+    hasReceivedInitialSyncRef,
+    canvasHandleRef,
+    mpClientRef,
+    realtimeRoomRef,
+    appendCombatLog,
+    setIsOffline,
+    setActiveForgersCount,
+    setGlobalCountdownSec,
+    setGlobalSynergyPct,
+    setGlobalBurstActive,
+    setBossHp,
+    setBossTrailHp,
+    setChatMessages,
+    setOnlinePeers,
+    setCurrentVaultId,
+    setServerFurnaceHeat,
+    setServerAnvilHp,
+    setActiveArmorBreakPoints,
+    setIsShieldBroken,
+    setShieldBreakTimeLeft,
+  });
 
-  // Connect to Multiplayer Gateway (Offline Fallback if server unreachable)
-  useEffect(() => {
-    const mp = new MultiplayerClient({
-      onConnected: (districtId) => {
-        setIsOffline(false);
-        appendCombatLog(`Đã kết nối vào Phân Khu Vạn Dân [${districtId}].`, 'cyan');
-      },
-      onDisconnected: () => {
-        setIsOffline(true);
-      },
-      onOfflineMode: (offline) => {
-        setIsOffline(offline);
-      },
-      onHeartbeat: (hb) => {
-        if (hb.ccu) {
-          setActiveForgersCount(hb.ccu);
-        }
-        if (hb.globalPulse) {
-          if (typeof hb.globalPulse.timeRemaining === 'number') {
-            setGlobalCountdownSec(Math.round(hb.globalPulse.timeRemaining));
-          }
-          if (typeof hb.globalPulse.perfectRatio === 'number') {
-            setGlobalSynergyPct(Math.min(100, Math.round(hb.globalPulse.perfectRatio * 100)));
-          }
-          if (hb.globalPulse.buffActive) {
-            setGlobalBurstActive(true);
-          }
-        }
-      },
-      onPeerSparks: () => {},
-    });
-
-    mp.connect();
-    mpClientRef.current = mp;
-
-    // Real-time P2P & BroadcastChannel Room for instant cross-browser and cross-device sync
-    const room = new RealtimeRoomClient({
-      onPeerJoined: (peer) => {
-        setIsOffline(false);
-        appendCombatLog(
-          `[VẠN DÂN HỢP LỰC] Đồng môn [${peer.name}] vừa bước vào Đại Công Trường.`,
-          'gold'
-        );
-        soundEngine.playComboStreakSound?.(4);
-        // If we are room leader, proactively send world state to the newcomer
-        if (room.isLeader()) {
-          room.broadcastWorldState(latestWorldStateRef.current);
-        }
-      },
-      onPeerLeft: (_peerId) => {
-        appendCombatLog('Một đồng môn vừa tạm lui về hậu phương nghỉ ngơi.', 'neutral');
-      },
-      onRemoteStrike: (strike) => {
-        canvasHandleRef.current?.triggerRemotePeerStrike(strike);
-        soundEngine.playAnvilStrike(strike.isGolden ? 'PERFECT' : 'GREAT', strike.stance, false);
-
-        setBossHp((prev) => Math.max(0, prev - strike.damage));
-        setBossTrailHp((prev) => Math.max(0, prev - strike.damage));
-
-        appendCombatLog(`[ĐỒNG MÔN LIÊN THỦ] ${strike.name} nện búa gây -${strike.damage} DMG.`, 'cyan');
-      },
-      onRemoteChat: (chat) => {
-        setChatMessages((prev) => [
-          ...prev.slice(-49),
-          {
-            id: Date.now(),
-            sender: `${chat.author}`,
-            realm: chat.guildId ? (getGuild(chat.guildId)?.name || 'Vạn Dân') : 'Vạn Dân',
-            content: chat.text,
-            isPlayer: false,
-          },
-        ]);
-      },
-      onPeersChange: (peers) => {
-        setOnlinePeers(peers);
-        canvasHandleRef.current?.updateRemotePeers(peers.map((p) => ({ peerId: p.id, name: p.name, guildId: p.guildId, stance: p.stance, slotIndex: p.slotIndex })));
-        setActiveForgersCount(peers.length > 0 ? peers.length + 1 : 1);
-        setIsOffline(peers.length === 0);
-      },
-      onRequestWorldState: () => latestWorldStateRef.current,
-      onWorldStateSync: (state) => {
-        if (!state || typeof state.bossHp !== 'number') return;
-
-        // Synchronize vault tier if remote peer is on another tier
-        if (typeof state.vaultId === 'number' && state.vaultId >= 1 && state.vaultId <= 9) {
-          setCurrentVaultId((prevVault) => (prevVault !== state.vaultId ? state.vaultId : prevVault));
-        }
-
-        // Synchronize Boss HP across P2P tabs:
-        // Ensure all connected browser tabs and peers maintain the exact same Boss HP
-        if (typeof state.bossHp === 'number') {
-          setBossHp((localHp) => {
-            if (Math.abs(localHp - state.bossHp) > 10) {
-              return state.bossHp;
-            }
-            return localHp;
-          });
-        }
-
-        // Synchronize Server Furnace Heat
-        if (typeof state.serverFurnaceHeat === 'number') {
-          setServerFurnaceHeat((localHeat) => {
-            if (Math.abs(localHeat - state.serverFurnaceHeat) > 20 || !hasReceivedInitialSyncRef.current) {
-              return state.serverFurnaceHeat;
-            }
-            return localHeat;
-          });
-        }
-
-        // Synchronize Server Anvil HP
-        if (typeof state.serverAnvilHp === 'number') {
-          setServerAnvilHp((localAnvil) => {
-            if (Math.abs(localAnvil - state.serverAnvilHp) > 20 || !hasReceivedInitialSyncRef.current) {
-              return state.serverAnvilHp;
-            }
-            return localAnvil;
-          });
-        }
-
-        // Synchronize Active Armor Break Points
-        if (typeof state.activeArmorBreakPoints === 'number') {
-          setActiveArmorBreakPoints((localBreak) => {
-            if (Math.abs(localBreak - state.activeArmorBreakPoints) > 5 || !hasReceivedInitialSyncRef.current) {
-              return state.activeArmorBreakPoints;
-            }
-            return localBreak;
-          });
-        }
-
-        // Synchronize Shield Break status
-        if (typeof state.isShieldBroken === 'boolean') {
-          setIsShieldBroken(state.isShieldBroken);
-          if (typeof state.shieldBreakTimeLeft === 'number') {
-            setShieldBreakTimeLeft(state.shieldBreakTimeLeft);
-          }
-        }
-      },
-    });
-
-    realtimeRoomRef.current = room;
-    room.init(userGuildIdRef.current, activeStanceRef.current, currentVaultId);
-
-    // Actively request world state from any active peer on mount
-    room.requestWorldState();
-    const syncT1 = setTimeout(() => room.requestWorldState(), 600);
-    const syncT2 = setTimeout(() => room.requestWorldState(), 1800);
-
-    return () => {
-      clearTimeout(syncT1);
-      clearTimeout(syncT2);
-      mp.disconnect();
-      room.destroy();
-    };
-  }, [currentVaultId, appendCombatLog]);
-
-  useEffect(() => {
-    const room = realtimeRoomRef.current;
-    if (!room) return;
-    const local = room.getLocalPlayer();
-    const nextStance = local.stance !== activeStance ? activeStance : undefined;
-    const nextGuild = local.guildId !== userGuildId ? userGuildId : undefined;
-    if (nextStance || nextGuild) {
-      room.updateIdentity(nextStance, nextGuild);
-    }
-  }, [activeStance, userGuildId]);
-
-  // Cloudflare Worker API: Initial Global World State Fetch & Periodic Poll (10s)
-  useEffect(() => {
-    let isCancelled = false;
-
-    const syncWithServer = async () => {
-      try {
-        const state = await serverSyncClient.fetchBossState(currentVaultId);
-        if (state && !isCancelled) {
-          setIsServerSynced(true);
-          setBossHp((localHp) => {
-            if (!hasReceivedInitialSyncRef.current) {
-              hasReceivedInitialSyncRef.current = true;
-              setBossTrailHp(state.currentHp);
-              return state.currentHp;
-            }
-            // Cloudflare D1 is the authoritative single source of truth across all devices
-            const pendingDmg = pendingServerBatchRef.current?.damage || 0;
-            const targetHp = Math.max(0, state.currentHp - pendingDmg);
-            if (Math.abs(localHp - targetHp) > 10) {
-              return targetHp;
-            }
-            return localHp;
-          });
-
-          if (typeof state.serverFurnaceHeat === 'number') {
-            setServerFurnaceHeat((localHeat) => (Math.abs(localHeat - state.serverFurnaceHeat) > 20 ? state.serverFurnaceHeat : localHeat));
-          }
-          if (typeof state.serverAnvilHp === 'number') {
-            setServerAnvilHp((localAnvil) => (Math.abs(localAnvil - state.serverAnvilHp) > 20 ? state.serverAnvilHp : localAnvil));
-          }
-          if (state.isShieldBroken !== undefined) {
-            setIsShieldBroken(state.isShieldBroken);
-          }
-        } else if (!isCancelled) {
-          setIsServerSynced(false);
-        }
-      } catch {
-        if (!isCancelled) setIsServerSynced(false);
-      }
-    };
-
-    // Immediate initial sync
-    syncWithServer();
-
-    // Periodic poll every 10 seconds for idle/background sync
-    const pollTimer = setInterval(syncWithServer, 10000);
-
-    return () => {
-      isCancelled = true;
-      clearInterval(pollTimer);
-    };
-  }, [currentVaultId]);
-
-  // Cloudflare Worker API: 3-Second Batched Strike Flush
-  useEffect(() => {
-    const flushBatch = async () => {
-      const batch = pendingServerBatchRef.current;
-      if (batch.damage <= 0 && batch.raidContribution <= 0 && batch.shatterPoints <= 0) {
-        return;
-      }
-
-      // Snapshot and reset
-      const payload = {
-        playerId,
-        playerName,
-        vaultId: currentVaultId,
-        damage: batch.damage,
-        raidContribution: batch.raidContribution,
-        shatterPoints: batch.shatterPoints,
-        furnaceCooling: batch.furnaceCooling,
-        anvilRepair: batch.anvilRepair,
-      };
-
-      pendingServerBatchRef.current = {
-        damage: 0,
-        raidContribution: 0,
-        shatterPoints: 0,
-        furnaceCooling: 0,
-        anvilRepair: 0,
-      };
-
-      const resState = await serverSyncClient.sendBatchedStrike(payload);
-      if (resState) {
-        setIsServerSynced(true);
-        setBossHp(() => {
-          const pendingDmg = pendingServerBatchRef.current?.damage || 0;
-          return Math.max(0, resState.currentHp - pendingDmg);
-        });
-        if (typeof resState.serverFurnaceHeat === 'number') {
-          setServerFurnaceHeat((localHeat) => (Math.abs(localHeat - resState.serverFurnaceHeat) > 20 ? resState.serverFurnaceHeat : localHeat));
-        }
-        if (typeof resState.serverAnvilHp === 'number') {
-          setServerAnvilHp((localAnvil) => (Math.abs(localAnvil - resState.serverAnvilHp) > 20 ? resState.serverAnvilHp : localAnvil));
-        }
-      }
-    };
-
-    const batchTimer = setInterval(flushBatch, 3000);
-    return () => clearInterval(batchTimer);
-  }, [playerId, playerName, currentVaultId]);
+  const { leaderboard, rankingPending, playerServerRank } = useServerWorldSync({
+    currentVaultId,
+    playerId,
+    playerName,
+    rankingsVisible: isFlexCardOpen || rightPanelOpen,
+    hasReceivedInitialSyncRef,
+    pendingServerBatchRef,
+    setIsServerSynced,
+    setBossHp,
+    setBossTrailHp,
+    setServerFurnaceHeat,
+    setServerAnvilHp,
+    setIsShieldBroken,
+  });
 
   const startGame = useCallback(() => {
     soundEngine.unlockAudio();
@@ -3320,194 +3026,30 @@ export default function App({
     }
   }, [onReturnToHubProp]);
 
-  useEffect(() => {
-    if (gameState === 'playing') {
-      window.focus();
-      if (document.body) document.body.focus();
-    }
-  }, [gameState]);
-
-  // Keyboard Shortcuts: Space, Q/W/E/R, P/Esc, M, [ and ]
-  const heldKeysRef = useRef<Set<string>>(new Set());
-
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      const isInput =
-        e.target instanceof HTMLInputElement ||
-        e.target instanceof HTMLTextAreaElement ||
-        (e.target instanceof HTMLElement && e.target.isContentEditable);
-      if (isInput) return;
-
-      // Never hijack keyboard while modal overlays are open
-      if (
-        gameStateRef.current === 'title' ||
-        dailyOpen || isFlexCardOpenRef.current || picking || isGuideModalOpen || !!offlineSummary?.eligible
-      ) {
-        return;
-      }
-
-      const isSpace =
-        e.code === 'Space' ||
-        e.key === ' ' ||
-        e.key === 'Spacebar' ||
-        e.keyCode === 32 ||
-        e.which === 32;
-
-      const isQ = e.code === 'KeyQ' || e.key === 'q' || e.key === 'Q';
-
-      // Chống nuốt phím Space: Ngăn chặn cuộn trang & giải phóng focus khỏi nút bấm
-      if (isSpace) {
-        e.preventDefault();
-        if (document.activeElement instanceof HTMLElement && document.activeElement !== document.body) {
-          if (document.activeElement.tagName === 'BUTTON' || document.activeElement.tagName === 'A') {
-            document.activeElement.blur();
-          }
-        }
-      }
-
-      // CHỐNG GIỮ IM PHÍM SPACE HOẶC CÁC PHÍM HÀNH ĐỘNG ĐỂ GÕ LIÊN TỤC (Anti-Key Hold Spam)
-      // Bắt buộc người chơi phải nhấc tay ra và gõ từng nhát theo đúng nhịp điệu (1 cú nhấn = 1 cú nện)
-      const keyId = e.code || e.key || String(e.keyCode);
-      if (e.repeat || heldKeysRef.current.has(keyId)) {
-        if (isSpace || isQ) { e.preventDefault(); e.stopPropagation(); }
-        return;
-      }
-      heldKeysRef.current.add(keyId);
-
-      const currentSt = gameStateRef.current;
-
-      if (currentSt === 'character_select') {
-        if (e.code === 'Escape' || e.key === 'Escape') {
-          e.preventDefault();
-          setGameState('playing');
-          return;
-        }
-        if (isSpace || e.code === 'Enter' || e.key === 'Enter') {
-          if (creatingSlotId !== null) return;
-          e.preventDefault();
-          e.stopPropagation();
-          const targetSlot = activeSlotId || 1;
-          const profile = characterSlots[targetSlot - 1];
-          if (profile) {
-            handleSelectSlot(targetSlot);
-          } else {
-            handleCreateNewInSlot(targetSlot);
-          }
-        }
-        return;
-      }
-
-      if (e.code === 'KeyP' || e.code === 'Escape' || e.key === 'p' || e.key === 'P' || e.key === 'Escape') {
-        e.preventDefault();
-        // Priority: If side panels are open, close them first on Escape
-        if ((e.code === 'Escape' || e.key === 'Escape') && (leftPanelOpen || rightPanelOpen)) {
-          setLeftPanelOpen(false);
-          setRightPanelOpen(false);
-          return;
-        }
-        setGameState((prev) =>
-          prev === 'playing' ? 'paused' : prev === 'paused' ? 'playing' : prev
-        );
-        return;
-      }
-
-      if (e.code === 'KeyM' || e.key === 'm' || e.key === 'M') {
-        e.preventDefault();
-        setMuted((prev) => {
-          const next = !prev;
-          soundEngine.setMuted(next);
-          return next;
-        });
-        return;
-      }
-
-      // Hotkeys for toggling UX/UI Side Panels
-      if (e.code === 'BracketLeft') {
-        e.preventDefault();
-        setLeftPanelOpen((prev) => !prev);
-        return;
-      }
-      if (e.code === 'BracketRight') {
-        e.preventDefault();
-        setRightPanelOpen((prev) => !prev);
-        return;
-      }
-
-      if (e.code === 'KeyH' || e.key === 'h' || e.key === 'H') {
-        e.preventDefault();
-        toggleHudVisibility();
-        return;
-      }
-
-      if (currentSt !== 'playing') return;
-
-      if (isSpace || isQ) {
-        e.preventDefault();
-        e.stopPropagation();
-        handleHeroStrikeRef.current(false);
-      } else if (e.code === 'KeyW' || e.key === 'w' || e.key === 'W') {
-        e.preventDefault();
-        handleCastClassSkill('W');
-      } else if (e.code === 'KeyE' || e.key === 'e' || e.key === 'E') {
-        e.preventDefault();
-        handleCastClassSkill('E');
-      } else if (e.code === 'KeyR' || e.key === 'r' || e.key === 'R') {
-        e.preventDefault();
-        handleCastClassSkill('R');
-      }
-    };
-
-    const onKeyUp = (e: KeyboardEvent) => {
-      const keyId = e.code || e.key || String(e.keyCode);
-      heldKeysRef.current.delete(keyId);
-    };
-
-    const onBlur = () => {
-      heldKeysRef.current.clear();
-    };
-
-    window.addEventListener('keydown', onKeyDown, true);
-    window.addEventListener('keyup', onKeyUp, true);
-    window.addEventListener('blur', onBlur);
-    return () => {
-      window.removeEventListener('keydown', onKeyDown, true);
-      window.removeEventListener('keyup', onKeyUp, true);
-      window.removeEventListener('blur', onBlur);
-    };
-  }, [
+  useForgeShortcuts({
+    gameState,
+    gameStateRef,
+    isFlexCardOpenRef,
+    handleHeroStrikeRef,
     activeSlotId,
     characterSlots,
     creatingSlotId,
+    dailyOpen,
+    picking,
+    isGuideModalOpen,
+    offlineEligible: !!offlineSummary?.eligible,
+    leftPanelOpen,
+    rightPanelOpen,
+    setGameState,
+    setMuted,
+    setLeftPanelOpen,
+    setRightPanelOpen,
+    toggleHudVisibility,
     handleSelectSlot,
     handleCreateNewInSlot,
     handleCastClassSkill,
-    toggleHudVisibility, dailyOpen, picking, isGuideModalOpen, offlineSummary, leftPanelOpen, rightPanelOpen,
-  ]);
+  });
 
-  const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
-  const [rankingPending, setRankingPending] = useState(false);
-  const rankIndex = leaderboard.findIndex(entry => entry.isPlayer);
-  const playerServerRank = rankIndex < 0 ? undefined : rankIndex + 1;
-  const rankingsVisible = isFlexCardOpen || rightPanelOpen;
-  const lastRankingUpdate = useRef(0);
-  useEffect(() => {
-    if (!rankingsVisible || Date.now() - lastRankingUpdate.current < 15000) return;
-    let current = true;
-    setRankingPending(true);
-    void serverSyncClient.fetchLeaderboard(100).then(rows => {
-      if (!current) return;
-      setRankingPending(false);
-      if (rows.length) lastRankingUpdate.current = Date.now();
-      setLeaderboard(rows.map(row => ({
-        id: row.player_id,
-        name: row.player_name,
-        sect: BLACKSMITH_GUILDS.find(guild => guild.id === row.guild_id)?.name || '',
-        damage: row.total_damage,
-        isPlayer: row.player_id === playerId,
-      })));
-    });
-    return () => { current = false; };
-  }, [rankingsVisible, playerId]);
   const handleStageHeroStrike = useCallback((isGolden?: boolean) => {
     handleHeroStrikeRef.current(Boolean(isGolden));
   }, []);
