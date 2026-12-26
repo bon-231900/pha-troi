@@ -34,6 +34,8 @@ Từ trang chủ hoặc giao diện lò, mở Thiên Phạt mỗi ngày. Một l
 
 ### Kiểm tra trước phát hành
 
+Sau khi bấm **Thi xếp hạng** hoặc **Tập trên máy**, gõ Q ở nhịp đầu và phím cách ở nhịp thứ hai mà không nhấp vào vùng gõ. Kiểm tra cả hai nhịp đều có phản hồi. Thử lại sau khi chọn ấn khác và khi đo độ trễ.
+
 Cơ sở D1 mới dùng cloudflare-worker/schema.sql. Cơ sở đã có dữ liệu dùng riêng cloudflare-worker/daily.sql để tạo bảng và chỉ mục. Phiên bản Worker có /api/daily cần đi cùng bản frontend này để bật thi xếp hạng. Luật dùng chung nằm tại shared/daily.ts.
 
 Kiểm tra thêm trên điện thoại có tai nghe Bluetooth, khi qua ngày mới và khi kết nối bị ngắt giữa lượt. Tách kết quả gõ tự động trong kiểm thử khỏi kết quả chơi của người thật.

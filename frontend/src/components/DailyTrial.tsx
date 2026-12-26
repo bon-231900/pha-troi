@@ -228,7 +228,7 @@ export default function DailyTrial({ name, latency, onLatency, close }: {
           <div className="flex gap-0.5 h-2" aria-hidden>
             {hits.current.map((d,i) => <div key={i} className={'flex-1 ' + (d != null ? Math.abs(d) <= dailyWindow(seal) ? 'bg-[#edc580]' : 'bg-[#c97a55]' : i === beat ? 'bg-white' : !tuning && pattern.counters.includes(i) ? 'bg-[#b64d31]' : 'bg-[#343a49]')} />)}
           </div>
-          <button className="relative w-full overflow-hidden touch-none select-none cursor-pointer bg-[#0e1522] rounded-md border border-[#ccaa6f]/40 py-6 sm:py-10"
+          <button autoFocus className="relative w-full overflow-hidden touch-none select-none cursor-pointer bg-[#0e1522] rounded-md border border-[#ccaa6f]/40 py-6 sm:py-10"
             onPointerDown={e => { if (e.button === 0) { e.preventDefault(); tap(); } }}
             onClick={e => { if (e.detail === 0) tap(); }} aria-label="Gõ theo nhịp">
             <div className="h-24 relative grid place-items-center">
