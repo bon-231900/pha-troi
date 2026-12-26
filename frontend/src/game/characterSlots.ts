@@ -7,6 +7,7 @@ import {
   INITIAL_SPIRIT_NODES,
   INITIAL_EQUIPPED_SLOTS,
   StanceSkillNode,
+  type RuneGem,
   getSkinOrDefault,
   ensureAllEquippedSlots,
   AutoForgeSettings,
@@ -26,6 +27,8 @@ export interface CharacterSlotProgress {
   stanceSkills: StanceSkillNode[];
   equippedItems: Record<string, any>;
   inventory: any[];
+  runePouch?: RuneGem[];
+  autoSalvageTiers?: { tierE: boolean; tierD: boolean; tierC: boolean };
   playerTotalDamage: number;
   claimedMilestones: string[] | number[] | Record<string | number, boolean>;
   currentVaultId: number;
@@ -106,6 +109,8 @@ function checkAndMigrateLegacySave(googleId?: string): (CharacterProfile | null)
           : INITIAL_STANCE_SKILLS,
         equippedItems: ensureAllEquippedSlots(parsed.equippedItems),
         inventory: Array.isArray(parsed.inventory) ? parsed.inventory : [],
+        runePouch: Array.isArray(parsed.runePouch) ? parsed.runePouch.filter(Boolean) : [],
+        autoSalvageTiers: parsed.autoSalvageTiers,
         playerTotalDamage: parsed.playerTotalDamage || 0,
         claimedMilestones: Array.isArray(parsed.claimedMilestones) ? parsed.claimedMilestones : [],
         currentVaultId: typeof parsed.currentVaultId === 'number' ? parsed.currentVaultId : 1,

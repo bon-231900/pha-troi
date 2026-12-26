@@ -14,6 +14,7 @@ import {
   SPARK_GRAVITY,
   type StanceKey,
 } from '../game/rules';
+import { createCombatOverlay } from './combatOverlayRenderer';
 import { forgeBolts, strikeInk } from './forgeBolts';
 import { WARNING_MS } from '../game/forgeRun';
 import {
@@ -258,24 +259,6 @@ function createAmphitheaterPeerSlots(): PeerAmphitheaterSlot[] {
 // ============================================================================
 // 2D OVERLAY TYPES & HELPERS
 // ============================================================================
-
-interface FloatingCombatText2D {
-  id: number;
-  kind: 'damage' | 'skill';
-  valueText: string;
-  badgeText?: string;
-  isGolden?: boolean;
-  isCrit?: boolean;
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  color: string;
-  glowColor: string;
-  ageSec: number;
-  durationSec: number;
-  scale: number;
-}
 
 interface Shockwave2D {
   x: number;
@@ -1257,27 +1240,9 @@ export const CelestialForgeStage25D = forwardRef<
 
     // LAYER 7: 2D OVERLAY STATE (FLOATING NUMBERS, SHOCKWAVES, BADGES, PLAQUES)
     // =========================================================================
-    const badgeHoangKim = new Image();
-    let badgeHoangKimLoaded = false;
-    badgeHoangKim.onload = () => {
-      badgeHoangKimLoaded = true;
-    };
-    badgeHoangKim.src = `${cleanBase}assets/art/ui/badge_hoang_kim.webp`;
-
-    const badgeBaoKich = new Image();
-    let badgeBaoKichLoaded = false;
-    badgeBaoKich.onload = () => {
-      badgeBaoKichLoaded = true;
-    };
-    badgeBaoKich.src = `${cleanBase}assets/art/ui/badge_bao_kich.webp`;
-
-    const floatingTexts: FloatingCombatText2D[] = [];
+    const feedback = createCombatOverlay(cleanBase);
     const shockwaves: Shockwave2D[] = [];
     const touchRipples: TouchRipple2D[] = [];
-    let textIdCounter = 1;
-    let damageBurstSlot = 0;
-    let lastDamageSpawnMs = 0;
-
     const projVecTmp = new THREE.Vector3();
     const projectWorldToScreen = (worldPos: THREE.Vector3, out: { x: number; y: number }): boolean => {
       projVecTmp.copy(worldPos).project(camera);
@@ -1480,96 +1445,8 @@ export const CelestialForgeStage25D = forwardRef<
       impact(peerPos, payload.stance, payload.isCrit ? 0.75 : 0.58);
     };
 
-    spawnCombatNumberClosureRef.current = (
-      damage,
-      grade,
-      multiplier,
-      isCrit,
-      isGolden,
-      _stanceKey
-    ) => {
-      const impactScreen = { x: viewW * 0.5, y: viewH * 0.65 };
-      projectWorldToScreen(ANVIL_WORLD_POS, impactScreen);
-
-      const isGlance = grade === 'GLANCING';
-      const color = isGlance ? '#da5f4b' : isCrit ? '#e8bd76' : '#f6f0e4';
-      const glowColor = isGlance ? '#b84231' : isCrit ? '#c8a25a' : 'rgba(236, 229, 216, 0.35)';
-      const scale = isCrit ? 1.24 : isGlance ? 0.92 : 1.02;
-
-      let badgeText: string | undefined;
-      if (isCrit) {
-        badgeText = `BẠO KÍCH x${multiplier}`;
-      } else if (isGlance) {
-        badgeText = 'DỘI BÚA';
-      }
-
-      // Deterministic alternating radial arc fan + vertical slot stagger (prevents -1-1-1 clumping on rapid strikes)
-      const nowMs = performance.now();
-      if (nowMs - lastDamageSpawnMs < 650) {
-        damageBurstSlot = (damageBurstSlot + 1) % 6;
-      } else {
-        damageBurstSlot = 0;
-      }
-      lastDamageSpawnMs = nowMs;
-
-      const side = damageBurstSlot % 2 === 0 ? 1 : -1;
-      const laneTier = Math.floor(damageBurstSlot / 2); // 0, 1, 2
-      const jitterX = (Math.random() - 0.5) * 14;
-      const jitterY = (Math.random() - 0.5) * 6;
-
-      let spawnX = viewW / 2 + side * (viewW < 600 ? 122 : 164 + laneTier * 36) + jitterX;
-      let spawnY = impactScreen.y - (32 + damageBurstSlot * 24) + jitterY;
-
-      // Active anti-overlap repulsion against recently spawned damage numbers
-      for (let i = floatingTexts.length - 1; i >= 0; i--) {
-        const other = floatingTexts[i];
-        if (other.kind !== 'damage' || other.ageSec > 0.42) continue;
-        if (Math.abs(spawnX - other.x) < 56 && Math.abs(spawnY - other.y) < 28) {
-          spawnY -= 30;
-          spawnX += side * 24;
-        }
-      }
-
-      const vx = side * (viewW < 600 ? 24 : 64 + laneTier * 38 + (Math.random() - 0.5) * 14);
-      const vy = -136 - (damageBurstSlot % 3) * 26 - Math.random() * 14;
-
-      if (floatingTexts.length >= 24) floatingTexts.shift();
-      floatingTexts.push({
-        id: textIdCounter++,
-        kind: 'damage',
-        valueText: `-${damage}`,
-        badgeText,
-        isGolden,
-        isCrit,
-        x: spawnX,
-        y: spawnY,
-        vx,
-        vy,
-        color,
-        glowColor,
-        ageSec: 0,
-        durationSec: 1.15,
-        scale,
-      });
-    };
-
-    spawnCombatTextClosureRef.current = (text, subtext, color, glowColor, isGolden) => {
-      floatingTexts.push({
-        id: textIdCounter++,
-        kind: 'skill',
-        valueText: text,
-        badgeText: subtext,
-        x: viewW < 768 ? viewW * 0.5 : viewW * 0.77,
-        y: viewH * (viewW < 768 ? 0.51 : 0.43),
-        vx: 0,
-        vy: viewW < 768 ? -4 : -18,
-        color,
-        glowColor,
-        ageSec: 0,
-        durationSec: 1.8,
-        scale: viewW < 768 ? 0.78 : isGolden ? 1.15 : 1.0,
-      });
-    };
+    spawnCombatNumberClosureRef.current = feedback.spawn;
+    spawnCombatTextClosureRef.current = feedback.announce;
 
     triggerAutoForgeStrikeClosureRef.current = (damage: number) => {
       golemStrikeTimer = 0;
@@ -1589,25 +1466,7 @@ export const CelestialForgeStage25D = forwardRef<
         color: '#e3bc70',
       });
 
-      if (damage > 0 && floatingTexts.length < 22) {
-        floatingTexts.push({
-          id: textIdCounter++,
-          kind: 'damage',
-          valueText: `-${Math.round(damage)}`,
-          badgeText: 'KHÔI LỖI',
-          isGolden: false,
-          isCrit: false,
-          x: impactScreen.x + (Math.random() - 0.5) * 18,
-          y: impactScreen.y - 18,
-          vx: 25 + Math.random() * 25,
-          vy: -85 - Math.random() * 20,
-          color: '#e3bc70',
-          glowColor: '#b84231',
-          ageSec: 0,
-          durationSec: 0.85,
-          scale: 0.78,
-        });
-      }
+      if (damage > 0) feedback.auto(damage);
     };
 
     resetClosureRef.current = () => {
@@ -1618,7 +1477,7 @@ export const CelestialForgeStage25D = forwardRef<
       zoomPulse = 0;
       anvilFlashTimer = 0;
       skyFlashIntensity = 0;
-      floatingTexts.length = 0;
+      feedback.reset();
       shockwaves.length = 0;
       touchRipples.length = 0;
       skyDome.resetSkyDome();
@@ -1986,87 +1845,7 @@ export const CelestialForgeStage25D = forwardRef<
           overlayCtx.restore();
         }
 
-        // Floating Combat Numbers & Skill Banners
-        for (let i = floatingTexts.length - 1; i >= 0; i--) {
-          const ft = floatingTexts[i];
-          ft.ageSec += dt;
-          if (ft.ageSec >= ft.durationSec) {
-            floatingTexts.splice(i, 1);
-            continue;
-          }
-          ft.x += ft.vx * dt;
-          ft.y += ft.vy * dt;
-          if (ft.kind === 'damage') {
-            ft.vy += 290 * dt;
-          }
-
-          const prog = ft.ageSec / ft.durationSec;
-          const alpha = prog < 0.65 ? 1 : Math.max(0, 1 - (prog - 0.65) / 0.35);
-
-          let popScale = ft.scale;
-          if (prog < 0.12) {
-            popScale = ft.scale * (0.6 + (prog / 0.12) * 0.75);
-          } else if (prog < 0.24) {
-            const t = (prog - 0.12) / 0.12;
-            popScale = ft.scale * (1.35 - t * 0.35);
-          }
-
-          overlayCtx.save();
-          overlayCtx.translate(ft.x, ft.y);
-          overlayCtx.scale(popScale, popScale);
-          overlayCtx.globalAlpha = Math.max(0, Math.min(1, alpha));
-          overlayCtx.textAlign = 'center';
-          overlayCtx.textBaseline = 'middle';
-
-          if (ft.kind === 'damage') {
-            if (ft.isGolden && badgeHoangKimLoaded) {
-              const bW = 76;
-              const bH = bW * (badgeHoangKim.height / Math.max(1, badgeHoangKim.width));
-              overlayCtx.drawImage(badgeHoangKim, -bW * 0.5, -bH - 6, bW, bH);
-            } else if (ft.isCrit && badgeBaoKichLoaded) {
-              const bW = 70;
-              const bH = bW * (badgeBaoKich.height / Math.max(1, badgeBaoKich.width));
-              overlayCtx.drawImage(badgeBaoKich, -bW * 0.5, -bH - 6, bW, bH);
-            } else if (ft.badgeText) {
-              overlayCtx.font = '700 11px "Saira", sans-serif';
-              const bw = overlayCtx.measureText(ft.badgeText).width + 14;
-              const bh = 17;
-              overlayCtx.fillStyle = 'rgba(13, 11, 9, 0.90)';
-              overlayCtx.strokeStyle = ft.color;
-              overlayCtx.lineWidth = 1.0;
-              overlayCtx.beginPath();
-              overlayCtx.roundRect(-bw * 0.5, -bh - 12, bw, bh, 5);
-              overlayCtx.fill();
-              overlayCtx.stroke();
-              overlayCtx.fillStyle = ft.color;
-              overlayCtx.fillText(ft.badgeText, 0, -bh - 3);
-            }
-
-            overlayCtx.font = '900 29px "Saira", sans-serif';
-            overlayCtx.lineWidth = 4.5;
-            overlayCtx.strokeStyle = '#0d0b09';
-            overlayCtx.strokeText(ft.valueText, 0, 4);
-            overlayCtx.fillStyle = ft.color;
-            overlayCtx.fillText(ft.valueText, 0, 4);
-          } else {
-            overlayCtx.font = '900 20px "Playfair Display", serif';
-            overlayCtx.lineWidth = 4.0;
-            overlayCtx.strokeStyle = '#0d0b09';
-            overlayCtx.strokeText(ft.valueText, 0, 0);
-            overlayCtx.fillStyle = ft.color;
-            overlayCtx.fillText(ft.valueText, 0, 0);
-
-            if (ft.badgeText) {
-              overlayCtx.font = '700 12px "Saira", sans-serif';
-              overlayCtx.lineWidth = 3;
-              overlayCtx.strokeStyle = '#0d0b09';
-              overlayCtx.strokeText(ft.badgeText, 0, 18);
-              overlayCtx.fillStyle = '#ece5d8';
-              overlayCtx.fillText(ft.badgeText, 0, 18);
-            }
-          }
-          overlayCtx.restore();
-        }
+        feedback.draw(overlayCtx, viewW, viewH, dt, warning);
 
         overlayCtx.restore();
       }
@@ -2087,8 +1866,6 @@ export const CelestialForgeStage25D = forwardRef<
       }
       webglCanvas.removeEventListener('webglcontextlost', handleContextLost);
       webglCanvas.removeEventListener('webglcontextrestored', handleContextRestored);
-      badgeHoangKim.onload = null;
-      badgeBaoKich.onload = null;
 
       skyDome.dispose();
       shadows.dispose();

@@ -9,6 +9,7 @@ import {
   getUpgradeCost,
   calculateForgeDamage,
   getItemRarityMeta,
+  getSalvageYield,
   calculateArsenalBonuses,
   checkForgeEquilibrium,
   ForgerRank,
@@ -38,18 +39,8 @@ import {
   STAT_SIGIL_ASSETS,
   getRelicArt,
   getRuneArt,
+  RUNE_ART_BY_TYPE,
 } from '../game/arsenalArtAssets';
-import {
-  Hammer,
-  Sparkles,
-  Trophy,
-  Check,
-  Lock,
-  Shield,
-  Flame,
-  Gem,
-} from 'lucide-react';
-
 export interface LeaderboardEntry {
   id: string;
   name: string;
@@ -60,6 +51,8 @@ export interface LeaderboardEntry {
 }
 
 interface RightProgressionPanelProps {
+  openUpgrades?: boolean;
+  rankingPending?: boolean;
   equippedItems: Record<EquipmentSlotKey, EquipmentItem | null>;
   inventory: EquipmentItem[];
   upgrades: ForgeUpgrade[];
@@ -100,1481 +93,233 @@ interface RightProgressionPanelProps {
   onToggleAutoForge?: (key: keyof AutoForgeSettings) => void;
 }
 
-export const RightProgressionPanel: React.FC<RightProgressionPanelProps> = ({
-  equippedItems,
-  inventory: _inventory,
-  upgrades,
-  spiritNodes: _spiritNodes = [],
-  stanceSkills,
-  forgerRank,
-  playerTotalDamage,
-  burnStacks: _burnStacks = 0,
-  linhThach,
-  tinhHoa,
-  ironDust = 0,
-  celestialStars = 0,
-  anvilPityCount: _anvilPityCount = 0,
-  raidPityCount: _raidPityCount = 0,
-  tier2Unlocked: _tier2Unlocked = false,
-  leaderboard,
-  mobileDrawerOpen: _mobileDrawerOpen,
-  onCloseMobileDrawer: _onCloseMobileDrawer,
-  onBuyUpgrade,
-  onUnlockSpiritNode: _onUnlockSpiritNode,
-  onUnlockStanceSkill,
-  onEquipItem: _onEquipItem,
-  onUnequipItem: _onUnequipItem,
-  onSalvageItem: _onSalvageItem,
-  onQuickSalvage: _onQuickSalvage,
-  onQuenchItem,
-  onAscendItem: _onAscendItem,
-  autoSalvageTiers: _autoSalvageTiers = { tierE: false, tierD: false, tierC: false },
-  onToggleAutoSalvage: _onToggleAutoSalvage,
-  playerClass,
-  runePouch = [],
-  onTemperEquipment,
-  onAscendEquipment,
-  onSocketGem,
-  onUnsocketGem,
-  autoForgeSettings,
-  autoForgeSnapshot,
-  onToggleAutoForge,
-}) => {
-  const [activeTab, setActiveTab] = useState<'arsenal' | 'upgrades' | 'spirit' | 'leaderboard'>(() => getTotalForgeLevel(upgrades) < 3 ? 'upgrades' : 'arsenal');
-  const [selectedSlotKey, setSelectedSlotKey] = useState<EquipmentSlotKey>('hammer');
-  const [gemPouchFilter, setGemPouchFilter] = useState<RuneType | 'all'>('all');
-  const [selectedStanceTree, setSelectedStanceTree] = useState<StanceKey>('Q');
-  const [selectedSkillNodeId, setSelectedSkillNodeId] = useState<string>('q_tier_1');
+type Props = RightProgressionPanelProps;
+const slots = Object.keys(INITIAL_EQUIPPED_SLOTS) as EquipmentSlotKey[];
+const runeNames = { all: 'Tất cả', thunder: 'Lôi', fire: 'Hỏa', gravity: 'Sơn', mystic: 'Huyền', fortune: 'Mệnh' };
+const tabs = ['Kho Khí', 'Lò Rèn', 'Kỹ Pháp', 'Bảng Vàng'];
+const socketCount = (item: EquipmentItem) => item.unlockedSockets ?? getUnlockedSockets(item.rarity);
+const price = (n: number) => n.toLocaleString('vi-VN');
+const compact = new Intl.NumberFormat('vi-VN',{notation:'compact', maximumFractionDigits:1});
 
-  const arsenalBonuses = calculateArsenalBonuses(equippedItems, upgrades);
-
-  const renderPanelContent = () => (
-    <div className="flex flex-col h-full">
-      {/* 4 Xianxia Daoist Token Tabs */}
-      <div
-        role="tablist"
-        aria-label="Quản lý Vũ Khí, Rèn Đúc, Thần Hồn và Bảng Vàng"
-        className="grid grid-cols-4 gap-1 p-1 bg-[#060810] border border-[#d4a24c]/30 rounded-md mb-2.5 shrink-0 shadow-lg"
-      >
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === 'arsenal'}
-          onClick={() => setActiveTab('arsenal')}
-          className={`flex items-center justify-center gap-1.5 py-1.5 px-1 rounded-lg text-xs transition-all cursor-pointer whitespace-nowrap font-tech ${
-            activeTab === 'arsenal'
-              ? 'bg-[#d5b579] text-[#10111a] font-bold border border-[#eed198]'
-              : 'text-slate-400 hover:text-[#e8bd76] hover:bg-[#0c101a]/60'
-          }`}
-          title="Trang Bị & Túi Đồ (Loot & Affix)"
-        >
-          <Shield className="w-3.5 h-3.5" />
-          <span className="truncate">Vũ Khí</span>
-        </button>
-
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === 'upgrades'}
-          onClick={() => setActiveTab('upgrades')}
-          className={`flex items-center justify-center gap-1.5 py-1.5 px-1 rounded-lg text-xs transition-all cursor-pointer whitespace-nowrap font-tech ${
-            activeTab === 'upgrades'
-              ? 'bg-[#d5b579] text-[#10111a] font-bold border border-[#eed198]'
-              : 'text-slate-400 hover:text-[#e8bd76] hover:bg-[#0c101a]/60'
-          }`}
-          title="Nâng Cấp Lò Rèn"
-        >
-          <Hammer className="w-3.5 h-3.5" />
-          <span className="truncate">Lò Rèn</span>
-        </button>
-
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === 'spirit'}
-          onClick={() => setActiveTab('spirit')}
-          className={`flex items-center justify-center gap-1.5 py-1.5 px-1 rounded-lg text-xs transition-all cursor-pointer whitespace-nowrap font-tech ${
-            activeTab === 'spirit'
-              ? 'bg-[#d5b579] text-[#10111a] font-bold border border-[#eed198]'
-              : 'text-slate-400 hover:text-[#e8bd76] hover:bg-[#0c101a]/60'
-          }`}
-          title="Kỹ Pháp Tứ Thế & Đẳng Cấp Thợ Rèn"
-        >
-          <Sparkles className="w-3.5 h-3.5" />
-          <span className="truncate">Kỹ Pháp</span>
-        </button>
-
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === 'leaderboard'}
-          onClick={() => setActiveTab('leaderboard')}
-          className={`flex items-center justify-center gap-1.5 py-1.5 px-1 rounded-lg text-xs transition-all cursor-pointer whitespace-nowrap font-tech ${
-            activeTab === 'leaderboard'
-              ? 'bg-[#d5b579] text-[#10111a] font-bold border border-[#eed198]'
-              : 'text-slate-400 hover:text-[#e8bd76] hover:bg-[#0c101a]/60'
-          }`}
-          title="Bảng Vàng Vạn Dân"
-        >
-          <Trophy className="hidden sm:block w-3.5 h-3.5" />
-          <span className="truncate">Thứ hạng</span>
-        </button>
-      </div>
-
-      {/* Celestial Jade Resource Capsule */}
-      <div className="flex items-center justify-between p-1.5 rounded-md bg-[#070A14] border border-[#d4a24c]/20 mb-2.5 font-tech text-[10.5px] shrink-0 overflow-x-auto gap-1 shadow-inner">
-        <div className="px-2 py-1 rounded-lg bg-cyan-950/40 border border-cyan-500/30 flex items-center gap-1 text-[#e8bd76] font-bold whitespace-nowrap shadow-sm">
-          <span className="text-[10px] text-[#e8bd76]">TT:</span>
-          <span>{linhThach.toLocaleString('en-US')}</span>
+function Bag({p}: {p: Props}) {
+  const [pending, setPending] = useState<string>();
+  const tiers = {tierE: ['common','tier_e'], tierD: ['uncommon','tier_d'], tierC: ['rare','tier_c']} as const;
+  return <details className="fl-card fl-bag">
+    <summary>Trang bị rời ({p.inventory.length}) · Phân giải</summary>
+    {p.inventory.map(it => {
+      const yieldItems = getSalvageYield(it);
+      const locked = it.sockets?.some(Boolean);
+      const confirm = pending === it.id;
+      const reward = [
+        yieldItems.ironDust + ' Mạt Sắt',
+        yieldItems.linhThach && yieldItems.linhThach + ' Tinh Thạch',
+        yieldItems.tinhHoa && yieldItems.tinhHoa + ' Hỏa Tủy',
+        yieldItems.celestialStar && yieldItems.celestialStar + ' Tinh Vẫn',
+      ].filter(Boolean).join(' · ');
+      return <div className="fl-row" key={it.id}>
+        <img width={40} src={getRelicArt(it.slotKey,it.rarity).primary} alt="" />
+        <div className="grow">{it.name}
+          <small>{confirm ? reward : formatItemDisplayStat(it).displayValue}</small>
+          {locked && <small>Tháo đá trước khi phân giải</small>}
         </div>
-
-        <div className="px-2 py-1 rounded-lg bg-amber-950/40 border border-[#d4a24c]/30 flex items-center gap-1 text-[#e8bd76] font-bold whitespace-nowrap shadow-sm">
-          <span className="text-[10px] text-[#e8bd76]">Hỏa Tủy:</span>
-          <span>{tinhHoa}</span>
-        </div>
-
-        <div className="px-2 py-1 rounded-lg bg-[#0c101a]/80 border border-slate-700/60 flex items-center gap-1 text-slate-200 font-bold whitespace-nowrap shadow-sm">
-          <span className="text-[10px] text-slate-400">Mạt Sắt:</span>
-          <span>{ironDust.toLocaleString('en-US')}</span>
-        </div>
-
-        {celestialStars > 0 && (
-          <div className="px-2 py-1 rounded-lg bg-purple-950/60 border border-purple-500/40 flex items-center gap-1 text-[#e8bd76] font-bold whitespace-nowrap shadow-sm">
-            <span>{celestialStars} T.Tinh</span>
-          </div>
-        )}
-      </div>
-
-      {/* Tab Body */}
-      <div className="flex-1 overflow-y-auto pr-0.5 space-y-2.5">
-        {/* ================================================================= */}
-        {/* TAB 1: ARSENAL & BACKPACK (ARPG LOOT & AFFIX SYSTEM) */}
-        {/* ================================================================= */}
-        {activeTab === 'arsenal' && (
-          <div className="flex flex-col gap-2.5">
-            {/* 1. Ngũ Đại Thuộc Tính Rèn (Trận Đồ Bản Mệnh Thần Lực) */}
-            <div className="p-3 rounded-md bg-gradient-to-b from-[#0B0F1C] to-[#070912] border border-[#d4a24c]/40 shadow-xl flex flex-col gap-2.5 relative overflow-hidden">
-              <div className="flex items-center justify-between relative z-10">
-                <div className="flex items-center gap-2">
-                  <div className="w-5 h-5 rounded bg-amber-500/20 border border-[#d4a24c]/40 flex items-center justify-center">
-                    <Shield className="w-3.5 h-3.5 text-[#e8bd76]" />
-                  </div>
-                  <div>
-                    <div className="text-[11px] font-tech font-bold text-[#e8bd76] tracking-wider">
-                      NGŨ ĐẠI THUỘC TÍNH RÈN
-                    </div>
-                    <div className="text-[9px] text-slate-400">
-                      Trận đồ Thần Lực bản mệnh thợ rèn
-                    </div>
-                  </div>
-                </div>
-                <div className="px-2 py-0.5 rounded-full bg-cyan-950/60 border border-cyan-500/40 text-[10px] font-tech text-[#e8bd76] font-mono shadow-sm">
-                  {arsenalBonuses.totalEquippedCount}/6 Món Thần Khí
-                </div>
-              </div>
-
-              {/* 5 Core Attributes with Authentic Sigils */}
-              <div className="grid grid-cols-5 gap-1.5 font-tech relative z-10">
-                {(['str', 'dex', 'int', 'pen', 'spi'] as const).map((statKey) => {
-                  const sigil = STAT_SIGIL_ASSETS[statKey];
-                  const val = statKey === 'str'
-                    ? arsenalBonuses.coreStats.str
-                    : statKey === 'dex'
-                    ? arsenalBonuses.coreStats.dex
-                    : statKey === 'int'
-                    ? arsenalBonuses.coreStats.int
-                    : statKey === 'pen'
-                    ? arsenalBonuses.coreStats.pen
-                    : arsenalBonuses.coreStats.spi;
-
-                  return (
-                    <div
-                      key={statKey}
-                      title={`${sigil.label}: ${sigil.desc}`}
-                      className="p-1.5 rounded-lg bg-[#0E1426]/90 border border-slate-800/80 hover:border-[#d4a24c]/50 flex flex-col items-center justify-center gap-1 transition-all group cursor-help shadow"
-                    >
-                      <img
-                        src={sigil.url}
-                        alt={sigil.label}
-                        className="w-7 h-7 object-contain drop-shadow group-hover:scale-110 transition-transform"
-                      />
-                      <span className="text-[9px] text-slate-400 tracking-tight">{sigil.label}</span>
-                      <span className="text-xs font-bold font-mono tracking-tight" style={{ color: sigil.color }}>
-                        {val}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-
-              {/* Dynamic Equilibrium & Secondary stats */}
-              <div className="p-2 rounded-lg bg-[#080B14] border border-slate-800/90 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 text-[10px] font-tech relative z-10">
-                <div className="flex items-center gap-1.5">
-                  {arsenalBonuses.glancingHitPenalty ? (
-                    <span className="text-red-400 bg-red-950/80 px-2 py-0.5 rounded border border-red-500/50 flex items-center gap-1 font-bold">
-                      Dội Búa (STR &gt; 2.5x INT)
-                    </span>
-                  ) : (
-                    <span className="text-emerald-300 bg-emerald-950/80 px-2 py-0.5 rounded border border-emerald-500/50 flex items-center gap-1 font-bold">
-                      ✓ Cân Bằng STR/INT: {(arsenalBonuses.coreStats.str / Math.max(1, arsenalBonuses.coreStats.int)).toFixed(1)}
-                    </span>
-                  )}
-                </div>
-                <div className="flex items-center gap-2 text-[#e8bd76] font-mono">
-                  <span>Xuyên: +{arsenalBonuses.piercePct}%</span>
-                  <span className="text-slate-600">·</span>
-                  <span>MF: +{arsenalBonuses.magicFindPct}%</span>
-                  <span className="text-slate-600">·</span>
-                  <span>Crit: {arsenalBonuses.critRateEffective}%</span>
-                </div>
-              </div>
-            </div>
-
-            {/* 2. LỤC ĐẠI BẢN MỆNH THẦN KHÍ (6 Fixed Equipment Slots) */}
-            <div>
-              {/* Daoist Filigree Divider */}
-              <div className="flex items-center justify-center my-2 opacity-90 pointer-events-none">
-                <img
-                  src="./assets/art/ui/arsenal/board_divider_filigree.webp"
-                  alt=""
-                  className="w-full max-w-[360px] h-4 object-contain drop-shadow"
-                />
-              </div>
-              <div className="text-[11px] font-tech text-slate-300 mb-1.5 flex items-center justify-between">
-                <span className="font-bold text-[#e8bd76] flex items-center gap-1">
-                  <Flame className="w-3.5 h-3.5 text-orange-400" />
-                  TRANG BỊ
-                </span>
-                <span className="text-[9.5px] text-slate-400">Chọn món để tôi luyện và khảm đá</span>
-              </div>
-
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                {(['hammer', 'anvil', 'bellows', 'gauntlets', 'apron', 'relic'] as EquipmentSlotKey[]).map(
-                  (slotKey) => {
-                    const item = equippedItems[slotKey] || INITIAL_EQUIPPED_SLOTS[slotKey];
-                    const slotMeta = SLOT_INFO[slotKey];
-                    const isSelected = selectedSlotKey === slotKey;
-                    const rMeta = item ? getItemRarityMeta(item.rarity) : null;
-                    const itemLvl = item?.level || 1;
-                    const unlockedSockets = item?.unlockedSockets ?? (item ? getUnlockedSockets(item.rarity) : 0);
-                    const sockets = item?.sockets || [];
-                    const relicCfg = getRelicArt(slotKey, item?.rarity);
-
-                    return (
-                      <button
-                        key={slotKey}
-                        type="button"
-                        onClick={() => setSelectedSlotKey(slotKey)}
-                        title={`${item ? item.name : relicCfg.title} · ${formatItemDisplayStat(item, slotKey).statLabel}: ${formatItemDisplayStat(item, slotKey).displayValue} (${formatItemDisplayStat(item, slotKey).explanation})`}
-                        className={`p-2.5 rounded-md border text-left transition-all cursor-pointer flex flex-col justify-between min-h-[105px] group relative overflow-hidden ${
-                          isSelected
-                            ? 'bg-[#191a1f] border-[#d5b579]'
-                            : 'bg-[#080B14] border-slate-800 hover:border-[#d4a24c]/40 hover:bg-[#0D1222]'
-                        }`}
-                      >
-                        <div>
-                          <div className="flex items-center justify-between mb-1.5">
-                            <span className="text-[9px] font-tech uppercase text-[#e8bd76]/90 font-bold tracking-wider">
-                              {slotMeta.name}
-                            </span>
-                            {item && (
-                              <span className={`text-[8px] px-1.5 py-0.2 rounded font-tech font-bold uppercase ${rMeta?.badgeBg}`}>
-                                Tier {rMeta?.tier}
-                              </span>
-                            )}
-                          </div>
-
-                          <div className="flex items-center gap-2">
-                            <div className={`w-11 h-11 rounded-md bg-black/90 border flex items-center justify-center shrink-0 overflow-hidden shadow-inner relative transition-transform group-hover:scale-105 ${
-                              isSelected ? 'border-[#d5b579]/65 ' : 'border-slate-800'
-                            }`}>
-                              <img
-                                src={relicCfg.primary}
-                                alt={slotMeta.name}
-                                onError={(e) => {
-                                  if (!e.currentTarget.src.endsWith(relicCfg.fallback.slice(1))) e.currentTarget.src = relicCfg.fallback;
-                                }}
-                                className="w-full h-full object-contain brightness-125"
-                              />
-                            </div>
-                            <div className="min-w-0 flex-1">
-                              <div className={`font-bold text-[11px] line-clamp-2 leading-snug min-h-[26px] ${rMeta?.textColor || 'text-slate-200'}`}>
-                                {item ? item.name : relicCfg.title}
-                              </div>
-                              <div className="text-[10px] font-tech text-[#e8bd76] font-bold mt-1 tracking-tight truncate">
-                                {formatItemDisplayStat(item, slotKey).displayValue}
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* Level & Socket Pips with Real Gems */}
-                        <div className="mt-2 pt-1 border-t border-slate-800/80 flex items-center justify-between text-[9px] font-tech">
-                          <span className="text-[#e8bd76] font-mono font-bold flex items-center gap-1">
-                            Lv.{itemLvl}<span className="text-slate-500">/20</span>
-                          </span>
-                          {/* Socket Pips */}
-                          <div className="flex items-center gap-1">
-                            {Array.from({ length: 4 }).map((_, sIdx) => {
-                              const isUnlocked = sIdx < unlockedSockets;
-                              const gem = isUnlocked ? sockets[sIdx] : null;
-
-                              if (!isUnlocked) {
-                                return (
-                                  <span
-                                    key={sIdx}
-                                    className="w-3 h-3 rounded-full bg-[#060914] border border-slate-800/80 text-[7px] text-slate-700 flex items-center justify-center"
-                                    title="Lỗ khảm bị khóa"
-                                  >
-
-                                  </span>
-                                );
-                              }
-                              if (gem) {
-                                const runeUrl = getRuneArt(gem.type);
-                                return (
-                                  <div
-                                    key={sIdx}
-                                    className="w-3.5 h-3.5 rounded-full border flex items-center justify-center overflow-hidden shadow-sm animate-pulse"
-                                    style={{ borderColor: gem.color }}
-                                    title={`Đã khảm: ${gem.name} (+${gem.value} ${gem.statLabel})`}
-                                  >
-                                    <img
-                                      src={runeUrl}
-                                      alt={gem.name}
-                                      className="w-full h-full object-cover"
-                                    />
-                                  </div>
-                                );
-                              }
-                              return (
-                                <span
-                                  key={sIdx}
-                                  className="w-3 h-3 rounded-full border border-dashed border-cyan-400/80 bg-cyan-950/40 text-[7px] text-[#e8bd76] flex items-center justify-center"
-                                  title="Lỗ khảm trống"
-                                >
-                                  ○
-                                </span>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      </button>
-                    );
-                  }
-                )}
-              </div>
-            </div>
-
-            {/* 3. BÀN RÈN & NÂNG CẤP KHÍ GIỚI ĐƯỢC CHỌN (SELECTED WEAPON STATION) */}
-            {(() => {
-              const item = equippedItems[selectedSlotKey] || INITIAL_EQUIPPED_SLOTS[selectedSlotKey];
-
-              const slotMeta = SLOT_INFO[selectedSlotKey];
-              const rMeta = getItemRarityMeta(item.rarity);
-              const itemLvl = item.level || 1;
-              const unlockedSockets = item.unlockedSockets ?? getUnlockedSockets(item.rarity);
-              const sockets = item.sockets || [];
-              const temperCost = getTemperCost(item);
-              const ascensionCost = getAscensionCost(item);
-
-              const statGain =
-                item.slotKey === 'apron'
-                  ? 5
-                  : item.slotKey === 'gauntlets'
-                  ? 0.5
-                  : (item.rarity === 'mythic' || item.rarity === 'legendary') && item.slotKey === 'hammer'
-                  ? 2
-                  : 1;
-
-              const canAffordTemper =
-                (ironDust || 0) >= temperCost.ironDust && linhThach >= temperCost.linhThach && itemLvl < 20;
-
-              const canAffordAscension =
-                ascensionCost &&
-                (ironDust || 0) >= ascensionCost.ironDust &&
-                tinhHoa >= ascensionCost.tinhHoa &&
-                (celestialStars || 0) >= ascensionCost.celestialStars &&
-                itemLvl >= 20;
-
-              return (
-                <div className="p-3 rounded-md bg-[#090C15] border border-[#d4a24c]/40 space-y-3 shadow-xl">
-                  {/* Item Header */}
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex items-center gap-3">
-                      <div className="w-14 h-14 rounded-md bg-black/95 border-2 border-[#d4a24c]/60 flex items-center justify-center shrink-0 overflow-hidden shadow-xl shadow-amber-500/10 relative group">
-                        <img
-                          src={getRelicArt(selectedSlotKey, item.rarity).primary}
-                          alt={slotMeta.name}
-                          onError={(e) => {
-                            const fallback = getRelicArt(selectedSlotKey).fallback;
-                            if (!e.currentTarget.src.endsWith(fallback.slice(1))) e.currentTarget.src = fallback;
-                          }}
-                          className="w-full h-full object-contain brightness-125 group-hover:scale-110 transition-transform"
-                        />
-                      </div>
-                      <div>
-                        <div className="flex items-center gap-1.5">
-                          <span className="text-[10px] font-tech text-[#e8bd76] font-bold uppercase tracking-wider">
-                            {slotMeta.name}
-                          </span>
-                          <span className={`text-[9px] px-1.5 py-0.2 rounded font-tech font-bold uppercase ${rMeta.badgeBg}`}>
-                            Tier {rMeta.tier} · {rMeta.label}
-                          </span>
-                        </div>
-                        <h4 className={`text-sm font-bold leading-tight ${rMeta.textColor}`}>
-                          {item.name}
-                        </h4>
-                        <div className="text-[11px] font-tech text-[#e8bd76] font-bold mt-0.5">
-                          {formatItemDisplayStat(item, selectedSlotKey).statLabel}: <span className="text-[#e8bd76] font-mono">{formatItemDisplayStat(item, selectedSlotKey).displayValue}</span>
-                        </div>
-                        <div className="text-[9.5px] text-slate-400 font-sans mt-0.5">
-                          {formatItemDisplayStat(item, selectedSlotKey).explanation}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  {item.loreDescription && (
-                    <p className="text-[10px] text-slate-400 italic bg-black/40 p-2 rounded-lg border border-slate-800/80">
-                      "{item.loreDescription}"
-                    </p>
-                  )}
-
-                  {/* MODULE A: TÔI LUYỆN THÉP (TEMPERING LV.1 -> 20) */}
-                  <div className="p-2.5 rounded-md bg-[#0E1322] border border-slate-800 space-y-2">
-                    <div className="flex items-center justify-between text-xs font-tech">
-                      <span className="flex items-center gap-1.5 font-bold text-slate-200">
-                        <Hammer className="w-3.5 h-3.5 text-[#e8bd76]" />
-                        TÔI LUYỆN CẤP ĐỘ KHÍ GIỚI:
-                      </span>
-                      <span className="text-[#e8bd76] font-mono font-bold">
-                        Cấp {itemLvl} / 20
-                      </span>
-                    </div>
-
-                    {/* Level Progress Bar */}
-                    <div className="w-full bg-[#060914] h-2 rounded-full overflow-hidden border border-slate-800">
-                      <div
-                        className="bg-gradient-to-r from-amber-500 via-orange-500 to-amber-300 h-full transition-all duration-300"
-                        style={{ width: `${Math.min(100, (itemLvl / 20) * 100)}%` }}
-                      />
-                    </div>
-
-                    {itemLvl < 20 ? (
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1">
-                        <div className="text-[10px] font-tech text-slate-400 flex items-center gap-2">
-                          <span>Chi phí:</span>
-                          <span className="text-[#e8bd76] font-mono font-bold">
-                            {temperCost.ironDust} Mạt Sắt
-                          </span>
-                          <span>+</span>
-                          <span className="text-[#e8bd76] font-mono font-bold">
-                            {temperCost.linhThach.toLocaleString()} TT
-                          </span>
-                          <span className="text-slate-500">|</span>
-                          <span className="text-emerald-400 font-bold">
-                            +{statGain} {formatItemDisplayStat(item, selectedSlotKey).unit}
-                          </span>
-                        </div>
-
-                        <button
-                          type="button"
-                          disabled={!canAffordTemper}
-                          onClick={() => onTemperEquipment?.(selectedSlotKey)}
-                          className={`py-1.5 px-3 rounded-lg font-tech font-bold text-xs tracking-wider transition-all flex items-center justify-center gap-1.5 ${
-                            canAffordTemper
-                              ? 'bg-amber-400 hover:bg-amber-300 text-slate-950 cursor-pointer shadow-md shadow-amber-500/20 active:scale-95'
-                              : 'bg-[#0c101a] border border-slate-800 text-slate-500 cursor-not-allowed opacity-60'
-                          }`}
-                        >
-                          <Hammer className="w-3.5 h-3.5" />
-                          <span>TÔI LUYỆN CẤP {itemLvl + 1}</span>
-                        </button>
-                      </div>
-                    ) : (
-                      <div className="p-1.5 rounded-lg bg-amber-500/10 border border-[#d4a24c]/30 text-center text-[10.5px] font-tech text-[#e8bd76] font-bold">
-                        ĐÃ ĐẠT CỰC HẠN CẤP 20/20 · SẴN SÀNG THỐI HỎA ĐỘT PHÁ BẬC!
-                      </div>
-                    )}
-                  </div>
-
-                  {/* MODULE B: THỐI HỎA ĐỘT PHÁ BẬC (MULTI-TIER ASCENSION) */}
-                  {ascensionCost && (
-                    <div className="p-2.5 rounded-md bg-gradient-to-r from-purple-950/40 via-red-950/30 to-purple-950/40 border border-purple-500/40 space-y-2">
-                      <div className="flex items-center justify-between text-xs font-tech">
-                        <span className="flex items-center gap-1.5 font-bold text-[#e8bd76]">
-                          <Sparkles className="w-3.5 h-3.5 text-[#e8bd76] animate-spin" />
-                          THỐI HỎA ĐỘT PHÁ PHẨM BẬC:
-                        </span>
-                        <span className="text-[#e8bd76] font-bold font-mono">
-                          Tiến Lên {ascensionCost.targetTierName}
-                        </span>
-                      </div>
-
-                      <div className="text-[10px] font-tech text-slate-300 flex items-center gap-2 flex-wrap">
-                        <span>Đột phá sẽ khai mở:</span>
-                        <span className="text-[#e8bd76] font-bold bg-cyan-950/60 px-1.5 py-0.5 rounded border border-cyan-500/40">
-                          +1 Lỗ Khảm Phù Thạch
-                        </span>
-                        <span>&amp;</span>
-                        <span className="text-emerald-300 font-bold bg-emerald-950/60 px-1.5 py-0.5 rounded border border-emerald-500/40">
-                          +60% Chỉ Số Cơ Bản
-                        </span>
-                      </div>
-
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1 border-t border-purple-900/50">
-                        <div className="text-[10px] font-tech text-slate-400 flex items-center gap-2 flex-wrap">
-                          <span>Chi phí:</span>
-                          <span className="text-[#e8bd76] font-mono font-bold">
-                            {ascensionCost.ironDust.toLocaleString()} Bụi
-                          </span>
-                          <span>+</span>
-                          <span className="text-[#e8bd76] font-mono font-bold">
-                            {ascensionCost.tinhHoa} Hỏa Tủy
-                          </span>
-                          {ascensionCost.celestialStars > 0 && (
-                            <>
-                              <span>+</span>
-                              <span className="text-[#e8bd76] font-mono font-bold">
-                                {ascensionCost.celestialStars} Thiên Tinh
-                              </span>
-                            </>
-                          )}
-                        </div>
-
-                        <button
-                          type="button"
-                          disabled={!canAffordAscension}
-                          onClick={() => onAscendEquipment?.(selectedSlotKey)}
-                          className={`py-2 px-3 rounded-lg font-tech font-bold text-xs tracking-wider transition-all flex items-center justify-center gap-1.5 ${
-                            canAffordAscension
-                              ? 'bg-gradient-to-r from-red-600 via-purple-600 to-amber-500 hover:brightness-125 text-white shadow-lg shadow-purple-500/30 cursor-pointer active:scale-95 animate-pulse'
-                              : 'bg-[#0c101a] border border-slate-800 text-slate-500 cursor-not-allowed opacity-60'
-                          }`}
-                        >
-                          <Sparkles className="w-3.5 h-3.5 text-[#e8bd76]" />
-                          <span>
-                            {itemLvl < 20 ? 'CẦN ĐẠT CẤP 20 ĐỂ ĐỘT PHÁ' : 'THỐI HỎA ĐỘT PHÁ BẬC'}
-                          </span>
-                        </button>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* MODULE C: KHẢM NẠM PHÙ THẠCH (SOCKETS) */}
-                  <div className="p-2.5 rounded-md bg-[#0E1322] border border-cyan-500/30 space-y-2">
-                    <div className="flex items-center justify-between text-xs font-tech">
-                      <span className="flex items-center gap-1.5 font-bold text-[#e8bd76]">
-                        <Gem className="w-3.5 h-3.5 text-[#e8bd76]" />
-                        KHẢM NẠM PHÙ THẠCH THƯỢNG CỔ:
-                      </span>
-                      <span className="text-slate-400 font-mono text-[10px]">
-                        {sockets.filter(Boolean).length}/{unlockedSockets} Lỗ Đang Khảm
-                      </span>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                      {Array.from({ length: 4 }).map((_, sIdx) => {
-                        const isUnlocked = sIdx < unlockedSockets;
-                        const gem = isUnlocked ? sockets[sIdx] : null;
-
-                        if (!isUnlocked) {
-                          return (
-                            <div
-                              key={sIdx}
-                              className="p-2 rounded-lg bg-black/40 border border-dashed border-slate-800/80 text-[10px] font-tech text-slate-600 flex items-center justify-between"
-                            >
-                              <div className="flex items-center gap-1.5">
-                                <Lock className="w-3 h-3 text-slate-700" />
-                                <span>Lỗ Khảm #{sIdx + 1} (Khóa)</span>
-                              </div>
-                              <span className="text-[8.5px] italic text-slate-600">Đột phá bậc để mở</span>
-                            </div>
-                          );
-                        }
-
-                        if (gem) {
-                          return (
-                            <div
-                              key={sIdx}
-                              className="p-2 rounded-md bg-[#070A14] border border-slate-700/80 flex items-center justify-between gap-2 shadow-inner"
-                              style={{ borderLeftColor: gem.color, borderLeftWidth: '3px' }}
-                            >
-                              <div className="flex items-center gap-2 min-w-0 flex-1">
-                                <div
-                                  className="w-8 h-8 rounded-lg bg-black/90 border flex items-center justify-center shrink-0 overflow-hidden shadow-sm p-0.5"
-                                  style={{ borderColor: `${gem.color}60` }}
-                                >
-                                  <img
-                                    src={getRuneArt(gem.type)}
-                                    alt={gem.name}
-                                    className="w-full h-full object-contain"
-                                  />
-                                </div>
-                                <div className="min-w-0 flex-1">
-                                  <div className="flex items-center gap-1">
-                                    <span className="text-[10px] font-bold text-slate-200 truncate">
-                                      {gem.name}
-                                    </span>
-                                    <span className="text-[8px] font-tech px-1 rounded bg-slate-800 text-[#e8bd76] font-mono">
-                                      +{gem.value} {gem.statLabel}
-                                    </span>
-                                  </div>
-                                  <div className="text-[8.5px] text-slate-400 truncate mt-0.5">
-                                    {gem.specialPerk}
-                                  </div>
-                                </div>
-                              </div>
-                              <button
-                                type="button"
-                                onClick={() => onUnsocketGem?.(selectedSlotKey, sIdx)}
-                                className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-red-950 hover:border-red-500/50 border border-slate-700 text-slate-300 hover:text-red-200 text-[9px] font-tech font-bold cursor-pointer shrink-0 transition-all active:scale-95"
-                                title="Tháo ngọc về Túi Phù Thạch (Miễn phí)"
-                              >
-                                Tháo
-                              </button>
-                            </div>
-                          );
-                        }
-
-                        return (
-                          <div
-                            key={sIdx}
-                            className="p-2 rounded-lg bg-cyan-950/20 border border-dashed border-cyan-500/40 text-[10px] font-tech text-[#e8bd76] flex items-center justify-between"
-                          >
-                            <div className="flex items-center gap-1.5">
-                              <span className="w-2.5 h-2.5 rounded-full border border-dashed border-cyan-400 flex items-center justify-center text-[7px]">○</span>
-                              <span>Lỗ Khảm #{sIdx + 1} (Trống)</span>
-                            </div>
-                            <span className="text-[9px] text-[#e8bd76] italic">
-                              Chọn ngọc bên dưới để khảm
-                            </span>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  {/* MODULE D: TIỀN TỐ, HẬU TỐ & TÔI LỬA (AFFIXES & QUENCHING) */}
-                  {(item.prefixes.length > 0 || item.suffixes.length > 0) && (
-                    <div className="space-y-1 pt-1 border-t border-slate-800">
-                      <div className="text-[10px] font-tech text-slate-400 uppercase tracking-wider">
-                        Trận Đồ Cổ Thuật (Affix):
-                      </div>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-1 font-tech text-[10px]">
-                        {item.prefixes.map((p) => (
-                          <div key={p.id} className="p-1.5 rounded bg-amber-500/10 border border-[#d4a24c]/20 text-[#e8bd76] flex items-center justify-between">
-                            <span className="font-bold">[{p.name}]</span>
-                            <span>{p.label}</span>
-                          </div>
-                        ))}
-                        {item.suffixes.map((s) => (
-                          <div key={s.id} className="p-1.5 rounded bg-purple-500/10 border border-purple-500/20 text-[#e8bd76] flex items-center justify-between">
-                            <span className="font-bold">[{s.name}]</span>
-                            <span>{s.label}</span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Quenching / Elemental Seasoning */}
-                  <div className="pt-2 border-t border-slate-800 space-y-1.5">
-                    <div className="flex items-center justify-between text-[11px] font-tech text-[#e8bd76]">
-                      <span className="flex items-center gap-1 font-bold">
-                        <Flame className="w-3.5 h-3.5 text-orange-400" />
-                        NGHI THỨC TÔI LỬA NGUYÊN TỐ:
-                      </span>
-                      {item.quench ? (
-                        <span className="text-[10px] text-emerald-300 font-bold px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-500/40">
-                          ✓ {QUENCH_OPTIONS.find((q) => q.type === item.quench)?.name.split(' ')[1] || 'ĐÃ TÔI LỬA'}
-                        </span>
-                      ) : (
-                        <span className="text-[10px] text-slate-400 font-mono">150 TT + 1 TH</span>
-                      )}
-                    </div>
-
-                    <div className="grid grid-cols-3 gap-1.5">
-                      {QUENCH_OPTIONS.map((q) => {
-                        const isApplied = item.quench === q.type;
-                        const canAfford = linhThach >= q.costLinhThach && tinhHoa >= q.costTinhHoa;
-
-                        return (
-                          <button
-                            key={q.type}
-                            type="button"
-                            disabled={isApplied || !canAfford}
-                            onClick={() => onQuenchItem?.(item.id, q.type)}
-                            className={`p-2 rounded-lg border text-center transition-all flex flex-col items-center justify-center gap-0.5 ${
-                              isApplied
-                                ? 'bg-emerald-950/40 border-emerald-500/60 text-emerald-300 ring-1 ring-emerald-500/30'
-                                : canAfford
-                                ? 'bg-[#0c101a]/60 border-slate-700 hover:border-amber-400 cursor-pointer active:scale-95 text-slate-200'
-                                : 'bg-[#0c101a]/20 border-slate-800 text-slate-500 cursor-not-allowed opacity-60'
-                            }`}
-                            title={`${q.name}: ${q.bonusDesc}`}
-                          >
-                            <span className="text-base">{q.icon}</span>
-                            <span className="text-[10px] font-tech font-bold truncate max-w-full">
-                              {q.name.split(' ')[1]}
-                            </span>
-                            <span className="text-[9px] font-mono text-slate-400">
-                              {isApplied ? 'Đang dùng' : '150 TT'}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                </div>
-              );
-            })()}
-
-            {/* 4. TÚI PHÙ THẠCH THƯỢNG CỔ (ANCIENT RUNE GEM POUCH) */}
-            <div className="pt-1 space-y-2">
-              {/* Daoist Filigree Divider */}
-              <div className="flex items-center justify-center my-1.5 opacity-85 pointer-events-none">
-                <img
-                  src="./assets/art/ui/arsenal/board_divider_filigree.webp"
-                  alt=""
-                  className="w-full max-w-[340px] h-3.5 object-contain"
-                />
-              </div>
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
-                <div className="flex items-center gap-1.5 text-xs font-tech">
-                  <Gem className="w-3.5 h-3.5 text-[#e8bd76]" />
-                  <span className="font-bold text-slate-200">TÚI PHÙ THẠCH THƯỢNG CỔ</span>
-                  <span className="text-[10px] text-[#e8bd76] font-mono">
-                    [{runePouch.length} Viên Ngọc]
-                  </span>
-                </div>
-
-                {/* Filter Chips */}
-                <div className="flex items-center gap-1 flex-wrap">
-                  {(['all', 'thunder', 'fire', 'gravity', 'mystic', 'fortune'] as const).map((elem) => {
-                    const label =
-                      elem === 'all'
-                        ? `Tất cả (${runePouch.length})`
-                        : elem === 'thunder'
-                        ? `Lôi (${runePouch.filter((g) => g.type === 'thunder').length})`
-                        : elem === 'fire'
-                        ? `Hỏa (${runePouch.filter((g) => g.type === 'fire').length})`
-                        : elem === 'gravity'
-                        ? `Sơn (${runePouch.filter((g) => g.type === 'gravity').length})`
-                        : elem === 'mystic'
-                        ? `Âm (${runePouch.filter((g) => g.type === 'mystic').length})`
-                        : `Vận (${runePouch.filter((g) => g.type === 'fortune').length})`;
-
-                    const isActive = gemPouchFilter === elem;
-
-                    return (
-                      <button
-                        key={elem}
-                        type="button"
-                        onClick={() => setGemPouchFilter(elem)}
-                        className={`px-1.5 py-0.5 rounded text-[9px] font-tech cursor-pointer transition-colors ${
-                          isActive
-                            ? 'bg-amber-400 text-slate-950 font-bold'
-                            : 'bg-slate-800 text-slate-400 hover:text-slate-200'
-                        }`}
-                      >
-                        {label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Gem Cards Grid */}
-              {runePouch.length === 0 ? (
-                <div className="p-4 rounded-md bg-[#070912] border border-slate-800/80 text-center space-y-1">
-                  <div className="text-xs font-tech text-slate-300 font-bold">
-                    Túi Phù Thạch Hiện Đang Trống
-                  </div>
-                  <p className="text-[10px] text-slate-500 max-w-sm mx-auto">
-                    Phù Thạch là kỳ trân dị bảo cực hiếm trong vũ trụ (rơi khi xuất hiện Bạo Kích hoặc phá vỡ Khiên Vòm Trời). Hãy kiên trì rèn đúc!
-                  </p>
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-72 overflow-y-auto p-1.5 rounded-md bg-[#070912] border border-slate-800/90">
-                  {runePouch
-                    .filter((gem) => (gemPouchFilter === 'all' ? true : gem.type === gemPouchFilter))
-                    .map((gem) => {
-                      const currentSelected = equippedItems[selectedSlotKey] || INITIAL_EQUIPPED_SLOTS[selectedSlotKey];
-                      const unlockedCount =
-                        currentSelected?.unlockedSockets ?? (currentSelected ? getUnlockedSockets(currentSelected.rarity) : 0);
-                      const sockets = currentSelected?.sockets || [];
-                      const firstEmptyIndex = sockets.findIndex((s, idx) => idx < unlockedCount && s === null);
-                      const canSocket = firstEmptyIndex !== -1 && currentSelected !== null;
-
-                      return (
-                        <div
-                          key={gem.id}
-                          className="p-2.5 rounded-md bg-gradient-to-b from-[#0E1324] to-[#080B14] border border-slate-800 hover:border-cyan-500/50 flex flex-col justify-between gap-2 shadow-lg transition-all"
-                          style={{ borderTopColor: gem.color, borderTopWidth: '3px' }}
-                        >
-                          <div className="flex items-start gap-2.5">
-                            <div
-                              className="w-11 h-11 rounded-md bg-black/90 border flex items-center justify-center shrink-0 overflow-hidden shadow-inner p-1 relative"
-                              style={{ borderColor: `${gem.color}60` }}
-                            >
-                              <img
-                                src={getRuneArt(gem.type)}
-                                alt={gem.name}
-                                className="w-full h-full object-contain drop-shadow hover:scale-110 transition-transform"
-                              />
-                            </div>
-                            <div className="min-w-0 flex-1">
-                              <div className="flex items-center justify-between gap-1">
-                                <span className="font-bold text-[11px] text-slate-200 truncate">
-                                  {gem.name}
-                                </span>
-                                <span
-                                  className="text-[8px] font-tech px-1.5 py-0.2 rounded font-bold uppercase"
-                                  style={{ backgroundColor: `${gem.color}25`, color: gem.color, border: `1px solid ${gem.color}40` }}
-                                >
-                                  {gem.tier}
-                                </span>
-                              </div>
-                              <div className="text-[9.5px] font-tech text-[#e8bd76] font-mono mt-0.5">
-                                +{gem.value} {gem.statLabel}
-                              </div>
-                              <div className="text-[8.5px] text-slate-400 mt-0.5 line-clamp-2 leading-tight">
-                                {gem.specialPerk}
-                              </div>
-                            </div>
-                          </div>
-
-                          <div className="pt-1.5 border-t border-slate-800/80 flex items-center justify-between">
-                            <span className="text-[8.5px] font-tech uppercase font-bold" style={{ color: gem.color }}>
-                              Hệ {gem.type}
-                            </span>
-                            {canSocket ? (
-                              <button
-                                type="button"
-                                onClick={() => onSocketGem?.(selectedSlotKey, firstEmptyIndex, gem.id)}
-                                className="px-2.5 py-1 rounded-lg bg-gradient-to-r from-cyan-600 to-cyan-500 hover:from-cyan-500 hover:to-cyan-400 text-white font-tech font-bold text-[9.5px] cursor-pointer shadow-md shadow-cyan-500/20 transition-all active:scale-95"
-                              >
-                                Khảm Vào {SLOT_INFO[selectedSlotKey].name}
-                              </button>
-                            ) : (
-                              <span className="text-[8.5px] font-tech text-slate-500 italic">
-                                {currentSelected ? 'Hết lỗ trống' : 'Chưa chọn vũ khí'}
-                              </span>
-                            )}
-                          </div>
-                        </div>
-                      );
-                    })}
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* ================================================================= */}
-        {/* TAB 2: FORGE UPGRADES */}
-        {/* ================================================================= */}
-        {activeTab === 'upgrades' && (
-          <div className="space-y-2.5">
-            <p className="text-sm text-[#f0c472]">Tổng cấp lò {getTotalForgeLevel(upgrades)} · Mở W ở cấp 3, E ở cấp 7 và R ở cấp 12.</p>
-            {getTotalForgeLevel(upgrades) >= 3 && autoForgeSettings && autoForgeSnapshot && (() => {
-              const totalForgeLv = getTotalForgeLevel(upgrades);
-              const tiers: Array<{
-                key: keyof AutoForgeSettings;
-                unlockLv: number;
-                title: string;
-                desc: string;
-              }> = [
-                {
-                  key: 'autoKeepHeat',
-                  unlockLv: AUTO_FORGE_UNLOCK_LEVELS.KEEP_HEAT,
-                  title: 'Hỏa Linh Bễ Thổi',
-                  desc: 'Tự giữ nhiệt lò ≥ 400°C để không hụt sát thương.',
-                },
-                {
-                  key: 'autoHammer',
-                  unlockLv: AUTO_FORGE_UNLOCK_LEVELS.AUTO_HAMMER,
-                  title: 'Khôi Lỗi Thợ Rèn',
-                  desc: `Tự giáng búa (${autoForgeSnapshot.strikesPerSec.toFixed(1)} hit/s · ${Math.round(autoForgeSnapshot.dps).toLocaleString()} DPS).`,
-                },
-                {
-                  key: 'autoCastSkills',
-                  unlockLv: AUTO_FORGE_UNLOCK_LEVELS.AUTO_SKILLS,
-                  title: 'Tụ Linh Trận',
-                  desc: 'Tự kích hoạt chiêu thức [W] và [E] ngay khi hồi xong.',
-                },
-              ];
-              return (
-                <div className="rounded-md p-2.5 border border-cyan-500/35 bg-gradient-to-br from-slate-950/90 via-[#07131d]/90 to-slate-900/90 shadow-inner">
-                  <div className="flex items-center justify-between gap-2 mb-2">
-                    <div>
-                      <div className="text-[11px] font-bold uppercase tracking-wider text-[#e8bd76]">
-                        Tự Động Hóa Lò Rèn
-                      </div>
-                      <div className="text-[10px] text-slate-400">
-                        Tổng cấp Lò: <span className="text-[#e8bd76] font-semibold">{totalForgeLv}</span> · Auto DPS:{' '}
-                        <span className="text-[#e8bd76] font-semibold">{Math.round(autoForgeSnapshot.dps).toLocaleString()}</span> ·{' '}
-                        <span className="text-emerald-300 font-semibold">
-                          +{Math.round(autoForgeSnapshot.linhThachPerSec * 60).toLocaleString()} TT/phút
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                  <div className="space-y-1.5">
-                    {tiers.map((tier) => {
-                      const unlocked = totalForgeLv >= tier.unlockLv;
-                      const enabled = unlocked && autoForgeSettings[tier.key];
-                      return (
-                        <div
-                          key={tier.key}
-                          className={`flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 border ${
-                            unlocked
-                              ? 'bg-[#0c101a]/75 border-cyan-500/25'
-                              : 'bg-[#060914]/60 border-slate-800/80 opacity-70'
-                          }`}
-                        >
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-200">
-                              <span className="px-1 py-0.5 rounded bg-slate-800 text-[9px] text-[#e8bd76] font-mono">
-                                Lv.{tier.unlockLv}
-                              </span>
-                              <span className="truncate">{tier.title}</span>
-                            </div>
-                            <p className="text-[10px] text-slate-400 leading-snug mt-0.5">{tier.desc}</p>
-                          </div>
-                          <button
-                            type="button"
-                            disabled={!unlocked}
-                            onClick={() => onToggleAutoForge?.(tier.key)}
-                            className={`shrink-0 px-2 py-1 rounded-md text-[10px] font-bold border transition-all ${
-                              !unlocked
-                                ? 'bg-[#0c101a] text-slate-500 border-slate-800 cursor-not-allowed'
-                                : enabled
-                                ? 'bg-cyan-500/20 text-[#e8bd76] border-cyan-400/60 hover:bg-cyan-500/30 cursor-pointer'
-                                : 'bg-slate-800 text-slate-300 border-slate-700 hover:border-cyan-500/40 cursor-pointer'
-                            }`}
-                          >
-                            {!unlocked ? `Mở ở Lv.${tier.unlockLv}` : enabled ? 'Đang Bật' : 'Đã Tắt'}
-                          </button>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              );
-            })()}
-            {upgrades.map((up) => {
-              const cost = getUpgradeCost(up);
-              const eqCheck = checkForgeEquilibrium(upgrades, up.id);
-              const isEqLocked = !eqCheck.allowed;
-              const canAfford = linhThach >= cost && up.level < up.maxLevel && !isEqLocked;
-
-              let currentBonusText = '';
-              if (up.id === 'celestial_hammer_core') {
-                const cur = calculateForgeDamage(up.level);
-                const nxt = calculateForgeDamage(up.level + 1);
-                currentBonusText = `Sát thương: ${cur} DMG (Cấp tới: ${nxt} DMG)`;
-              } else if (up.id === 'thunder_quench_oil') {
-                currentBonusText = `Hiện tại: +${up.level} DMG thực tế`;
-              } else if (up.id === 'nine_heavens_bellows') {
-                currentBonusText = `Hiện tại: +${up.level * 4}% tốc độ Nhiệt`;
-              } else if (up.id === 'ancient_anvil_rune') {
-                currentBonusText = `Hiện tại: +${Math.floor(up.level / 2)} Tinh Thạch & +${Math.floor(
-                  up.level / 4
-                )}% Phá Giáp`;
-              }
-
-              return (
-                <div
-                  key={up.id}
-                  className="p-3 rounded-md bg-[#080A10] border border-slate-800 hover:border-slate-700 transition-colors"
-                >
-                  <div className="flex items-start justify-between gap-2 mb-1.5">
-                    <div>
-                      <h4 className="font-semibold text-xs text-[#e8bd76] font-tech">
-                        {up.name}
-                      </h4>
-                      <p className="text-[11px] text-slate-400">{up.subtitle}</p>
-                    </div>
-                    <span className="text-[11px] font-tech text-[#e8bd76] font-bold whitespace-nowrap">
-                      Cấp {up.level}/{up.maxLevel}
-                    </span>
-                  </div>
-
-                  <div className="text-[10px] text-slate-400 mb-2 font-mono">
-                    {currentBonusText}
-                  </div>
-
-                  {isEqLocked && (
-                    <div className="text-[10px] text-red-400 font-tech mb-2 px-2 py-1 rounded bg-red-950/30 border border-red-500/30">
-                      Lệch Cấp Lò Rèn (hơn 15 cấp so với Cấp {eqCheck.minLevel}). Hãy nâng cấp các hạng mục khác!
-                    </div>
-                  )}
-
-                  <div className="flex items-center justify-between pt-2 border-t border-slate-800/80">
-                    <div className="text-xs font-tech text-slate-300">
-                      Chi phí:{' '}
-                      <span className="text-[#e8bd76] font-bold">
-                        {cost.toLocaleString('en-US')} TT
-                      </span>
-                    </div>
-
-                    <button
-                      type="button"
-                      disabled={!canAfford}
-                      onClick={() => onBuyUpgrade(up.id)}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-tech font-bold transition-all shadow-sm ${
-                        canAfford
-                          ? 'bg-amber-400 hover:bg-amber-300 text-slate-950 cursor-pointer shadow-amber-500/20 active:scale-95'
-                          : 'bg-slate-800 text-slate-500 cursor-not-allowed'
-                      }`}
-                    >
-                      {up.level >= up.maxLevel
-                        ? 'ĐẠT TỐI ĐA'
-                        : `Rèn Cấp · ${cost.toLocaleString('en-US')} TT`}
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-
-        {/* ================================================================= */}
-        {/* TAB 3: KỸ PHÁP TỨ THẾ & ĐẲNG CẤP THỢ RÈN */}
-        {/* ================================================================= */}
-        {activeTab === 'spirit' && (
-          <div className="space-y-3">
-            {/* 1. ĐẲNG CẤP THỢ RÈN (FORGER RANK) CARD */}
-            {(() => {
-              const currentRankIndex = FORGER_RANKS.findIndex((r) => r.id === forgerRank.id);
-              const nextRank = FORGER_RANKS[currentRankIndex + 1] || null;
-              const progressPct = nextRank
-                ? Math.min(100, Math.max(0, (playerTotalDamage / nextRank.damageRequired) * 100))
-                : 100;
-
-              return (
-                <div className="p-3 rounded-md bg-gradient-to-br from-[#0c0f18] to-[#141a29] border border-[#d4a24c]/30 shadow-lg">
-                  <div className="flex items-center justify-between gap-2 mb-1.5">
-                    <div className="flex items-center gap-2">
-                      <span className="text-xl">{forgerRank.badge}</span>
-                      <div>
-                        <div className="flex items-center gap-1.5">
-                          <h4 className="font-tech font-bold text-sm text-[#e8bd76]">
-                            {forgerRank.title}
-                          </h4>
-                          <span className="text-[10px] font-tech px-1.5 py-0.5 rounded bg-amber-400/20 text-[#e8bd76] font-bold border border-amber-400/30">
-                            BẬC {forgerRank.tier}/4
-                          </span>
-                        </div>
-                        <p className="text-[10px] text-slate-400 font-tech">
-                          Tổng cống hiến: <b className="text-slate-200">{formatInteger(playerTotalDamage)} DMG</b>
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="text-right">
-                      <div className="text-[10px] font-tech text-slate-400">Hỏa Tủy Thần Hồn</div>
-                      <div className="text-sm font-bold text-[#e8bd76] font-tech">
-                        {tinhHoa} TH
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Progress bar to next rank */}
-                  {nextRank ? (
-                    <div className="space-y-1 mt-2 pt-2 border-t border-slate-800">
-                      <div className="flex items-center justify-between text-[10px] font-tech">
-                        <span className="text-slate-400">
-                          Thăng bậc: <b className="text-[#e8bd76]">{nextRank.title}</b>
-                        </span>
-                        <span className="text-[#e8bd76] font-bold">
-                          {formatInteger(playerTotalDamage)} / {formatInteger(nextRank.damageRequired)} DMG ({progressPct.toFixed(1)}%)
-                        </span>
-                      </div>
-                      <div className="h-1.5 w-full bg-[#0c101a] rounded-full overflow-hidden border border-slate-800">
-                        <div
-                          className="h-full bg-gradient-to-r from-amber-500 to-amber-300 transition-all duration-300 shadow-sm shadow-amber-400/50"
-                          style={{ width: `${progressPct}%` }}
-                        />
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="mt-2 pt-1.5 border-t border-slate-800 text-[10px] font-tech text-emerald-400 font-bold text-center">
-                      ĐÃ ĐẠT CẢNH GIỚI CAO NHẤT: TRẢM THIÊN THỢ CẢ
-                    </div>
-                  )}
-
-                  {/* Passive buffs banner */}
-                  <div className="mt-2 px-2 py-1.5 rounded-lg bg-black/40 border border-slate-800/80 text-[11px] text-[#e8bd76]/90 font-tech">
-                    {forgerRank.bonusDesc}
-                  </div>
-                </div>
-              );
-            })()}
-
-            {/* 2A. BẢN SẮC CĂN CƠ · HỆ PHÁI ĐÃ CHỌN CARD */}
-            {playerClass && (
-              <div
-                className="p-3 rounded-md border flex flex-col gap-2.5 transition-all shadow-lg"
-                style={{
-                  backgroundColor: `${playerClass.color}15`,
-                  borderColor: `${playerClass.color}50`,
-                }}
-              >
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span className="text-xl">{playerClass.icon}</span>
-                    <div>
-                      <h4 className="text-xs font-bold font-tech text-[#e8bd76]">
-                        {playerClass.name} · {playerClass.sectTitle}
-                      </h4>
-                      <div className="text-[10px] text-slate-400">
-                        {playerClass.roleSummary}
-                      </div>
-                    </div>
-                  </div>
-                  <span className="px-2 py-0.5 rounded text-[10px] font-tech font-bold bg-[#0c101a]/90 border border-[#d4a24c]/30 text-[#e8bd76]/90 select-none">
-                    Độc Nhất Căn Cơ
-                  </span>
-                </div>
-
-                {/* 4 Class Skills Q W E R Mini Preview */}
-                <div className="grid grid-cols-4 gap-1 font-tech">
-                  {(['Q', 'W', 'E', 'R'] as const).map((slotKey) => {
-                    const sk = playerClass.skills[slotKey];
-                    return (
-                      <div
-                        key={slotKey}
-                        className="p-1.5 rounded-lg bg-[#060914]/80 border border-slate-800 flex flex-col items-center text-center gap-0.5"
-                      >
-                        <span
-                          className="w-4 h-4 rounded text-[9px] font-bold flex items-center justify-center"
-                          style={{ backgroundColor: playerClass.color, color: '#05070F' }}
-                        >
-                          {slotKey}
-                        </span>
-                        <span className="text-[9px] font-semibold text-slate-200 truncate w-full">
-                          {sk.name}
-                        </span>
-                        <span className="text-[8px] text-[#e8bd76]">
-                          Cấp {sk.unlockLevel}
-                        </span>
-                      </div>
-                    );
-                  })}
-                </div>
-
-                {/* 2 Sub-Classes Preview */}
-                <div className="text-[10px] font-tech text-slate-400 pt-1.5 border-t border-slate-800/80 flex items-center justify-between">
-                  <span className="text-[#e8bd76]">① {playerClass.subClasses.a.name}</span>
-                  <span>·</span>
-                  <span className="text-emerald-300">② {playerClass.subClasses.b.name}</span>
-                  <span className="text-[9px] text-slate-500">(Mở Cấp 120)</span>
-                </div>
-              </div>
-            )}
-
-            {/* 2. STANCE SELECTOR TABS (Q, W, E, R) */}
-            <div>
-              <div className="text-xs font-tech text-slate-400 font-semibold px-1 mb-1.5 flex items-center justify-between">
-                <span>CÂY KỸ PHÁP TỨ THẾ:</span>
-                <span className="text-[10px] text-slate-500 font-mono">Dùng Hỏa Tủy để lĩnh hội</span>
-              </div>
-
-              <div className="grid grid-cols-4 gap-1 p-1 bg-[#080A10] border border-slate-800 rounded-md">
-                {(['Q', 'W', 'E', 'R'] as StanceKey[]).map((stKey) => {
-                  const st = HAMMER_STANCES[stKey];
-                  const isSelected = selectedStanceTree === stKey;
-                  const unlockedCount = stanceSkills.filter((s) => s.stance === stKey && s.unlocked).length;
-
-                  const borderClasses = {
-                    Q: 'border-cyan-400 bg-cyan-950/50 text-[#e8bd76] shadow-cyan-500/20',
-                    W: 'border-orange-500 bg-orange-950/50 text-orange-300 shadow-orange-500/20',
-                    E: 'border-purple-500 bg-purple-950/50 text-[#e8bd76] shadow-purple-500/20',
-                    R: 'border-emerald-500 bg-emerald-950/50 text-emerald-300 shadow-emerald-500/20',
-                  }[stKey];
-
-                  return (
-                    <button
-                      key={stKey}
-                      type="button"
-                      onClick={() => {
-                        setSelectedStanceTree(stKey);
-                        const firstOfStance = stanceSkills.find((s) => s.stance === stKey);
-                        if (firstOfStance) setSelectedSkillNodeId(firstOfStance.id);
-                      }}
-                      className={`p-2 rounded-lg border text-center transition-all cursor-pointer flex flex-col items-center justify-center gap-0.5 ${
-                        isSelected
-                          ? `border-2 ${borderClasses} shadow-md`
-                          : 'border-slate-800 bg-[#0c101a]/30 text-slate-400 hover:text-slate-200'
-                      }`}
-                    >
-                      <span className="font-tech font-bold text-xs">[{stKey}]</span>
-                      <span className="text-[10px] font-tech truncate max-w-full">{st.name}</span>
-                      <span className="text-[9px] font-tech text-slate-400">{unlockedCount}/5</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* 3. 5-TIER SKILL PROGRESSION NODES */}
-            <div className="space-y-1.5">
-              {stanceSkills
-                .filter((s) => s.stance === selectedStanceTree)
-                .map((node) => {
-                  const isSelected = selectedSkillNodeId === node.id;
-                  const canUnlock = canUnlockStanceSkill(node.id, stanceSkills, tinhHoa, forgerRank.tier);
-                  const isMasterPerk = node.tier === 5;
-
-                  return (
-                    <button
-                      key={node.id}
-                      type="button"
-                      onClick={() => setSelectedSkillNodeId(node.id)}
-                      className={`w-full p-2.5 rounded-md border text-left transition-all cursor-pointer flex items-center justify-between gap-2.5 ${
-                        node.unlocked
-                          ? 'bg-emerald-950/20 border-emerald-500/40 hover:border-emerald-400'
-                          : canUnlock
-                          ? 'bg-amber-950/25 border-amber-400/50 hover:border-amber-300 ring-1 ring-amber-400/30'
-                          : 'bg-[#0c101a]/30 border-slate-800 opacity-60'
-                      } ${isSelected ? 'ring-2 ring-cyan-400 shadow-lg shadow-cyan-500/20' : ''} ${
-                        isMasterPerk ? 'border-amber-400/60 bg-gradient-to-r from-amber-950/30 via-purple-950/30 to-slate-900/40' : ''
-                      }`}
-                    >
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <div
-                          className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 font-tech font-bold text-xs ${
-                            node.unlocked
-                              ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-                              : isMasterPerk
-                              ? 'bg-amber-400/20 text-[#e8bd76] border border-amber-400'
-                              : 'bg-slate-800 text-slate-400 border border-slate-700'
-                          }`}
-                        >
-                          {isMasterPerk ? '★' : `T${node.tier}`}
-                        </div>
-
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-1.5">
-                            <span className="font-tech font-semibold text-xs text-slate-100 truncate">
-                              {node.name}
-                            </span>
-                            {isMasterPerk && (
-                              <span className="text-[9px] font-tech font-bold px-1 rounded bg-amber-400 text-slate-950 shrink-0">
-                                MASTER
-                              </span>
-                            )}
-                          </div>
-                          <p className="text-[10px] text-slate-400 truncate max-w-[240px]">
-                            {node.description}
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-2 shrink-0">
-                        <span className="text-xs font-tech font-bold text-[#e8bd76] whitespace-nowrap">
-                          {node.costTinhHoa} TH
-                        </span>
-                        {node.unlocked ? (
-                          <Check className="w-4 h-4 text-emerald-400 shrink-0" />
-                        ) : canUnlock ? (
-                          <Sparkles className="w-4 h-4 text-[#e8bd76] shrink-0 animate-pulse" />
-                        ) : (
-                          <Lock className="w-4 h-4 text-slate-500 shrink-0" />
-                        )}
-                      </div>
-                    </button>
-                  );
-                })}
-            </div>
-
-            {/* 4. SELECTED SKILL INSPECTOR & UNLOCK ACTION CARD */}
-            {(() => {
-              const selectedSkill =
-                stanceSkills.find((s) => s.id === selectedSkillNodeId) ||
-                stanceSkills.find((s) => s.stance === selectedStanceTree);
-              if (!selectedSkill) return null;
-
-              const canUnlock = canUnlockStanceSkill(
-                selectedSkill.id,
-                stanceSkills,
-                tinhHoa,
-                forgerRank.tier
-              );
-              const parentNode = selectedSkill.requires
-                ? stanceSkills.find((s) => s.id === selectedSkill.requires)
-                : null;
-              const needsParent = parentNode && !parentNode.unlocked;
-              const needsRank = selectedSkill.tier >= 4 && forgerRank.tier < 3;
-              const notEnoughTH = tinhHoa < selectedSkill.costTinhHoa;
-
-              return (
-                <div className="p-3.5 rounded-md bg-[#080A10] border border-cyan-500/40 space-y-2.5 shadow-xl">
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-[10px] font-tech px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 font-bold">
-                          TẦNG {selectedSkill.tier} · [{selectedSkill.stance}] {HAMMER_STANCES[selectedSkill.stance].name}
-                        </span>
-                        {selectedSkill.tier === 5 && (
-                          <span className="text-[10px] font-tech px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-400/50 text-[#e8bd76] font-bold">
-                            MASTER PERK
-                          </span>
-                        )}
-                      </div>
-                      <h4 className="font-tech font-bold text-sm text-[#e8bd76] mt-1">
-                        {selectedSkill.name}
-                      </h4>
-                    </div>
-
-                    <span
-                      className={`text-[10px] font-tech px-2 py-0.5 rounded font-bold shrink-0 ${
-                        selectedSkill.unlocked
-                          ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-                          : 'bg-slate-800 text-slate-400'
-                      }`}
-                    >
-                      {selectedSkill.unlocked ? '✓ ĐÃ LĨNH HỘI' : 'CHƯA MỞ'}
-                    </span>
-                  </div>
-
-                  <p className="text-xs text-slate-300 leading-relaxed font-sans bg-black/30 p-2.5 rounded-lg border border-slate-800/80">
-                    {selectedSkill.description}
-                  </p>
-
-                  {/* Requirements / Warnings */}
-                  {!selectedSkill.unlocked && (
-                    <div className="space-y-1 text-[11px] font-tech">
-                      {needsParent && (
-                        <div className="text-rose-400 flex items-center gap-1">
-                          <span>Yêu cầu hoàn thành trước:</span>
-                          <b className="text-slate-200">{parentNode?.name}</b>
-                        </div>
-                      )}
-                      {needsRank && (
-                        <div className="text-[#e8bd76] flex items-center gap-1">
-                          <span>Yêu cầu Đẳng cấp:</span>
-                          <b className="text-[#e8bd76]">Cổ Đúc Sư (Bậc 3) trở lên</b>
-                        </div>
-                      )}
-                      {notEnoughTH && (
-                        <div className="text-slate-400">
-                          Chi phí: <b className="text-[#e8bd76]">{selectedSkill.costTinhHoa} TH</b> (Bạn có {tinhHoa} TH)
-                        </div>
-                      )}
-                    </div>
-                  )}
-
-                  {/* Action Button */}
-                  <div className="pt-2 border-t border-slate-800">
-                    {selectedSkill.unlocked ? (
-                      <div className="w-full py-2 rounded-md bg-emerald-950/30 border border-emerald-500/30 text-emerald-300 font-tech font-bold text-xs text-center">
-                        ✓ KỸ PHÁP ĐÃ LĨNH HỘI & ĐANG KÍCH HOẠT VĨNH VIỄN
-                      </div>
-                    ) : (
-                      <button
-                        type="button"
-                        disabled={!canUnlock}
-                        onClick={() => onUnlockStanceSkill(selectedSkill.id)}
-                        className={`w-full py-2.5 px-3 rounded-md font-tech font-bold text-xs tracking-wider transition-all flex items-center justify-center gap-2 ${
-                          canUnlock
-                            ? 'bg-gradient-to-r from-amber-400 to-amber-300 hover:from-amber-300 hover:to-amber-200 text-slate-950 cursor-pointer shadow-lg shadow-amber-500/20 active:scale-95'
-                            : 'bg-slate-800 text-slate-500 cursor-not-allowed border border-slate-700/50'
-                        }`}
-                      >
-                        <Sparkles className="w-4 h-4" />
-                        <span>KHAI MỞ KỸ PHÁP · {selectedSkill.costTinhHoa} HỎA TỦY THẦN HỒN</span>
-                      </button>
-                    )}
-                  </div>
-                </div>
-              );
-            })()}
-          </div>
-        )}
-
-        {/* ================================================================= */}
-        {/* TAB 4: LEADERBOARD */}
-        {/* ================================================================= */}
-        {activeTab === 'leaderboard' && (
-          <div className="space-y-2">
-            <div className="text-[11px] font-tech text-slate-400 px-1 mb-1">
-              {leaderboard.length ? 'Bảng xếp hạng theo tổng sát thương' : 'Chưa có dữ liệu xếp hạng từ máy chủ.'}
-            </div>
-
-            {leaderboard.map((entry, index) => {
-              const isTop3 = index < 3;
-              const medalColors = ['text-[#e8bd76]', 'text-slate-300', 'text-amber-600'];
-              const dmgValue =
-                typeof entry.damage === 'number'
-                  ? entry.damage
-                  : (entry.damageBillions || 0) * 1_000_000;
-
-              return (
-                <div
-                  key={entry.id}
-                  className={`flex items-center justify-between p-2.5 rounded-md border transition-all ${
-                    entry.isPlayer
-                      ? 'bg-amber-500/10 border-amber-400/50 ring-1 ring-amber-400/30'
-                      : 'bg-[#080A10] border-slate-800'
-                  }`}
-                >
-                  <div className="flex items-center gap-2.5">
-                    <span
-                      className={`font-tech text-xs font-bold w-5 text-center ${
-                        isTop3 ? medalColors[index] : 'text-slate-500'
-                      }`}
-                    >
-                      #{index + 1}
-                    </span>
-
-                    <div>
-                      <div className="flex items-center gap-1.5">
-                        <span
-                          className={`font-semibold text-xs ${
-                            entry.isPlayer ? 'text-[#e8bd76]' : 'text-slate-200'
-                          }`}
-                        >
-                          {entry.name}
-                        </span>
-                        {entry.isPlayer && (
-                          <span className="text-[9px] bg-amber-400 text-slate-950 font-bold px-1.5 py-0.2 rounded font-tech">
-                            BẠN
-                          </span>
-                        )}
-                      </div>
-                      <span className="text-[10px] text-slate-400 font-tech">
-                        {entry.sect}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="text-right">
-                    <div className="font-tech text-xs font-bold text-[#e8bd76]">
-                      {dmgValue.toLocaleString('en-US')} DMG
-                    </div>
-                    <span className="text-[9px] text-slate-400 font-tech">Tổng sát thương</span>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
+        {confirm ? <>
+          <button onClick={() => setPending(undefined)}>Hủy</button>
+          <button className="fl-buy" onClick={() => {p.onSalvageItem(it); setPending(undefined);}}>Xác nhận</button>
+        </> : <>
+          <button onClick={() => p.onEquipItem(it)}>Trang bị</button>
+          <button disabled={locked} onClick={() => setPending(it.id)}>Phân giải</button>
+        </>}
+      </div>;
+    })}
+    {p.onToggleAutoSalvage && <p>Tùy chọn phân giải tự động</p>}
+    {(Object.keys(tiers) as (keyof typeof tiers)[]).map(k => {
+      const matches = p.inventory.filter(it => tiers[k].some(r => it.rarity === r));
+      return <div key={k} className="fl-line">
+        {p.onToggleAutoSalvage && <label><input type="checkbox" checked={!!p.autoSalvageTiers?.[k]} onChange={() => p.onToggleAutoSalvage?.(k)} /> {getItemRarityMeta(tiers[k][0]).subName}</label>}
+        {matches.length > 0 && <button disabled={matches.some(it => it.sockets?.some(Boolean))} onClick={() => {
+          if (window.confirm('Phân giải ' + matches.length + ' món hạng ' + k.at(-1) + '?')) p.onQuickSalvage([...tiers[k]]);
+        }}>Phân giải {matches.length} món</button>}
+      </div>;
+    })}
+  </details>;
+}
+
+function Arsenal({p}: {p: Props}) {
+  const [key,select] = useState<EquipmentSlotKey>('hammer');
+  const [filter,setFilter] = useState<RuneType | 'all'>('all');
+  const [quench,showQuench] = useState(false);
+  const stats = calculateArsenalBonuses(p.equippedItems,p.upgrades).coreStats;
+  const balance = checkForgeEquilibrium(p.upgrades,p.upgrades[0]?.id);
+  const item = p.equippedItems[key];
+  const count = item ? socketCount(item) : 0;
+  const sockets = Array.from({length:count},(_,i) => item?.sockets?.[i] ?? null);
+  const empty = sockets.indexOf(null);
+  const pouch = (p.runePouch ?? []).filter(g => g && RUNE_ART_BY_TYPE[g.type]);
+  const gems = pouch.filter(g => filter === 'all' || filter === g.type);
+  const dust = p.ironDust ?? 0;
+  const cost = item && getTemperCost(item);
+  const asc = item && getAscensionCost(item);
+  const meta = item && getItemRarityMeta(item.rarity);
+  return <>
+    <div className="fl-stats">
+      {(Object.keys(STAT_SIGIL_ASSETS) as (keyof typeof STAT_SIGIL_ASSETS)[]).map(k => {
+        const s = STAT_SIGIL_ASSETS[k];
+        return <div key={k} title={s.desc}><img src={s.url} alt=""/><b>{stats[k]}</b><small>{s.label}</small></div>;
+      })}
     </div>
-  );
+    <div className="fl-line"><h3>Bản Mệnh Thần Khí</h3>
+      <span className="fl-tag" title="Chênh lệch cấp lò tối đa là 15">Cân bằng lò · {balance.maxLevel-balance.minLevel}/15</span>
+    </div>
+    <div className="fl-slots">{slots.map(slot => {
+      const it = p.equippedItems[slot];
+      const edge = it && getItemRarityMeta(it.rarity);
+      return <button key={slot} aria-pressed={key===slot} aria-label={SLOT_INFO[slot].name}
+        style={{borderLeftColor:edge?.hex}} onClick={() => {select(slot); showQuench(false);}}>
+        {it && edge ? <>
+          <strong style={{color:edge.hex}}>{edge.tier}</strong>
+          <span className="fl-lv">Lv.{it.level || 1}/20</span>
+          <img src={getRelicArt(slot,it.rarity).primary} alt=""/>
+          <span className="fl-dots" aria-label={socketCount(it)+' ô khảm đã mở'}>
+            {[0,1,2,3].map(i => {
+              const gem = it.sockets?.[i];
+              const locked = i >= socketCount(it);
+              return <i key={i} className={locked?'locked':''} title={locked?'Chưa mở':gem?.name || 'Ô trống'}
+                style={gem ? {background:RUNE_ART_BY_TYPE[gem.type]?.elementVfxColor} : undefined}/>;
+            })}
+          </span>
+        </> : SLOT_INFO[slot].name}
+      </button>;
+    })}</div>
+    {item && meta && cost && <article className="fl-card fl-detail">
+      <div className="fl-line"><h3>{item.baseName || item.name}</h3><b style={{color:meta.hex}}>{meta.subName}</b></div>
+      <p><b>{formatItemDisplayStat(item,key).displayValue}</b>
+        {[...(item.prefixes ?? []),...(item.suffixes ?? [])].map(a => <span key={a.id}> · {a.name} {a.label}</span>)}
+        {item.quench && <span> · {QUENCH_OPTIONS.find(q => q.type===item.quench)?.name}</span>}
+      </p>
+      <div className="fl-actions">
+        {(item.level || 1)<20 ?
+          <button className="fl-buy" disabled={!p.onTemperEquipment || dust<cost.ironDust || p.linhThach<cost.linhThach}
+            onClick={() => p.onTemperEquipment?.(key)}>Tôi Luyện<small>{price(cost.linhThach)} Tinh Thạch · {price(cost.ironDust)} Mạt Sắt</small></button>
+          : asc ? <button className="fl-buy" disabled={!p.onAscendEquipment || dust<asc.ironDust || p.tinhHoa<asc.tinhHoa || (p.celestialStars ?? 0)<asc.celestialStars}
+            onClick={() => p.onAscendEquipment?.(key)}>Đột Phá · {getItemRarityMeta(asc.targetTier).subName}
+            <small>{price(asc.ironDust)} Mạt Sắt · {asc.tinhHoa} Hỏa Tủy{asc.celestialStars > 0 && ' · '+asc.celestialStars+' Tinh Vẫn'}</small></button>
+          : <b>Đã đạt bậc tối đa</b>}
+        {p.onQuenchItem && <button aria-expanded={quench} onClick={() => showQuench(!quench)}>Tôi Nước {quench?'−':'+'}</button>}
+      </div>
+      {quench && QUENCH_OPTIONS.map(q => <button key={q.type} className="fl-choice"
+        disabled={item.quench===q.type || p.linhThach<q.costLinhThach || p.tinhHoa<q.costTinhHoa}
+        onClick={() => {p.onQuenchItem?.(item.id,q.type); showQuench(false);}}>
+        {q.name} · {item.quench===q.type?'Đã tôi':q.costLinhThach+' Tinh Thạch · '+q.costTinhHoa+' Hỏa Tủy'}
+        <small>{q.bonusDesc}</small></button>)}
+      {!!count && <div className="fl-sockets">
+        {sockets.map((g,i) => g ? <button key={i} title={g.name+' · Tháo khỏi trang bị'} aria-label={'Tháo '+g.name}
+          disabled={!p.onUnsocketGem} onClick={() => p.onUnsocketGem?.(key,i)}>
+          <img width={26} alt="" src={getRuneArt(g.type)}/>×</button> : <span key={i}>＋</span>)}
+        <small>{empty>=0?'Chọn đá trong túi':'Đã đầy'}{sockets.some(Boolean) && ' · Nhấn × để tháo'}</small>
+      </div>}
+    </article>}
+    <div className="fl-line"><h3>Túi Phù Thạch · {pouch.length}</h3>{!count && <small>Đột phá để mở ô khảm</small>}</div>
+    <div className="fl-filters">{(Object.keys(runeNames) as (keyof typeof runeNames)[]).map(k =>
+      <button key={k} aria-pressed={filter===k} onClick={() => setFilter(k)}>{runeNames[k]}</button>)}</div>
+    {gems.length ? <div className="fl-gems">{gems.map(g =>
+      <button key={g.id} disabled={!p.onSocketGem || empty<0} title={[g.name,g.statLabel,g.specialPerk].filter(Boolean).join(' · ')}
+        aria-label={'Khảm '+g.name} onClick={() => p.onSocketGem?.(key,empty,g.id)}>
+        <img src={getRuneArt(g.type)} alt=""/><small>+{g.value}{g.statKey.endsWith('Pct')?'%':''} {g.statLabel}</small>
+      </button>)}</div> : <p className="fl-empty">{filter==='all'?'Chưa có phù thạch trong túi.':'Chưa có phù thạch hệ '+runeNames[filter]+'.'}</p>}
+    {(!!p.inventory.length || p.onToggleAutoSalvage) && <Bag p={p}/>}
+  </>;
+}
 
-  return (
-    <aside
-      aria-label="Vũ Khí, Nâng Cấp, Cây Thần Hồn và Bảng Vàng"
-      className="h-full flex flex-col p-3 select-none"
-    >
-      {renderPanelContent()}
-    </aside>
-  );
+function delta({id,level}: ForgeUpgrade) {
+  switch (id) {
+    case 'celestial_hammer_core': return '+'+(calculateForgeDamage(level+1)-calculateForgeDamage(level))+' sát thương/nhát';
+    case 'thunder_quench_oil': return '+1 sát thương/nhát';
+    case 'nine_heavens_bellows': return '+4% tốc độ tích nhiệt';
+    case 'ancient_anvil_rune': return level%4===3 ? '+1 Tinh Thạch · +1% phá giáp'
+      : level%2===1 ? '+1 Tinh Thạch' : 'Thêm 1 Tinh Thạch ở cấp '+(level+2);
+  }
+}
+
+const toggles = [
+  ['autoKeepHeat', 'Giữ nhiệt', AUTO_FORGE_UNLOCK_LEVELS.KEEP_HEAT],
+  ['autoHammer', 'Khôi lỗi nện búa', AUTO_FORGE_UNLOCK_LEVELS.AUTO_HAMMER],
+  ['autoCastSkills', 'Tự dùng kỹ pháp', AUTO_FORGE_UNLOCK_LEVELS.AUTO_SKILLS],
+] as const;
+
+function Forge({p}: {p: Props}) {
+  const total = getTotalForgeLevel(p.upgrades);
+  return <>
+    <div className="fl-line"><h3>Nâng cấp lò</h3><span className="fl-tag">Tổng cấp · {total}</span></div>
+    {p.upgrades.map(up => {
+      const cost = getUpgradeCost(up);
+      const max = up.level>=up.maxLevel;
+      const eq = checkForgeEquilibrium(p.upgrades,up.id);
+      return <article key={up.id} className="fl-card">
+        <div className="fl-row">
+          <div className="grow"><h4>{up.name}</h4>
+            <small>Cấp {up.level}/{up.maxLevel} · {max?'Đã tối đa':!eq.allowed?'Nâng các mục khác để cân bằng lò':delta(up)}</small></div>
+          <button className="fl-buy" aria-label={'Nâng '+up.name} disabled={max || !eq.allowed || p.linhThach<cost}
+            onClick={() => p.onBuyUpgrade(up.id)}>{max?'Tối đa':price(cost)+' TT'}</button>
+        </div>
+        <progress aria-label={up.name} value={up.level} max={up.maxLevel}/>
+      </article>;
+    })}
+    <div className="fl-line"><h3>Rèn tự động</h3><b>{price(Math.round(p.autoForgeSnapshot?.dps || 0))} sát thương/giây</b></div>
+    {toggles.map(([k,name,level]) => {
+      const ready = total>=level;
+      const enabled = ready && !!p.autoForgeSettings?.[k];
+      return <div className="fl-row fl-rule" key={k}>
+        <span className="fl-tag">Lv.{level}</span><h4 className="grow">{name}</h4>
+        <button role="switch" aria-label={name} aria-checked={enabled} disabled={!ready || !p.onToggleAutoForge}
+          onClick={() => p.onToggleAutoForge?.(k)}>{!ready?'Chưa mở':enabled?'Đang bật':'Đã tắt'}</button>
+      </div>;
+    })}
+  </>;
+}
+
+function Skills({p}: {p: Props}) {
+  const [stance,setStance] = useState<StanceKey>('Q');
+  const next = FORGER_RANKS.find(rank => rank.tier>p.forgerRank.tier);
+  return <>
+    <div className="fl-line"><h3>{p.forgerRank.title.split(' (')[0]}</h3><small>{next ? formatInteger(next.damageRequired)+' sát thương để lên bậc' : 'Bậc tối đa'}</small></div>
+    <div className="fl-filters">{(['Q','W','E','R'] as const).map(k =>
+      <button key={k} aria-pressed={stance===k} onClick={() => setStance(k)}>{k}<small>{HAMMER_STANCES[k].name}</small></button>)}</div>
+    {p.stanceSkills.filter(node => node.stance===stance).map(node => {
+      const can = canUnlockStanceSkill(node.id,p.stanceSkills,p.tinhHoa,p.forgerRank.tier);
+      const parent = p.stanceSkills.find(n => n.id===node.requires);
+      return <article key={node.id} className="fl-card">
+        <div className="fl-row"><b>0{node.tier}</b><h4 className="grow">{node.name.split(' (')[0]}</h4>
+          {node.unlocked ? <span className="fl-ready">Đã học</span> :
+            <button className="fl-buy" disabled={!can} onClick={() => p.onUnlockStanceSkill(node.id)}>{node.costTinhHoa} Hỏa Tủy</button>}
+        </div>
+        <p>{node.description}</p>
+        {!node.unlocked && parent && !parent.unlocked && <small>Cần học {parent.name}</small>}
+        {node.tier>=4 && p.forgerRank.tier<3 && <small>Cần thợ rèn bậc 3</small>}
+      </article>;
+    })}
+  </>;
+}
+
+export const RightProgressionPanel: React.FC<RightProgressionPanelProps> = (p) => {
+  const [tab,setTab] = useState(p.openUpgrades ? 1 : 0);
+  const resources = {'Tinh Thạch':p.linhThach, 'Mạt Sắt':p.ironDust ?? 0, 'Hỏa Tủy':p.tinhHoa, 'Tinh Vẫn':p.celestialStars ?? 0};
+  return <div className="fl-panel">
+    <div className="fl-resources">{Object.entries(resources).map(([name,n]) =>
+      <div key={name}><small>{name}</small><b title={price(n)}>{n>=10000000 ? compact.format(n) : price(n)}</b></div>)}</div>
+    <nav aria-label="Lò rèn">{tabs.map((label,i) =>
+      <button key={label} aria-pressed={tab===i} onClick={() => setTab(i)}>{label}</button>)}</nav>
+    <section key={tab} className="fl-page" aria-label={tabs[tab]}>
+      {tab===0 ? <Arsenal p={p}/> : tab===1 ? <Forge p={p}/> : tab===2 ? <Skills p={p}/> :
+        <>
+          <div className="fl-line"><h3>Xếp hạng thợ rèn</h3><small>Tổng sát thương</small></div>
+          {p.leaderboard.map((row,i) => <div key={row.id} className={'fl-row fl-rule'+(row.isPlayer?' fl-current':'')}>
+            <b>{String(i+1).padStart(2,'0')}</b><div className="grow"><h4>{row.name}{row.isPlayer?' · Bạn':''}</h4><small>{row.sect}</small></div>
+            <b>{price(row.damage ?? Math.round((row.damageBillions || 0)*1e9))}</b>
+          </div>)}
+          {!p.leaderboard.length && <p>{p.rankingPending ? 'Đang tải bảng xếp hạng…' : 'Chưa có dữ liệu xếp hạng.'}</p>}
+        </>}
+    </section>
+  </div>;
 };
+
 export default RightProgressionPanel;

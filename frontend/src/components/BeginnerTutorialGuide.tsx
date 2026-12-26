@@ -28,7 +28,7 @@ export function BeginnerTutorialGuide(p: BeginnerTutorialGuideProps) {
       aria-label="Chỉ dẫn rèn"
       className="pointer-events-auto mt-2.5 mb-2 w-[min(92vw,520px)] rounded-[5px] border-y border-r border-pt-hairline border-l-2 border-l-pt-brass bg-pt-basalt/94 px-4 py-3 text-[13px] leading-[1.5] text-pt-ivory shadow-[var(--pt-shadow-lift)]"
     >
-      <div className="flex items-center justify-between gap-3 text-xs font-tech text-pt-brass-bright">
+      <div className="flex items-center justify-between gap-3 text-xs font-sans text-pt-brass-bright">
         <strong className="tracking-[0.04em]">Nhát búa đầu · {p.currentStep}/4</strong>
         <div className="flex items-center gap-3">
           {p.currentStep === 4 && !visited && (

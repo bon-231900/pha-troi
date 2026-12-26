@@ -259,6 +259,7 @@ export default function App({
 
   // Side Panels Collapsed State (Default closed for 100% unobstructed community panorama)
   const [leftPanelOpen, setLeftPanelOpen] = useState<boolean>(false);
+  const [openUpgrades, setOpenUpgrades] = useState(false);
   const [rightPanelOpen, setRightPanelOpen] = useState<boolean>(false);
 
   // Bottom-Right Corner Loot Drop Notification Feed
@@ -590,7 +591,7 @@ export default function App({
       if (s) {
         const parsed = JSON.parse(s);
         if (Array.isArray(parsed.inventory)) {
-          return parsed.inventory;
+          return parsed.inventory.filter(Boolean);
         }
       }
     } catch {}
@@ -604,7 +605,7 @@ export default function App({
       if (s) {
         const parsed = JSON.parse(s);
         if (Array.isArray(parsed.runePouch)) {
-          return parsed.runePouch;
+          return parsed.runePouch.filter(Boolean);
         }
       }
     } catch {}
@@ -1002,32 +1003,18 @@ export default function App({
       if (typeof parsed.celestialStars === 'number') setCelestialStars(parsed.celestialStars);
       if (typeof parsed.anvilPityCount === 'number') setAnvilPityCount(parsed.anvilPityCount);
       if (typeof parsed.raidPityCount === 'number') setRaidPityCount(parsed.raidPityCount);
-      if (parsed.autoSalvageTiers) setAutoSalvageTiers(parsed.autoSalvageTiers);
+      setAutoSalvageTiers(parsed.autoSalvageTiers ?? {tierE:false, tierD:false, tierC:false});
       if (parsed.playerClassId && PLAYER_CLASSES[parsed.playerClassId as PlayerClassId]) {
         setPlayerClassId(parsed.playerClassId as PlayerClassId);
       }
       if (Array.isArray(parsed.upgrades)) setUpgrades(parsed.upgrades);
       if (Array.isArray(parsed.spiritNodes)) setSpiritNodes(parsed.spiritNodes);
       if (Array.isArray(parsed.stanceSkills)) setStanceSkills(parsed.stanceSkills);
-      if (Array.isArray(parsed.runePouch)) setRunePouch(parsed.runePouch);
+      setRunePouch(Array.isArray(parsed.runePouch) ? parsed.runePouch.filter(Boolean) : []);
       if (parsed.equippedItems && typeof parsed.equippedItems === 'object') {
         setEquippedItems(ensureAllEquippedSlots(parsed.equippedItems));
       }
-      if (Array.isArray(parsed.inventory) && parsed.inventory.length > 0) {
-        let extraDust = 0;
-        let extraLT = 0;
-        let extraTH = 0;
-        for (const it of parsed.inventory) {
-          const y = getSalvageYield(it);
-          extraDust += y.ironDust;
-          extraLT += y.linhThach;
-          extraTH += y.tinhHoa;
-        }
-        if (extraDust > 0) setIronDust((d) => d + extraDust);
-        if (extraLT > 0) setLinhThach((lt) => lt + extraLT);
-        if (extraTH > 0) setTinhHoa((th) => th + extraTH);
-        setInventory([]);
-      }
+      setInventory(Array.isArray(parsed.inventory) ? parsed.inventory.filter(Boolean) : []);
       if (typeof parsed.playerTotalDamage === 'number') setPlayerTotalDamage(parsed.playerTotalDamage);
       if (typeof parsed.personalFractureProgress === 'number') {
         const val = Math.max(0, parsed.personalFractureProgress);
@@ -1091,6 +1078,7 @@ export default function App({
     setStanceSkills(INITIAL_STANCE_SKILLS);
     setEquippedItems(INITIAL_EQUIPPED_SLOTS);
     setInventory([]);
+    setRunePouch([]);
     setPlayerTotalDamage(0);
     personalFractureProgressRef.current = 0;
     setPersonalFractureProgress(0);
@@ -1152,7 +1140,9 @@ export default function App({
           : INITIAL_STANCE_SKILLS
       );
       setEquippedItems(ensureAllEquippedSlots(prog.equippedItems));
-      setInventory(Array.isArray(prog.inventory) ? prog.inventory : []);
+      setRunePouch(Array.isArray(prog.runePouch) ? prog.runePouch.filter(Boolean) : []);
+      setAutoSalvageTiers(prog.autoSalvageTiers ?? {tierE:false, tierD:false, tierC:false});
+      setInventory(Array.isArray(prog.inventory) ? prog.inventory.filter(Boolean) : []);
       setPlayerTotalDamage(prog.playerTotalDamage || 0);
       const slotFragProg = typeof prog.personalFractureProgress === 'number' ? Math.max(0, prog.personalFractureProgress) : 0;
       const slotFragCount = typeof prog.personalFractureCount === 'number' ? Math.max(0, Math.floor(prog.personalFractureCount)) : 0;
@@ -1206,6 +1196,7 @@ export default function App({
     stanceSkills,
     equippedItems,
     inventory,
+    runePouch,
     playerTotalDamage,
     personalFractureProgress,
     personalFractureCount,
@@ -1232,6 +1223,7 @@ export default function App({
     stanceSkills,
     equippedItems,
     inventory,
+    runePouch,
     playerTotalDamage,
     personalFractureProgress,
     personalFractureCount,
@@ -1365,6 +1357,7 @@ export default function App({
           stanceSkills,
           equippedItems,
           inventory,
+          runePouch,
           playerTotalDamage,
           personalFractureProgress,
           personalFractureCount,
@@ -1396,7 +1389,7 @@ export default function App({
       resetToFreshCharacter();
     }
     setGameState('title');
-  }, [googleUser, bossHp, linhThach, tinhHoa, upgrades, spiritNodes, stanceSkills, equippedItems, inventory, playerTotalDamage, personalFractureProgress, personalFractureCount, autoForgeSettings, claimedMilestones, currentVaultId, userGuildId, guildHearths, serverFurnaceHeat, serverAnvilHp, raidContributionScore, loadSaveData, resetToFreshCharacter, appendCombatLog]);
+  }, [googleUser, bossHp, linhThach, tinhHoa, ironDust, celestialStars, anvilPityCount, raidPityCount, autoSalvageTiers, playerClassId, runePouch, upgrades, spiritNodes, stanceSkills, equippedItems, inventory, playerTotalDamage, personalFractureProgress, personalFractureCount, autoForgeSettings, claimedMilestones, currentVaultId, userGuildId, guildHearths, serverFurnaceHeat, serverAnvilHp, raidContributionScore, loadSaveData, resetToFreshCharacter, appendCombatLog]);
 
   const currentVaultIdRef = useRef<number>(currentVaultId);
   currentVaultIdRef.current = currentVaultId;
@@ -1864,7 +1857,7 @@ export default function App({
       // Dynamic, juicy combat damage fountain
       canvasHandleRef.current?.spawnCombatNumber(
         outcome.damage,
-        grade,
+        isGlancingHit ? 'GLANCING' : hit.beat === forge.lastBeat && !hit.parry ? 'NORMAL' : grade,
         outcome.displayMultiplier,
         isCritHit,
         hit.perfect,
@@ -2420,6 +2413,7 @@ export default function App({
   const handleSalvageItem = useCallback(
     (item: EquipmentItem) => {
       const yieldReward = getSalvageYield(item);
+      addLootToast({ type: 'salvage', item, salvageYield: yieldReward });
       setLinhThach((prev) => prev + yieldReward.linhThach);
       if (yieldReward.tinhHoa > 0) {
         setTinhHoa((prev) => prev + yieldReward.tinhHoa);
@@ -2446,7 +2440,7 @@ export default function App({
         'gold'
       );
     },
-    [equippedItems, appendCombatLog]
+    [equippedItems, appendCombatLog, addLootToast]
   );
 
   const handleQuickSalvage = useCallback(
@@ -2599,7 +2593,7 @@ export default function App({
     (slotKey: EquipmentSlotKey, socketIndex: number, gemId: string) => {
       const item = equippedItems[slotKey];
       if (!item) return;
-      const unlocked = item.unlockedSockets || getUnlockedSockets(item.rarity);
+      const unlocked = item.unlockedSockets ?? getUnlockedSockets(item.rarity);
       if (socketIndex < 0 || socketIndex >= unlocked) {
         appendCombatLog('Lỗ khảm này chưa mở khóa. Hãy đột phá phẩm bậc trang bị.', 'red');
         return;
@@ -3204,7 +3198,7 @@ export default function App({
           leftPanelOpen={leftPanelOpen}
           onToggleLeftPanel={() => setLeftPanelOpen((prev) => !prev)}
           rightPanelOpen={rightPanelOpen}
-          onToggleRightPanel={() => setRightPanelOpen((prev) => !prev)}
+          onToggleRightPanel={() => { setOpenUpgrades(false); setRightPanelOpen((prev) => !prev); }}
           playerClass={getPlayerClass(playerClassId || 'thunder')}
           onSwitchCharacter={() => setGameState('character_select')}
           personalFractureProgress={personalFractureProgress}
@@ -3228,12 +3222,12 @@ export default function App({
               playerClassName={getPlayerClass(playerClassId || 'thunder').name}
               onClaimReward={handleClaimTutorialReward}
               onSkipTutorial={handleSkipTutorial}
-              onOpenForgePanel={() => setRightPanelOpen(true)}
+              onOpenForgePanel={() => { setOpenUpgrades(true); setRightPanelOpen(true); }}
             />
           </Suspense>
         )}
         {hudVisible && tutorialCompleted && gameState === 'playing' && (
-          <div className="w-[min(92vw,560px)] xl:fixed xl:left-5 xl:top-12 xl:w-[min(22vw,300px)]">
+          <div className="forge-oracle w-[min(92vw,560px)] xl:fixed xl:left-5 xl:top-12 xl:w-[min(22vw,300px)]">
             <SkyOracleBanner
               vaultId={currentVaultId}
               bossHpRatio={bossHpRatio}
@@ -3352,27 +3346,13 @@ export default function App({
         </button>
       </div>
 
-      {/* 4. SLIDE-OUT DRAWER 1 (LEFT): THẾ TRẬN, CỐNG HIẾN & CHAT */}
-      <div
-        className={`fixed inset-y-0 left-0 z-40 w-full sm:w-[380px] md:w-[420px] bg-pt-ink/96 border-r border-pt-hairline shadow-2xl transform transition-transform duration-300 ease-in-out flex flex-col ${
-          leftPanelOpen ? 'translate-x-0' : '-translate-x-full'
-        }`}
-      >
-        <div className="flex items-center justify-between px-4 py-3 border-b border-pt-hairline bg-pt-basalt/90">
-          <div className="flex items-center gap-2 text-pt-brass-bright font-tech font-bold text-sm">
-            <Shield className="w-4 h-4 text-pt-brass" />
-            <span>THẾ TRẬN & CỐNG HIẾN VẠN DÂN</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setLeftPanelOpen(false)}
-            className="pt-btn-ghost p-1 text-pt-ash hover:text-pt-ivory cursor-pointer"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-        <div className="flex-1 overflow-y-auto">
-          <LeftTacticalPanel
+      <div className="fl-drawer" data-side="left" inert={!leftPanelOpen}>
+        <header>
+          <Shield size={18}/><h2>Chiến cuộc</h2>
+          <button aria-label="Đóng Thế Trận" onClick={() => setLeftPanelOpen(false)}><X size={20}/></button>
+        </header>
+        <div className="min-h-0 flex-1">
+          {leftPanelOpen && <LeftTacticalPanel
             activeStance={activeStance}
             playerTotalDamage={playerTotalDamage}
             perfectCount={perfectCount}
@@ -3390,7 +3370,7 @@ export default function App({
             guildHearths={guildHearths}
             onDonateHearth={handleDonateHearth}
             linhThach={linhThach}
-          />
+          />}
         </div>
       </div>
 
@@ -3405,94 +3385,16 @@ export default function App({
         </Suspense>
       )}
 
-      {/* 5. SLIDE-OUT DRAWER 2 (RIGHT): NÂNG CẤP, THẦN HỒN & BẢNG VÀNG - CELESTIAL STELE BOARD */}
-      <div
-        className={`fixed inset-y-0 right-0 z-40 w-full sm:w-[420px] md:w-[460px] border-l border-pt-hairline-strong shadow-[-16px_0_44px_rgba(5,3,2,0.75)] transform transition-transform duration-300 ease-in-out flex flex-col pt-safe pb-safe select-none ${
-          rightPanelOpen ? 'translate-x-0' : 'translate-x-full'
-        }`}
-        style={{
-          backgroundImage: "linear-gradient(to bottom, rgba(15, 12, 9, 0.94), rgba(13, 11, 9, 0.97)), url('./assets/art/ui/arsenal/board_forge_texture.webp')",
-          backgroundSize: 'cover',
-          backgroundPosition: 'center',
-        }}
-      >
-        {/* 4 Corner Antique Dragon Filigree Brackets */}
-        <div className="absolute top-0 left-0 w-11 h-11 pointer-events-none z-30 opacity-90 drop-shadow">
-          <img
-            src="./assets/art/ui/arsenal/board_corner_bracket.webp"
-            alt=""
-            className="w-full h-full object-contain"
-          />
-        </div>
-        <div className="absolute top-0 right-0 w-11 h-11 pointer-events-none z-30 opacity-90 drop-shadow">
-          <img
-            src="./assets/art/ui/arsenal/board_corner_bracket.webp"
-            alt=""
-            className="w-full h-full object-contain -scale-x-100"
-          />
-        </div>
-        <div className="absolute bottom-0 left-0 w-11 h-11 pointer-events-none z-30 opacity-90 drop-shadow">
-          <img
-            src="./assets/art/ui/arsenal/board_corner_bracket.webp"
-            alt=""
-            className="w-full h-full object-contain -scale-y-100"
-          />
-        </div>
-        <div className="absolute bottom-0 right-0 w-11 h-11 pointer-events-none z-30 opacity-90 drop-shadow">
-          <img
-            src="./assets/art/ui/arsenal/board_corner_bracket.webp"
-            alt=""
-            className="w-full h-full object-contain -scale-x-100 -scale-y-100"
-          />
-        </div>
-
-        {/* Sculpted Celestial Plaque Header Banner */}
-        <div className="relative pt-3 pb-2.5 px-3 border-b border-pt-hairline-strong bg-gradient-to-b from-[#1f1913]/92 via-[#15120f]/96 to-[#0d0b09] shadow-xl flex items-center justify-between shrink-0 overflow-hidden">
-          {/* Ornate Plaque Arch Frame Banner across Header */}
-          <div className="absolute inset-0 flex items-center justify-center opacity-40 pointer-events-none">
-            <img
-              src="./assets/art/ui/arsenal/board_header_plaque.webp"
-              alt=""
-              className="w-full h-full object-cover scale-110"
-            />
-          </div>
-
-          <div className="flex items-center gap-2.5 relative z-10 pl-2">
-            <div className="w-10 h-10 rounded border border-[#cbaf78]/60 overflow-hidden flex items-center justify-center relative group brightness-125">
-              <img
-                src="./assets/art/items/item_hammer_celestial.webp"
-                alt="Thần Chùy"
-                className="w-full h-full object-contain drop-shadow group-hover:scale-110 transition-transform"
-              />
-            </div>
-            <div>
-              <div className="text-[#e8bd76] font-tech font-extrabold text-sm sm:text-base tracking-wider flex items-center gap-1.5">
-                <span>LÒ RÈN, VŨ KHÍ & KỸ PHÁP</span>
-              </div>
-              <div className="text-[9.5px] text-[#e8bd76] font-tech tracking-widest uppercase flex items-center gap-1">
-                <span>{getPlayerClass(playerClassId || 'thunder').name} · Tổng cấp lò {totalForgeLevel}</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Antique Daoist Jade Bagua Seal Close Button */}
-          <button
-            type="button"
-            onClick={() => setRightPanelOpen(false)}
-            title="Đóng Bảng Thần Khí [ESC]"
-            className="w-9 h-9 rounded-full border-2 border-amber-400/70 hover:border-amber-300 bg-black/90 hover:bg-amber-950 p-1 flex items-center justify-center  transition-all hover:scale-110 active:scale-90 cursor-pointer relative z-10 mr-1 group"
-          >
-            <img
-              src="./assets/art/ui/arsenal/board_close_seal.webp"
-              alt="Đóng"
-              className="w-full h-full object-contain drop-shadow group-hover:rotate-90 transition-transform duration-300"
-            />
-          </button>
-        </div>
-
-        <div className="flex-1 overflow-y-auto px-2.5 py-2.5 space-y-2">
+      <div className="fl-drawer" data-side="right" inert={!rightPanelOpen}>
+        <header>
+          <img width={32} src={import.meta.env.BASE_URL+'assets/art/items/item_hammer_celestial.webp'} alt=""/>
+          <h2>Lò Rèn</h2><span>{getPlayerClass(playerClassId || 'thunder').name} · Cấp {totalForgeLevel}</span>
+          <button aria-label="Đóng Lò Rèn" onClick={() => setRightPanelOpen(false)}><X size={20}/></button>
+        </header>
+        <div className="min-h-0 flex-1">
           <Suspense fallback={null}>
-            <RightProgressionPanel
+            {rightPanelOpen && <RightProgressionPanel
+              openUpgrades={openUpgrades}
               equippedItems={equippedItems}
               inventory={inventory}
               upgrades={upgrades}
@@ -3510,6 +3412,7 @@ export default function App({
               autoSalvageTiers={autoSalvageTiers}
               tier2Unlocked={tier2Unlocked}
               leaderboard={leaderboard}
+              rankingPending={rankingPending}
               mobileDrawerOpen={rightPanelOpen}
               onCloseMobileDrawer={() => setRightPanelOpen(false)}
               onBuyUpgrade={handleBuyUpgrade}
@@ -3531,7 +3434,7 @@ export default function App({
               autoForgeSettings={autoForgeSettings}
               autoForgeSnapshot={autoForgeSnapshot}
               onToggleAutoForge={handleToggleAutoForge}
-            />
+            />}
           </Suspense>
         </div>
       </div>
@@ -3540,13 +3443,13 @@ export default function App({
       <LootNotificationFeed
         notifications={lootToasts}
         onDismiss={dismissLootToast}
-        onOpenInventory={() => setRightPanelOpen(true)}
+        onOpenInventory={() => { setOpenUpgrades(false); setRightPanelOpen(true); }}
       />
 
       {/* Backdrop Dimmer when either side drawer is open */}
       {(leftPanelOpen || rightPanelOpen) && (
         <div
-          className="fixed inset-0 z-35 bg-black/50 backdrop-blur-[2px] transition-opacity cursor-pointer"
+          className="fixed inset-0 z-35 bg-pt-ink/60 transition-opacity cursor-pointer"
           onClick={() => {
             setLeftPanelOpen(false);
             setRightPanelOpen(false);
