@@ -21,6 +21,7 @@ import {
   BOSS_FLOOR_NAME,
   type StanceKey,
 } from '../game/rules';
+import { soundEngine } from '../game/audio';
 import { serverSyncClient, type ServerBossState } from '../game/serverSync';
 import {
   TikTokBridgeClient,
@@ -160,6 +161,41 @@ export const LiveOverlayStage916: React.FC<LiveOverlayStage916Props> = ({
   // Gift Thunder Spotlight Banner
   const [giftBanner, setGiftBanner] = useState<GiftSpotlightBanner | null>(null);
   const giftBannerTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastSfxAtRef = useRef<number>(0);
+
+  const playLiveSfx = useCallback(
+    (
+      grade: 'PERFECT' | 'GREAT',
+      stance: StanceKey,
+      overdrive: boolean = false,
+      force: boolean = false
+    ) => {
+      const now = Date.now();
+      if (!force && now - lastSfxAtRef.current < 95) return;
+      lastSfxAtRef.current = now;
+      soundEngine.playAnvilStrike(grade, stance, overdrive, interruptActiveRef.current);
+    },
+    []
+  );
+
+  // Auto-enable Web Audio & BGM for OBS / TikTok LIVE Studio Browser Source
+  useEffect(() => {
+    soundEngine.setMuted(false);
+    soundEngine.setBgmVolume(0.24);
+    void soundEngine.unlockAudio();
+
+    const unlockOnce = () => {
+      void soundEngine.unlockAudio();
+    };
+    window.addEventListener('pointerdown', unlockOnce, { once: true });
+    window.addEventListener('keydown', unlockOnce, { once: true });
+
+    return () => {
+      window.removeEventListener('pointerdown', unlockOnce);
+      window.removeEventListener('keydown', unlockOnce);
+      soundEngine.pauseBgm();
+    };
+  }, []);
 
   // Fixed-size Ring Buffers (ZERO memory leak for 6-12h OBS streams)
   const peerRingRef = useRef<Array<ActivePeerSlot | null>>(
@@ -290,6 +326,7 @@ export const LiveOverlayStage916: React.FC<LiveOverlayStage916Props> = ({
     nextInterruptSecRef.current = PATTERN_INTERRUPT_INTERVAL_SEC;
     setInterruptActiveSec(PATTERN_INTERRUPT_DURATION_SEC);
     setNextInterruptSec(PATTERN_INTERRUPT_INTERVAL_SEC);
+    soundEngine.playGlobalBurstFanfare();
     stageRef.current?.triggerThunderStorm(5, 2.0);
     stageRef.current?.triggerPeerWave();
     stageRef.current?.spawnCombatText(
@@ -348,6 +385,7 @@ export const LiveOverlayStage916: React.FC<LiveOverlayStage916Props> = ({
           if (event.isStrikeCommand || event.sect) {
             const dmg = applyDamageLocally(event.sect ? 1_450 : 950, event.sect === 'gravity' ? 4 : 2);
             setScores(race.current.credit(event.uniqueId, dmg));
+            playLiveSfx(event.sect ? 'PERFECT' : 'GREAT', peer.stance, interruptActiveRef.current);
             stageRef.current?.triggerRemotePeerStrike({
               peerId: peer.peerId,
               name: peer.name,
@@ -370,6 +408,7 @@ export const LiveOverlayStage916: React.FC<LiveOverlayStage916Props> = ({
               pushTicker('chat', event.nickname, event.comment, '#ece5d8');
             }
           } else {
+            soundEngine.playStanceSwitch(peer.stance);
             pushTicker('chat', event.nickname, event.comment, '#a69c8e');
           }
           break;
@@ -386,6 +425,8 @@ export const LiveOverlayStage916: React.FC<LiveOverlayStage916Props> = ({
             const remainder = nextResonance % RESONANCE_GOAL;
             resonanceChargeRef.current = remainder;
             setResonanceCharge(remainder);
+            playLiveSfx('PERFECT', 'Q', true, true);
+            soundEngine.playGlobalBurstFanfare();
             stageRef.current?.triggerHeroStrike(true);
             stageRef.current?.triggerPeerWave();
             stageRef.current?.spawnCombatNumber(
@@ -399,6 +440,7 @@ export const LiveOverlayStage916: React.FC<LiveOverlayStage916Props> = ({
           } else {
             resonanceChargeRef.current = nextResonance;
             setResonanceCharge(nextResonance);
+            playLiveSfx(event.count >= 15 ? 'PERFECT' : 'GREAT', 'Q', false);
           }
 
           const leadUser = event.topUsers[0];
@@ -449,6 +491,8 @@ export const LiveOverlayStage916: React.FC<LiveOverlayStage916Props> = ({
             });
 
             if (event.deltaCount > 0) {
+              playLiveSfx('PERFECT', peer.stance, true, true);
+              if (isHeavy) soundEngine.playGlobalBurstFanfare();
               stageRef.current?.triggerThunderStorm(
                 isHeavy ? 5 : 2,
                 isHeavy ? 2.0 : 1.35
@@ -501,6 +545,8 @@ export const LiveOverlayStage916: React.FC<LiveOverlayStage916Props> = ({
           const peer = upsertPeerSlot(event.uniqueId, event.nickname);
           const dmg = applyDamageLocally(event.type === 'share' ? 4_500 : 2_800, 5);
           setScores(race.current.credit(event.uniqueId, dmg));
+          soundEngine.playComboStreakSound(6);
+          playLiveSfx('PERFECT', peer.stance, false, true);
           stageRef.current?.triggerRemotePeerStrike({
             peerId: peer.peerId,
             name: peer.name,
@@ -520,7 +566,7 @@ export const LiveOverlayStage916: React.FC<LiveOverlayStage916Props> = ({
         }
       }
     },
-    [applyDamageLocally, pushTicker, upsertPeerSlot]
+    [applyDamageLocally, playLiveSfx, pushTicker, upsertPeerSlot]
   );
 
   // Sync live server state on mount & poll gently every 15s
@@ -652,7 +698,9 @@ export const LiveOverlayStage916: React.FC<LiveOverlayStage916Props> = ({
   }, []);
 
   const handleManualHeroStrike = useCallback(() => {
+    void soundEngine.unlockAudio();
     const dmg = applyDamageLocally(2_400, 3);
+    playLiveSfx(interruptActiveRef.current ? 'PERFECT' : 'GREAT', activeStance, interruptActiveRef.current, true);
     stageRef.current?.triggerHeroStrike(interruptActiveRef.current);
     stageRef.current?.spawnCombatNumber(
       dmg,
@@ -662,7 +710,7 @@ export const LiveOverlayStage916: React.FC<LiveOverlayStage916Props> = ({
       interruptActiveRef.current,
       activeStance
     );
-  }, [activeStance, applyDamageLocally]);
+  }, [activeStance, applyDamageLocally, playLiveSfx]);
 
   const handleApplyConfig = (e: React.FormEvent) => {
     e.preventDefault();
