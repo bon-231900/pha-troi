@@ -108,6 +108,70 @@ const PLAQUE_PALETTES: Record<
   },
 };
 
+const PORTRAIT_SECT_ATMOSPHERE: Record<
+  StanceKey,
+  {
+    skyPrimary: string;
+    skySecondary: string;
+    crack: string;
+    aurora: string;
+    cloud: string;
+    dirLight: string;
+    fog: string;
+    ember: string;
+    furnaceGlow: string;
+  }
+> = {
+  // Q (Lôi): luminous electric cyan-indigo / gold
+  Q: {
+    skyPrimary: '#142042',
+    skySecondary: '#234c88',
+    crack: '#38d9ff',
+    aurora: '#7ce8ff',
+    cloud: '#9edbff',
+    dirLight: '#8ee6ff',
+    fog: '#141e38',
+    ember: '#ffd166',
+    furnaceGlow: '#e88b3c',
+  },
+  // W (Hỏa): fiery crimson-amber
+  W: {
+    skyPrimary: '#34110c',
+    skySecondary: '#732314',
+    crack: '#ff7b29',
+    aurora: '#ff964f',
+    cloud: '#ffb078',
+    dirLight: '#ff8d47',
+    fog: '#2b110d',
+    ember: '#ff8a3d',
+    furnaceGlow: '#ff5d2a',
+  },
+  // E (Nham): molten brass-gold
+  E: {
+    skyPrimary: '#291c0c',
+    skySecondary: '#5e4016',
+    crack: '#fbbf24',
+    aurora: '#ffd46b',
+    cloud: '#ffe096',
+    dirLight: '#ffd270',
+    fog: '#24190c',
+    ember: '#fbbf24',
+    furnaceGlow: '#e59a2e',
+  },
+  // R (Huyền): radiant jade-gold
+  R: {
+    skyPrimary: '#0d2822',
+    skySecondary: '#1c5446',
+    crack: '#5eead4',
+    aurora: '#8cf0c8',
+    cloud: '#a8f0d8',
+    dirLight: '#94ebca',
+    fog: '#0f241f',
+    ember: '#7cf2c4',
+    furnaceGlow: '#d99848',
+  },
+};
+
 // ============================================================================
 // SHADERS (9-Tier Sky Backdrop & GPU Ballistic Sparks)
 // ============================================================================
@@ -127,6 +191,7 @@ const SKY_BACKDROP_FRAGMENT_SHADER = `
   uniform vec3 uCrackColor;
   uniform float uCrackProgress;
   uniform float uFlash;
+  uniform float uPortraitBoost;
 
   varying vec3 vWorldDir;
 
@@ -146,6 +211,25 @@ const SKY_BACKDROP_FRAGMENT_SHADER = `
     float auroraMask = smoothstep(0.08, 0.65, dir.y) * smoothstep(0.25, 0.92, aurora * 0.5 + 0.5);
     col += uCrackColor * auroraMask * (0.06 + uCrackProgress * 0.22 + uFlash * 0.16);
 
+    // Portrait 9:16 luminous sky ribbons & warm lower furnace horizon (zero dead black zones)
+    if (uPortraitBoost > 0.01) {
+      float band1 = sin(dir.x * 5.6 + dir.y * 3.2 + uTime * 0.42) * 0.5 + 0.5;
+      float band2 = cos(dir.x * 8.4 - dir.y * 5.0 - uTime * 0.31) * 0.5 + 0.5;
+      float upperSkyMask = smoothstep(0.02, 0.58, dir.y);
+      float ribbon = pow(band1 * 0.62 + band2 * 0.38, 1.45);
+      col += mix(uSecondaryColor, uCrackColor, 0.62) * upperSkyMask * (0.24 + ribbon * 0.42 + uFlash * 0.28) * uPortraitBoost;
+
+      // Subtle high-sky celestial lightning sheen
+      float boltPulse = pow(max(0.0, sin(uTime * 1.9 + dir.x * 3.0) * sin(uTime * 3.7 - dir.y * 4.5)), 6.0);
+      col += mix(uCrackColor, vec3(1.0, 0.95, 0.82), 0.5) * smoothstep(0.16, 0.62, dir.y) * boltPulse * 0.32 * uPortraitBoost;
+
+      // Warm illuminated furnace hearth glow across the lower 65%-100% amphitheater zone
+      float lowerMask = smoothstep(0.14, -0.45, dir.y);
+      float hearthWave = 0.82 + 0.18 * sin(uTime * 2.6 + dir.x * 4.0);
+      vec3 furnaceWarmth = mix(vec3(0.36, 0.15, 0.06), uCrackColor * 0.45 + vec3(0.24, 0.11, 0.05), 0.35);
+      col += furnaceWarmth * lowerMask * hearthWave * uPortraitBoost;
+    }
+
     // Crisp pinpoint stars high in night sky (never cluttering the mountains)
     vec3 grid = dir * 165.0;
     vec3 cell = floor(grid);
@@ -155,7 +239,7 @@ const SKY_BACKDROP_FRAGMENT_SHADER = `
       float d = length(local);
       float dotAlpha = smoothstep(0.11, 0.015, d);
       float twinkle = 0.5 + 0.5 * sin(uTime * 2.4 + starRand * 120.0);
-      col += vec3(1.0, 0.84, 0.58) * dotAlpha * twinkle * 0.55;
+      col += vec3(1.0, 0.84, 0.58) * dotAlpha * twinkle * (0.55 + 0.35 * uPortraitBoost);
     }
 
     gl_FragColor = vec4(col, 1.0);
@@ -680,6 +764,9 @@ export const CelestialForgeStage25D = forwardRef<
     const BASE_FOV = 36;
     const BASE_CAM_POS = new THREE.Vector3(0, 1.35, 11.2);
     const BASE_LOOK_AT = new THREE.Vector3(0, 2.35, -2.0);
+    const PORTRAIT_FOV = 48;
+    const PORTRAIT_CAM_POS = new THREE.Vector3(0.24, 0.94, 12.2);
+    const PORTRAIT_LOOK_AT = new THREE.Vector3(0.24, 1.56, -2.0);
     const camera = new THREE.PerspectiveCamera(BASE_FOV, viewW / viewH, 0.1, 200);
     camera.position.copy(BASE_CAM_POS);
     camera.lookAt(BASE_LOOK_AT);
@@ -738,6 +825,7 @@ export const CelestialForgeStage25D = forwardRef<
       uCrackColor: { value: new THREE.Color(initialTheme.crackHex) },
       uCrackProgress: { value: 0 },
       uFlash: { value: 0 },
+      uPortraitBoost: { value: 0 },
     };
 
     const skyBackdropGeo = new THREE.SphereGeometry(58, 48, 32);
@@ -879,10 +967,12 @@ export const CelestialForgeStage25D = forwardRef<
 
     // Distant Mountains (z = -18) - crisp MeshBasicMaterial preserving painted ink tones
     const mountainsGeo = new THREE.PlaneGeometry(36, 18);
+    let mountainsBaseSy = 1;
     const mountainsTex = loadTexture('assets/art/bg_distant_mountains_clean.webp', true, (t) => {
       const img = t.image as HTMLImageElement | undefined;
       if (img && img.width > 0 && img.height > 0) {
-        mountainsMesh.scale.set(1, (36 * (img.height / img.width)) / 18, 1);
+        mountainsBaseSy = (36 * (img.height / img.width)) / 18;
+        mountainsMesh.scale.set(1, mountainsBaseSy, 1);
       }
     });
     const mountainsMat = new THREE.MeshBasicMaterial({
@@ -952,14 +1042,15 @@ export const CelestialForgeStage25D = forwardRef<
 
     // Twin Bronze Furnace Braziers flanking stairs
     const brazierGeo = new THREE.PlaneGeometry(1.15, 1.35);
+    let brazierBaseSy = 1;
     const brazierTex = loadTexture('assets/art/celestial_furnace.webp', true, (t) => {
       const img = t.image as HTMLImageElement | undefined;
       if (img && img.width > 0 && img.height > 0) {
-        const sy = (1.15 * (img.height / img.width)) / 1.35;
+        brazierBaseSy = (1.15 * (img.height / img.width)) / 1.35;
         // Keep the feet on the altar as the artwork aspect ratio changes.
         for (const mesh of [brazierMesh, brazierRightMesh]) {
-          mesh.scale.set(1, sy, 1);
-          mesh.position.y = -0.28 + (1.35 * sy) / 2;
+          mesh.scale.set(1, brazierBaseSy, 1);
+          mesh.position.y = -0.28 + (1.35 * brazierBaseSy) / 2;
         }
       }
     });
@@ -1100,6 +1191,25 @@ export const CelestialForgeStage25D = forwardRef<
     shadows.frustumCulled = false;
     shadows.renderOrder = 6;
     scene.add(shadows);
+
+    // Portrait-only warm furnace glow illuminating lower 65%-100% amphitheater terraces
+    const portraitFurnaceGlowMat = new THREE.MeshBasicMaterial({
+      map: vignette,
+      color: 0xe88b3c,
+      transparent: true,
+      opacity: 0.34,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      fog: false,
+    });
+    const portraitFurnaceGlowMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(11.5, 8.8),
+      portraitFurnaceGlowMat
+    );
+    portraitFurnaceGlowMesh.position.set(0.2, -2.55, -2.4);
+    portraitFurnaceGlowMesh.renderOrder = 3;
+    portraitFurnaceGlowMesh.visible = false;
+    scene.add(portraitFurnaceGlowMesh);
 
     // Six baked poses share a boot pivot at 92% of the frame height.
     const heroRootGroup = new THREE.Group();
@@ -1243,6 +1353,15 @@ export const CelestialForgeStage25D = forwardRef<
     const feedback = createCombatOverlay(cleanBase);
     const shockwaves: Shockwave2D[] = [];
     const touchRipples: TouchRipple2D[] = [];
+    // Pre-allocated portrait-only rising furnace embers for bottom 65%-100% live depth (zero per-frame alloc)
+    const portraitEmbers = Array.from({ length: 28 }, (_, idx) => ({
+      xNorm: ((idx * 0.37 + 0.11) % 0.92) + 0.04,
+      yNorm: 0.60 + ((idx * 0.23) % 0.44),
+      speed: 0.055 + (idx % 5) * 0.018,
+      driftPhase: idx * 1.37,
+      radius: 1.4 + (idx % 4) * 0.75,
+      warmBias: idx % 3 !== 0,
+    }));
     const projVecTmp = new THREE.Vector3();
     const projectWorldToScreen = (worldPos: THREE.Vector3, out: { x: number; y: number }): boolean => {
       projVecTmp.copy(worldPos).project(camera);
@@ -1494,6 +1613,7 @@ export const CelestialForgeStage25D = forwardRef<
     // =========================================================================
     let lastTimeMs = performance.now();
     let lastAppliedTier: QualityTier = qualityTierRef.current;
+    let lastPortraitMode: boolean | null = null;
     const targetDirColor = new THREE.Color();
     const targetFogColor = new THREE.Color();
     const stanceColorTmp = new THREE.Color();
@@ -1530,35 +1650,51 @@ export const CelestialForgeStage25D = forwardRef<
       const currentSettings = QUALITY_TIER_SETTINGS[qualityTierRef.current];
       const activeStanceKey = activeStanceRef.current;
       const activeTheme = resolveVaultTheme();
+      const portraitAspect = viewW / viewH;
+      const portrait = portraitAspect < 0.85;
+      const portraitModeChanged = lastPortraitMode !== portrait;
+      lastPortraitMode = portrait;
+      const colorLerp = portraitModeChanged ? 1.0 : 0.08;
+      const portraitSect = PORTRAIT_SECT_ATMOSPHERE[activeStanceKey] || PORTRAIT_SECT_ATMOSPHERE.Q;
 
       // 1. Update Atmospheric Fog & 9-Tier Sky Backdrop + ShatterableSkyDome
       const safeMaxHp = Math.max(1, bossMaxHpRef.current);
       const crackProgress = Math.max(0, Math.min(1, 1 - bossHpRef.current / safeMaxHp));
+      const effectiveCrackProgress = portrait ? Math.max(crackProgress, 0.24) : crackProgress;
 
       setInkStage(crackProgress);
-      targetFogColor.set(activeTheme.fogHex);
-      sceneFog.color.lerp(targetFogColor, 0.08);
+      targetFogColor.set(portrait ? portraitSect.fog : activeTheme.fogHex);
+      sceneFog.color.lerp(targetFogColor, colorLerp);
+      sceneFog.density = portrait ? 0.010 : 0.017;
 
       skyBackdropUniforms.uTime.value = simTimeSec;
       skyBackdropUniforms.uPrimaryColor.value.lerp(
-        stanceColorTmp.set(activeTheme.skyPrimaryHex),
-        0.08
+        stanceColorTmp.set(portrait ? portraitSect.skyPrimary : activeTheme.skyPrimaryHex),
+        colorLerp
       );
       skyBackdropUniforms.uSecondaryColor.value.lerp(
-        stanceColorTmp.set(activeTheme.skySecondaryHex),
-        0.08
+        stanceColorTmp.set(portrait ? portraitSect.skySecondary : activeTheme.skySecondaryHex),
+        colorLerp
       );
       skyBackdropUniforms.uCrackColor.value.lerp(
-        stanceColorTmp.set(activeTheme.crackHex),
-        0.08
+        stanceColorTmp.set(portrait ? portraitSect.crack : activeTheme.crackHex),
+        colorLerp
       );
-      skyBackdropUniforms.uCrackProgress.value = crackProgress;
+      skyBackdropUniforms.uCrackProgress.value = effectiveCrackProgress;
       skyBackdropUniforms.uFlash.value = skyFlashIntensity;
+      skyBackdropUniforms.uPortraitBoost.value = portrait ? 1.0 : 0.0;
 
       if (crackProgress < 0.95 && skyDome.isShattered()) {
         skyDome.resetSkyDome();
       }
-      skyDome.update(simTimeSec, dt, crackProgress);
+      if (portrait) {
+        skyDome.group.position.set(0.15, 3.8, -9.5);
+        skyDome.group.scale.setScalar(1.78);
+      } else {
+        skyDome.group.position.set(0, 1.2, -9.5);
+        skyDome.group.scale.setScalar(1.55);
+      }
+      skyDome.update(simTimeSec, dt, portrait ? Math.max(crackProgress, 0.22) : crackProgress);
 
       // 2. Camera Parallax, Shake & Zoom Pulse
       currentMouseX += (targetMouseX - currentMouseX) * 0.06;
@@ -1570,40 +1706,105 @@ export const CelestialForgeStage25D = forwardRef<
       const shakeX = screenShake > 0.002 ? (Math.random() - 0.5) * screenShake : 0;
       const shakeY = screenShake > 0.002 ? (Math.random() - 0.5) * screenShake * 0.44 : 0;
 
+      const camBase = portrait ? PORTRAIT_CAM_POS : BASE_CAM_POS;
+      const lookBase = portrait ? PORTRAIT_LOOK_AT : BASE_LOOK_AT;
+      const parallaxX = portrait ? 0.16 : 0.45;
+      const parallaxY = portrait ? 0.10 : 0.22;
+
       camera.position.set(
-        BASE_CAM_POS.x + currentMouseX * 0.45 + shakeX,
-        BASE_CAM_POS.y - currentMouseY * 0.22 + shakeY,
-        BASE_CAM_POS.z - zoomPulse * 0.55
+        camBase.x + currentMouseX * parallaxX + shakeX,
+        camBase.y - currentMouseY * parallaxY + shakeY,
+        camBase.z - zoomPulse * 0.55
       );
       camera.lookAt(
-        BASE_LOOK_AT.x + currentMouseX * 0.14,
-        BASE_LOOK_AT.y - currentMouseY * 0.08,
-        BASE_LOOK_AT.z
+        lookBase.x + currentMouseX * (portrait ? 0.06 : 0.14),
+        lookBase.y - currentMouseY * (portrait ? 0.04 : 0.08),
+        lookBase.z
       );
 
-      const targetFov = BASE_FOV - zoomPulse * 1.2;
+      const targetFov = (portrait ? PORTRAIT_FOV : BASE_FOV) - zoomPulse * 1.2;
       if (Math.abs(camera.fov - targetFov) > 0.05) {
         camera.fov = targetFov;
         camera.updateProjectionMatrix();
       }
 
       // Gently drift painted ink clouds & animate moon/aurora presence
-      cloudsMesh.position.x = Math.sin(simTimeSec * 0.08) * 1.4;
-      moonMesh.visible = templeMesh.visible = activeTheme.vaultId !== 1;
-      auroraMat.color.set('#efb777');
-      auroraMat.opacity = 0.40 + Math.sin(simTimeSec * 0.6) * 0.04 + skyFlashIntensity * 0.1;
-      moonMat.opacity = crackProgress >= 0.72 ? 0.35 : 0.68;
+      if (portrait) {
+        const layerLerp = portraitModeChanged ? 1.0 : 0.1;
+        cloudsMesh.position.set(0.2 + Math.sin(simTimeSec * 0.12) * 1.6, 7.4, -15);
+        cloudsMesh.scale.set(1.12, 1.68, 1);
+        cloudsMat.color.lerp(stanceColorTmp.set(portraitSect.cloud), layerLerp);
+        cloudsMat.opacity = Math.min(0.85, 0.46 + Math.sin(simTimeSec * 0.7) * 0.06 + skyFlashIntensity * 0.14);
+
+        auroraMesh.position.set(0.2, 12.2, -29);
+        auroraMesh.scale.set(1.18, 1.80, 1);
+        auroraMat.color.lerp(stanceColorTmp.set(portraitSect.aurora), layerLerp);
+        auroraMat.opacity = Math.min(1, 0.72 + Math.sin(simTimeSec * 0.85) * 0.08 + skyFlashIntensity * 0.18);
+
+        painting.position.set(0.2, 10.4, -25);
+        painting.scale.set(1.35, 1.58, 1);
+
+        moonMesh.visible = true;
+        moonMesh.position.set(-3.4, 15.8, -27);
+        moonMat.opacity = crackProgress >= 0.72 ? 0.52 : 0.84;
+        templeMesh.visible = activeTheme.vaultId !== 1;
+
+        mountainsMesh.position.set(0.2, 2.55, -18);
+        mountainsMesh.scale.set(1.05, mountainsBaseSy * 1.08, 1);
+        mountainsMat.color.lerp(stanceColorTmp.set('#f4d2ae').lerp(targetFogColor, 0.14), colorLerp);
+      } else {
+        cloudsMesh.position.set(Math.sin(simTimeSec * 0.08) * 1.4, 3.6, -15);
+        cloudsMesh.scale.set(1, 1, 1);
+        cloudsMat.color.setHex(0xe9bc93);
+        cloudsMat.opacity = 0.24;
+
+        auroraMesh.position.set(0, 7.6, -29);
+        auroraMesh.scale.set(1, 1, 1);
+        auroraMat.color.set('#efb777');
+        auroraMat.opacity = 0.40 + Math.sin(simTimeSec * 0.6) * 0.04 + skyFlashIntensity * 0.1;
+
+        painting.position.set(0, 5.2, -25);
+        painting.scale.set(1, 1, 1);
+
+        moonMesh.visible = templeMesh.visible = activeTheme.vaultId !== 1;
+        moonMesh.position.set(8.5, 7.6, -27);
+        moonMat.opacity = crackProgress >= 0.72 ? 0.35 : 0.68;
+
+        mountainsMesh.position.set(0, 2.25, -18);
+        mountainsMesh.scale.set(1, mountainsBaseSy, 1);
+        mountainsMat.color.setHex(0xe9bf96);
+      }
 
       // 3. Dynamic 3-Light Rig & Central Anvil / Rune Pool
-      targetDirColor.set(forgeLight(activeTheme)).lerp(
-        stanceColorTmp.set(getActiveSectColors(activeStanceKey).glow),
-        0.35
-      );
-      skyDirLight.color.lerp(targetDirColor, 0.1);
-      skyDirLight.intensity = 1.45 + skyFlashIntensity * 0.85;
+      if (portrait) {
+        targetDirColor.set(portraitSect.dirLight).lerp(
+          stanceColorTmp.set('#ffe2a8'),
+          0.25
+        );
+        skyDirLight.color.lerp(targetDirColor, portraitModeChanged ? 1.0 : 0.12);
+        skyDirLight.intensity = 1.78 + skyFlashIntensity * 0.95;
 
-      furnacePointLight.intensity =
-        3.2 + Math.sin(simTimeSec * 9.3) * 0.45 + Math.sin(simTimeSec * 21.7) * 0.25;
+        const furnaceFlicker =
+          Math.sin(simTimeSec * 9.3) * 0.55 + Math.sin(simTimeSec * 21.7) * 0.3;
+        furnacePointLight.intensity = 4.35 + furnaceFlicker;
+        portraitFurnaceGlowMesh.visible = true;
+        portraitFurnaceGlowMat.color.lerp(stanceColorTmp.set(portraitSect.furnaceGlow), colorLerp);
+        portraitFurnaceGlowMat.opacity = Math.min(
+          0.62,
+          0.32 + Math.sin(simTimeSec * 4.2) * 0.05 + skyFlashIntensity * 0.14
+        );
+      } else {
+        targetDirColor.set(forgeLight(activeTheme)).lerp(
+          stanceColorTmp.set(getActiveSectColors(activeStanceKey).glow),
+          0.35
+        );
+        skyDirLight.color.lerp(targetDirColor, portraitModeChanged ? 1.0 : 0.1);
+        skyDirLight.intensity = 1.45 + skyFlashIntensity * 0.85;
+
+        furnacePointLight.intensity =
+          3.2 + Math.sin(simTimeSec * 9.3) * 0.45 + Math.sin(simTimeSec * 21.7) * 0.25;
+        portraitFurnaceGlowMesh.visible = false;
+      }
 
       if (anvilFlashTimer > 0) {
         anvilFlashTimer = Math.max(0, anvilFlashTimer - dt);
@@ -1626,32 +1827,58 @@ export const CelestialForgeStage25D = forwardRef<
         anvilMat.map = desiredAnvilTex;
         anvilMat.needsUpdate = true;
       }
+      anvilMesh.scale.setScalar(portrait ? (portraitAspect >= 0.50 ? 1.18 : 1.12) : 1);
 
-      runePoolMat.color.set(getActiveSectColors(activeStanceKey).glow);
-      runePoolMat.opacity = 0.28 + Math.sin(simTimeSec * 3.2) * 0.1 + skyFlashIntensity * 0.35;
+      const brazierScaleMult = portrait ? (portraitAspect >= 0.50 ? 1.16 : 1.08) : 1;
+      const brazierX = portrait ? (portraitAspect >= 0.50 ? 1.54 : 1.30) : 2.05;
+      const brazierY = -0.28 + (1.35 * brazierBaseSy * brazierScaleMult) / 2;
+      brazierMesh.scale.set(brazierScaleMult, brazierBaseSy * brazierScaleMult, 1);
+      brazierRightMesh.scale.set(brazierScaleMult, brazierBaseSy * brazierScaleMult, 1);
+      brazierMesh.position.set(-brazierX, brazierY, 0.12);
+      brazierRightMesh.position.set(brazierX, brazierY, 0.12);
+
+      runePoolMat.color.set(portrait ? portraitSect.crack : getActiveSectColors(activeStanceKey).glow);
+      runePoolMat.opacity =
+        (portrait ? 0.42 : 0.28) + Math.sin(simTimeSec * 3.2) * 0.1 + skyFlashIntensity * 0.35;
 
       // Reserve a band between the header and the hero, even on portrait displays.
-      const portrait = viewW / viewH < 0.85;
       const breath = Math.sin(simTimeSec * 1.45);
       const remaining = clockRef.current?.current?.counter ?? Infinity;
       const warning = THREE.MathUtils.clamp(1 - remaining / WARNING_MS, 0, 1);
       recoil = Math.max(0, recoil - dt * 3.2);
       const kick = recoil * recoil;
       const compactHeader = viewW < 1280;
-      const scale = compactHeader ? Math.min(0.70, viewW / viewH * 1.26, Math.max(0.42, (viewH - 400) / 470)) : 0.91;
-      amphiMesh.scale.set(portrait ? viewW / viewH * 0.68 : 1, portrait ? 0.54 : 1, 1);
-      amphiMesh.position.y = portrait ? 1.42 : 1.15;
-      SKY_ZENITH_WORLD_POS.y = (compactHeader ? 3.65 : 4.19) + breath * 0.055 + kick * 0.21;
+      const scale = portrait
+        ? Math.max(0.62, Math.min(0.84, portraitAspect * 1.40))
+        : compactHeader
+        ? Math.min(0.70, portraitAspect * 1.26, Math.max(0.42, (viewH - 400) / 470))
+        : 0.91;
+      if (portrait) {
+        amphiMesh.scale.set(Math.max(0.76, portraitAspect * 1.38), 1.38, 1);
+        amphiMesh.position.set(0.18, -0.35, -8);
+        amphiMat.color.setHex(0xf5cba0);
+      } else {
+        amphiMesh.scale.set(1, 1, 1);
+        amphiMesh.position.set(0, 1.15, -8);
+        amphiMat.color.setHex(0xe0b281);
+      }
+      SKY_ZENITH_WORLD_POS.y =
+        (portrait ? 3.45 : compactHeader ? 3.65 : 4.19) + breath * 0.055 + kick * 0.21;
       boss.position.copy(SKY_ZENITH_WORLD_POS);
       boss.scale.setScalar(scale * (1 - kick * 0.045));
       beast.position.y = 1.29 + breath * 0.035;
       beast.scale.set(1 + breath * 0.012, 0.78 + breath * 0.014, 1);
       beast.material.color.setRGB(1 + kick, 1 + kick * 0.54, 1 + kick * 0.25);
       seal.rotation.z = simTimeSec * 0.125 - kick * 0.12;
+      seal.scale.setScalar(portrait ? 1.16 : 1);
       core.rotation.z = -simTimeSec * 0.08;
       core.scale.setScalar(1 + breath * 0.035 + warning * 0.18 + kick * 0.12);
-      aura.material.color.set(warning ? '#b84231' : activeTheme.crackHex);
-      aura.material.opacity = 0.30 + 0.045 * breath + kick * 0.24 + warning * 0.5;
+      aura.material.color.set(warning ? '#b84231' : portrait ? portraitSect.crack : activeTheme.crackHex);
+      aura.material.opacity =
+        (portrait ? 0.44 : 0.30) +
+        (portrait ? 0.06 : 0.045) * breath +
+        kick * (portrait ? 0.28 : 0.24) +
+        warning * 0.5;
 
       // Keep feet locked, including on the hit-stop frame.
       if (heroStrikeTimer >= 0) {
@@ -1668,8 +1895,10 @@ export const CelestialForgeStage25D = forwardRef<
       tex.offset.set(heroFrame / 6, 0);
       heroSheetMat.emissive.setHex(0xffba62);
       heroSheetMat.emissiveIntensity = heroFrame === 3 ? 0.36 : 0.06;
-      // Allow space above the hammer for the full overhead pose.
-      heroRootGroup.scale.setScalar(portrait ? 0.93 : 1.12);
+      // Allow space above the hammer for the full overhead pose; bolder in portrait 9:16.
+      heroRootGroup.scale.setScalar(
+        portrait ? (portraitAspect >= 0.50 ? 1.24 : 1.18) : 1.12
+      );
 
       // 5. Auto-Forge Golem 3D Construct
       const golemVisible = autoForgeGolemActiveRef.current;
@@ -1705,11 +1934,11 @@ export const CelestialForgeStage25D = forwardRef<
         const pair = Math.floor(i / 2);
         const tier = Math.floor(pair / 3);
         const seat = pair % 3;
-        slot.scale = (portrait ? 1.00 : 1.55) - seat * 0.095 - tier * 0.10;
-        slot.x = -slot.facing * (portrait
-          ? viewW / viewH * (3.03 + seat * 0.60 + tier * 0.08)
-          : 3.18 + seat * 1.53 + tier * 0.33);
-        slot.y = (portrait ? 0.65 + seat * 0.58 : 0.10 + seat * 0.28) + tier * 0.78;
+        slot.scale = (portrait ? 1.16 : 1.55) - seat * 0.095 - tier * 0.10;
+        slot.x = portrait
+          ? -slot.facing * portraitAspect * (2.82 + seat * 0.62 + tier * 0.08) - 0.10
+          : -slot.facing * (3.18 + seat * 1.53 + tier * 0.33);
+        slot.y = (portrait ? 0.22 + seat * 0.44 : 0.10 + seat * 0.28) + tier * (portrait ? 0.72 : 0.78);
         if (peerStrikeTimers[i] >= 0) {
           peerStrikeTimers[i] += dt;
           if (peerStrikeTimers[i] > 0.45) peerStrikeTimers[i] = -1;
@@ -1750,6 +1979,55 @@ export const CelestialForgeStage25D = forwardRef<
         overlayCtx.save();
         overlayCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
         overlayCtx.clearRect(0, 0, viewW, viewH);
+
+        // Portrait-only rising warm furnace embers across bottom 65%-100% & subtle top-sky lightning arcs
+        if (portrait) {
+          overlayCtx.save();
+          overlayCtx.globalCompositeOperation = 'lighter';
+          for (let i = 0; i < portraitEmbers.length; i++) {
+            const em = portraitEmbers[i];
+            em.yNorm -= em.speed * dt;
+            if (em.yNorm < 0.56) {
+              em.yNorm = 1.03;
+            }
+            const progress = (1.03 - em.yNorm) / 0.47;
+            const fade = Math.sin(Math.min(1, Math.max(0, progress)) * Math.PI);
+            const ex = (em.xNorm + Math.sin(simTimeSec * 1.4 + em.driftPhase) * 0.028) * viewW;
+            const ey = em.yNorm * viewH;
+            const r = em.radius * (0.7 + 0.45 * fade);
+            overlayCtx.globalAlpha = fade * 0.52;
+            overlayCtx.fillStyle = em.warmBias ? '#ffb454' : portraitSect.ember;
+            overlayCtx.beginPath();
+            overlayCtx.arc(ex, ey, r * 2.1, 0, Math.PI * 2);
+            overlayCtx.fill();
+            overlayCtx.globalAlpha = fade * 0.88;
+            overlayCtx.fillStyle = '#fff5dc';
+            overlayCtx.beginPath();
+            overlayCtx.arc(ex, ey, r * 0.75, 0, Math.PI * 2);
+            overlayCtx.fill();
+          }
+
+          // Subtle ambient celestial lightning flash in top 0%-26% sky between strikes
+          const stormCycle = (simTimeSec * 0.42) % 1;
+          if (stormCycle < 0.085) {
+            const boltAlpha = (1 - stormCycle / 0.085) * 0.42;
+            const seed = Math.floor(simTimeSec * 0.42);
+            const startX = viewW * (0.18 + ((seed * 37) % 58) / 100);
+            overlayCtx.globalAlpha = boltAlpha;
+            overlayCtx.strokeStyle = portraitSect.crack;
+            overlayCtx.lineWidth = 2.2;
+            overlayCtx.beginPath();
+            overlayCtx.moveTo(startX, 0);
+            overlayCtx.lineTo(startX + ((seed % 2 ? 1 : -1) * 18), viewH * 0.075);
+            overlayCtx.lineTo(startX + ((seed % 2 ? -1 : 1) * 10), viewH * 0.145);
+            overlayCtx.lineTo(startX + ((seed % 2 ? 1 : -1) * 24), viewH * 0.235);
+            overlayCtx.stroke();
+            overlayCtx.strokeStyle = '#fff9eb';
+            overlayCtx.lineWidth = 1.0;
+            overlayCtx.stroke();
+          }
+          overlayCtx.restore();
+        }
 
         // Faint hot grains rise from the terrace hammers on each downbeat.
         projectWorldToScreen(SKY_ZENITH_WORLD_POS, screenProjTmp);
@@ -1792,7 +2070,8 @@ export const CelestialForgeStage25D = forwardRef<
               const x = screenProjTmp.x;
               const side = x < viewW / 2 ? 1 : 2;
               if (labeledSides & side) continue;
-              screenProjTmp.x = Math.max(55, Math.min(viewW - 55, x));
+              const maxLabelX = portrait ? viewW * 0.86 - 48 : viewW - 55;
+              screenProjTmp.x = Math.max(52, Math.min(maxLabelX, x));
               labeledSides |= side;
             }
             const labelScale = portrait ? 0.72 : 0.86;

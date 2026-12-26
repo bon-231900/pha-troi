@@ -6,6 +6,12 @@ export const LIVE_ROOM_BASE_XP = 300;
 export const LIVE_ROOM_XP_GROWTH = 1.42;
 export const LIVE_ROOM_DMG_BONUS_PER_LEVEL = 0.18;
 
+export const LIVE_SHARD_BASE_HP = 15_000;
+export const LIVE_SHARD_HP_STEP = 5_000;
+export const LIVE_SHARD_MAX_HP = 60_000;
+export const LIVE_SHARD_BREAK_XP = 220;
+export const LIVE_SHARD_BREAK_SERVER_BONUS_DMG = 15_000;
+
 export interface LiveRoomMilestone {
   minLevel: number;
   title: string;
@@ -41,6 +47,11 @@ export interface LiveRoomSnapshot {
   weaponTier: WeaponTierKey;
   topViewers: LiveViewerContribution[];
   uniqueContributors: number;
+  shardIndex: number;
+  shardHp: number;
+  shardMaxHp: number;
+  shardHpPct: number;
+  shardsBroken: number;
 }
 
 export interface LiveRoomUpdateResult {
@@ -49,6 +60,13 @@ export interface LiveRoomUpdateResult {
   previousLevel: number;
   milestoneUnlocked: LiveRoomMilestone | null;
   newLeader: LiveViewerContribution | null;
+  shardsBrokenNow: number;
+  shardBonusServerDamage: number;
+}
+
+export function getLiveShardMaxHp(shardIndex: number): number {
+  const safeIndex = Math.max(1, Math.floor(Number.isFinite(shardIndex) ? shardIndex : 1));
+  return Math.min(LIVE_SHARD_MAX_HP, LIVE_SHARD_BASE_HP + (safeIndex - 1) * LIVE_SHARD_HP_STEP);
 }
 
 export function xpRequiredForLiveLevel(level: number): number {
@@ -82,6 +100,9 @@ export class LiveRoomProgression {
   private totalXp = 0;
   private currentLeaderId: string | null = null;
   private readonly viewers = new Map<string, LiveViewerContribution>();
+  private shardIndex = 1;
+  private shardHp = LIVE_SHARD_BASE_HP;
+  private shardsBroken = 0;
 
   public reset(): LiveRoomSnapshot {
     this.level = 1;
@@ -89,6 +110,9 @@ export class LiveRoomProgression {
     this.totalXp = 0;
     this.currentLeaderId = null;
     this.viewers.clear();
+    this.shardIndex = 1;
+    this.shardHp = LIVE_SHARD_BASE_HP;
+    this.shardsBroken = 0;
     return this.getSnapshot();
   }
 
@@ -127,6 +151,39 @@ export class LiveRoomProgression {
       previousLevel,
       milestoneUnlocked,
       newLeader: null,
+      shardsBrokenNow: 0,
+      shardBonusServerDamage: 0,
+    };
+  }
+
+  public applyShardDamage(damage: number, extraXp?: number): LiveRoomUpdateResult {
+    const safeDamage = Number.isFinite(damage) && damage > 0 ? Math.round(damage) : 0;
+    const safeExtraXp =
+      extraXp !== undefined && Number.isFinite(extraXp) && extraXp > 0 ? Math.round(extraXp) : 0;
+
+    let remaining = safeDamage;
+    let shardsBrokenNow = 0;
+
+    while (remaining > 0) {
+      if (remaining >= this.shardHp) {
+        remaining -= this.shardHp;
+        shardsBrokenNow += 1;
+        this.shardsBroken += 1;
+        this.shardIndex += 1;
+        this.shardHp = getLiveShardMaxHp(this.shardIndex);
+      } else {
+        this.shardHp -= remaining;
+        remaining = 0;
+      }
+    }
+
+    const shardBonusServerDamage = shardsBrokenNow * LIVE_SHARD_BREAK_SERVER_BONUS_DMG;
+    const xpResult = this.addXp(safeExtraXp + shardsBrokenNow * LIVE_SHARD_BREAK_XP);
+
+    return {
+      ...xpResult,
+      shardsBrokenNow,
+      shardBonusServerDamage,
     };
   }
 
@@ -170,8 +227,8 @@ export class LiveRoomProgression {
       }
     }
 
-    const xpResult = this.addXp(params.xpGain);
-    const top1 = xpResult.snapshot.topViewers[0] ?? null;
+    const shardResult = this.applyShardDamage(safeDamage, params.xpGain);
+    const top1 = shardResult.snapshot.topViewers[0] ?? null;
     let newLeader: LiveViewerContribution | null = null;
 
     if (top1) {
@@ -182,7 +239,7 @@ export class LiveRoomProgression {
     }
 
     return {
-      ...xpResult,
+      ...shardResult,
       newLeader,
     };
   }
@@ -190,6 +247,7 @@ export class LiveRoomProgression {
   public getSnapshot(): LiveRoomSnapshot {
     const xpForNextLevel = xpRequiredForLiveLevel(this.level);
     const milestone = resolveLiveRoomMilestone(this.level);
+    const shardMaxHp = getLiveShardMaxHp(this.shardIndex);
     const topViewers = Array.from(this.viewers.values())
       .sort((a, b) => b.damage - a.damage || b.lastActiveAt - a.lastActiveAt)
       .slice(0, 3)
@@ -207,6 +265,11 @@ export class LiveRoomProgression {
       weaponTier: milestone.weaponTier,
       topViewers,
       uniqueContributors: this.viewers.size,
+      shardIndex: this.shardIndex,
+      shardHp: this.shardHp,
+      shardMaxHp,
+      shardHpPct: Math.max(0, Math.min(100, (this.shardHp / Math.max(1, shardMaxHp)) * 100)),
+      shardsBroken: this.shardsBroken,
     };
   }
 

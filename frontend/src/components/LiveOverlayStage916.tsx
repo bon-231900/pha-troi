@@ -61,6 +61,8 @@ const SECT_META: Record<
     label: string;
     short: string;
     color: string;
+    glow: string;
+    tintBg: string;
     stance: StanceKey;
     skinId: string;
     bannerTitle: string;
@@ -69,7 +71,9 @@ const SECT_META: Record<
   thunder: {
     label: 'Lôi Đỉnh',
     short: 'LÔI',
-    color: '#9ac8d9',
+    color: '#38bdf8',
+    glow: 'rgba(56, 189, 248, 0.48)',
+    tintBg: 'rgba(56, 189, 248, 0.18)',
     stance: 'Q',
     skinId: 'skin_thunder_god',
     bannerTitle: 'LÔI ĐỈNH GIÁNG SÉT',
@@ -77,15 +81,19 @@ const SECT_META: Record<
   fire: {
     label: 'Xích Lô',
     short: 'HỎA',
-    color: '#ec976c',
+    color: '#fb923c',
+    glow: 'rgba(251, 146, 60, 0.48)',
+    tintBg: 'rgba(251, 146, 60, 0.18)',
     stance: 'W',
     skinId: 'skin_flame_lord',
     bannerTitle: 'XÍCH LÔ LỬA BÙNG',
   },
   gravity: {
     label: 'Trấn Nhạc',
-    short: 'TRỌNG',
-    color: '#D99B26',
+    short: 'NHAM',
+    color: '#fbbf24',
+    glow: 'rgba(251, 191, 36, 0.48)',
+    tintBg: 'rgba(251, 191, 36, 0.18)',
     stance: 'E',
     skinId: 'skin_mountain_robe',
     bannerTitle: 'TRẤN NHẠC PHÁ GIÁP',
@@ -93,7 +101,9 @@ const SECT_META: Record<
   mystic: {
     label: 'Huyền Chung',
     short: 'HUYỀN',
-    color: '#93b6a0',
+    color: '#34d399',
+    glow: 'rgba(52, 211, 153, 0.48)',
+    tintBg: 'rgba(52, 211, 153, 0.18)',
     stance: 'R',
     skinId: 'skin_mystic_fairy',
     bannerTitle: 'HUYỀN CHUNG CỘNG HƯỞNG',
@@ -125,6 +135,15 @@ interface GiftSpotlightBanner {
   totalRepeatCount: number;
   diamondCost: number;
   damageDealt: number;
+}
+
+interface EventToastBanner {
+  id: number;
+  title: string;
+  detail: string;
+  accentColor: string;
+  borderColor: string;
+  isMajor: boolean;
 }
 
 function formatCompactNumber(value: number): string {
@@ -203,10 +222,39 @@ export const LiveOverlayStage916: React.FC<LiveOverlayStage916Props> = ({
   const interruptActiveRef = useRef<boolean>(false);
   interruptActiveRef.current = interruptActiveSec > 0;
 
-  // Gift Thunder Spotlight Banner
+  // Gift Thunder Spotlight Banner & Compact Event Toast Ribbon
   const [giftBanner, setGiftBanner] = useState<GiftSpotlightBanner | null>(null);
   const giftBannerTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [eventToast, setEventToast] = useState<EventToastBanner | null>(null);
+  const eventToastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastSfxAtRef = useRef<number>(0);
+
+  const showEventToast = useCallback(
+    (
+      title: string,
+      detail: string,
+      accentColor: string,
+      borderColor: string,
+      isMajor: boolean = false
+    ) => {
+      setEventToast({
+        id: Date.now() + Math.random(),
+        title,
+        detail,
+        accentColor,
+        borderColor,
+        isMajor,
+      });
+      if (eventToastTimerRef.current) {
+        clearTimeout(eventToastTimerRef.current);
+      }
+      eventToastTimerRef.current = setTimeout(() => {
+        setEventToast(null);
+        eventToastTimerRef.current = null;
+      }, isMajor ? 2_800 : 2_400);
+    },
+    []
+  );
   const lastViewerActivityAtRef = useRef<number>(0);
   const autoStrikeCountRef = useRef<number>(0);
   const activeStanceRef = useRef<StanceKey>('Q');
@@ -379,38 +427,79 @@ export const LiveOverlayStage916: React.FC<LiveOverlayStage916Props> = ({
   const handleRoomProgressionUpdate = useCallback(
     (result: LiveRoomUpdateResult) => {
       setRoomSnap(result.snapshot);
-      if (result.leveledUp) {
+
+      if (result.shardsBrokenNow > 0) {
+        const prevIndex = Math.max(1, result.snapshot.shardIndex - 1);
+        const bonusDamage = Math.max(0, Math.round(result.shardBonusServerDamage));
+
         soundEngine.playGlobalBurstFanfare();
-        stageRef.current?.triggerThunderStorm(3, 1.7);
+        stageRef.current?.triggerThunderStorm(4, 1.85);
         stageRef.current?.triggerPeerWave();
+        showEventToast(
+          `VỠ MẢNH PHONG ẤN #${prevIndex}!`,
+          `+${formatCompactNumber(bonusDamage)} DMG vào Thiết Vân Vòm`,
+          '#fde047',
+          '#fbbf24',
+          true
+        );
+
+        if (bonusDamage > 0) {
+          setBossHp((prev) => {
+            const next = Math.max(0, prev - bonusDamage);
+            if (isDemoModeRef.current && next === 0 && prev > 0) {
+              setTimeout(() => {
+                setBossHp((curr) => (curr === 0 ? BOSS_FLOOR_1_MAX_HP : curr));
+              }, 3000);
+            }
+            return next;
+          });
+          setSessionTotalDamage((prev) => prev + bonusDamage);
+          pendingDamageRef.current += bonusDamage;
+          pendingShatterRef.current += result.shardsBrokenNow * 10;
+        }
+
+        pushTicker(
+          'system',
+          `VỠ MẢNH #${prevIndex}`,
+          `+${formatCompactNumber(bonusDamage)} DMG vào Thiết Vân Vòm!`,
+          '#fbbf24'
+        );
+      }
+
+      if (result.leveledUp) {
         const detail = result.milestoneUnlocked
           ? `Mở khóa ${result.milestoneUnlocked.title} · DMG ×${result.snapshot.damageMultiplier.toFixed(2)}`
           : `Cả phòng tăng lực rèn · Sát thương ×${result.snapshot.damageMultiplier.toFixed(2)}`;
-        stageRef.current?.spawnCombatText(
-          `LÒ PHÒNG THĂNG CẤP LV.${result.snapshot.level}`,
-          detail,
-          '#F59E0B',
-          '#FF4D00',
-          true
-        );
+        if (result.shardsBrokenNow === 0) {
+          soundEngine.playGlobalBurstFanfare();
+          stageRef.current?.triggerThunderStorm(3, 1.7);
+          stageRef.current?.triggerPeerWave();
+          showEventToast(
+            `LÒ PHÒNG THĂNG CẤP LV.${result.snapshot.level}`,
+            detail,
+            '#fde047',
+            '#f59e0b',
+            true
+          );
+        }
         pushTicker(
           'system',
           `LÒ PHÒNG LV.${result.snapshot.level}`,
           detail,
-          '#F59E0B'
+          '#fbbf24'
         );
-      } else if (result.newLeader) {
+      } else if (result.newLeader && result.shardsBrokenNow === 0) {
         soundEngine.playComboStreakSound(12);
-        stageRef.current?.spawnCombatText(
+        showEventToast(
           'TÂN CHIẾN THẦN PHÒNG',
           `${result.newLeader.nickname} vươn lên #1 · ${formatCompactNumber(result.newLeader.damage)} DMG`,
-          '#e0c184',
-          '#c8a25a',
+          '#fde68a',
+          '#f59e0b',
           true
         );
       }
     },
-    [pushTicker]
+    [pushTicker, showEventToast]
   );
 
   const triggerPatternInterrupt = useCallback(() => {
@@ -422,11 +511,11 @@ export const LiveOverlayStage916: React.FC<LiveOverlayStage916Props> = ({
     soundEngine.playGlobalBurstFanfare();
     stageRef.current?.triggerThunderStorm(5, 2.0);
     stageRef.current?.triggerPeerWave();
-    stageRef.current?.spawnCombatText(
-      'THIÊN KIẾP PHÁ GIÁP x3',
-      '30 GIÂY CỘNG HƯỞNG · TOÀN BỘ SÁT THƯƠNG x3',
-      '#F59E0B',
-      '#FF4D00',
+    showEventToast(
+      'THIÊN KIẾP PHÁ GIÁP ×3',
+      '30 GIÂY CỘNG HƯỞNG · TOÀN BỘ SÁT THƯƠNG ×3',
+      '#fde047',
+      '#f97316',
       true
     );
     pushTicker(
@@ -435,7 +524,7 @@ export const LiveOverlayStage916: React.FC<LiveOverlayStage916Props> = ({
       'KÍCH HOẠT PHÁ GIÁP x3 TRONG 30 GIÂY.',
       '#F59E0B'
     );
-  }, [pushTicker]);
+  }, [pushTicker, showEventToast]);
 
   const [scores, setScores] = useState(zeroScores);
   const race = useRef(new SectRace());
@@ -473,7 +562,9 @@ export const LiveOverlayStage916: React.FC<LiveOverlayStage916Props> = ({
         }
       }
 
-      handleRoomProgressionUpdate(roomProgressionRef.current.addXp(isHot ? 14 : 8));
+      handleRoomProgressionUpdate(
+        roomProgressionRef.current.applyShardDamage(autoDmg, isHot ? 14 : 8)
+      );
 
       const nextDelay = isHot ? AUTO_FORGE_FEVER_MS : AUTO_FORGE_IDLE_MS;
       timerId = setTimeout(tickAutoForge, nextDelay);
@@ -561,12 +652,12 @@ export const LiveOverlayStage916: React.FC<LiveOverlayStage916Props> = ({
                 event.sect === 'mystic' || interruptActiveRef.current,
                 peer.stance
               );
-              stageRef.current?.spawnCombatText(
+              showEventToast(
                 sectInfo.bannerTitle,
                 `${event.nickname} nhập ${sectInfo.label} · -${formatCompactNumber(dmg)} HP`,
                 sectInfo.color,
                 sectInfo.color,
-                event.sect !== 'fire'
+                false
               );
               pushTicker(
                 'chat',
@@ -617,7 +708,9 @@ export const LiveOverlayStage916: React.FC<LiveOverlayStage916Props> = ({
               );
             });
           } else {
-            handleRoomProgressionUpdate(roomProgressionRef.current.addXp(likeXp));
+            handleRoomProgressionUpdate(
+              roomProgressionRef.current.applyShardDamage(dmg, likeXp)
+            );
           }
 
           // Advance resonance gauge via ref so stage side effects stay strictly outside state updaters
@@ -790,7 +883,14 @@ export const LiveOverlayStage916: React.FC<LiveOverlayStage916Props> = ({
         }
       }
     },
-    [applyDamageLocally, handleRoomProgressionUpdate, playLiveSfx, pushTicker, upsertPeerSlot]
+    [
+      applyDamageLocally,
+      handleRoomProgressionUpdate,
+      playLiveSfx,
+      pushTicker,
+      showEventToast,
+      upsertPeerSlot,
+    ]
   );
 
   // Sync live server state on mount & poll gently every 15s
@@ -911,12 +1011,16 @@ export const LiveOverlayStage916: React.FC<LiveOverlayStage916Props> = ({
     };
   }, [triggerPatternInterrupt]);
 
-  // Final cleanup for transient banner timer on unmount
+  // Final cleanup for transient banner timers on unmount
   useEffect(() => {
     return () => {
       if (giftBannerTimerRef.current) {
         clearTimeout(giftBannerTimerRef.current);
         giftBannerTimerRef.current = null;
+      }
+      if (eventToastTimerRef.current) {
+        clearTimeout(eventToastTimerRef.current);
+        eventToastTimerRef.current = null;
       }
     };
   }, []);
@@ -924,6 +1028,7 @@ export const LiveOverlayStage916: React.FC<LiveOverlayStage916Props> = ({
   const handleManualHeroStrike = useCallback(() => {
     void soundEngine.unlockAudio();
     const dmg = applyDamageLocally(2_400, 3);
+    handleRoomProgressionUpdate(roomProgressionRef.current.applyShardDamage(dmg, 35));
     playLiveSfx(interruptActiveRef.current ? 'PERFECT' : 'GREAT', activeStance, interruptActiveRef.current, true);
     stageRef.current?.triggerHeroStrike(interruptActiveRef.current);
     stageRef.current?.spawnCombatNumber(
@@ -934,7 +1039,7 @@ export const LiveOverlayStage916: React.FC<LiveOverlayStage916Props> = ({
       interruptActiveRef.current,
       activeStance
     );
-  }, [activeStance, applyDamageLocally, playLiveSfx]);
+  }, [activeStance, applyDamageLocally, handleRoomProgressionUpdate, playLiveSfx]);
 
   const handleApplyConfig = (e: React.FormEvent) => {
     e.preventDefault();
@@ -948,141 +1053,29 @@ export const LiveOverlayStage916: React.FC<LiveOverlayStage916Props> = ({
   };
 
   const hpPct = Math.max(0, Math.min(100, (bossHp / Math.max(1, bossMaxHp)) * 100));
+  const shardHpPct = Math.max(0, Math.min(100, roomSnap.shardHpPct));
   const resonancePct = Math.min(100, (resonanceCharge / RESONANCE_GOAL) * 100);
   const isInterruptOn = interruptActiveSec > 0;
+  const hasSectScores = SECTS.some((key) => scores[key] > 0);
+  const shortBossLabel = bossName.includes('Thiết Vân') ? 'Thiết Vân Vòm' : bossName;
 
   return (
     <div
-      className={`fixed inset-0 flex items-center justify-center overflow-hidden text-pt-ivory ${
+      className={`fixed inset-0 flex items-center justify-center overflow-hidden text-white ${
         obsFlags.transparent ? 'bg-transparent' : 'bg-pt-ink'
       }`}
       data-testid="live-overlay-916-root"
     >
-      {/* Strict 9:16 Vertical Canvas (1080:1920 fit the shorter dimension in OBS or mobile) */}
+      {/* 100% Full-Bleed Vertical Stage (9:16 on desktop/450x800, 100% edge-to-edge on tall phones like 390x844) */}
       <div
-        className={`relative flex h-[min(100dvh,177.77778vw)] w-full max-w-[calc(100dvh*9/16)] flex-col overflow-hidden border-x border-pt-hairline ${
+        className={`relative h-full w-full max-w-[calc(100dvh*9/16)] overflow-hidden ${
           obsFlags.transparent ? 'bg-transparent' : 'bg-pt-ink'
         }`}
-        style={{ aspectRatio: '9 / 16' }}
       >
         {/* ====================================================================
-            TOP 18% SAFE ZONE — Status + Boss HP Bar + 3-Second Vietnamese Guide
+            100% FULL-BLEED 2.5D / 2D STAGE (Covers entire 0%–100% height)
             ==================================================================== */}
-        <header className="pt-hud-strip relative z-20 flex h-[max(124px,18%)] shrink-0 flex-col justify-between px-3 py-1.5">
-          {/* Row 1: Compact Stream Status & Controls */}
-          <div className="flex items-center justify-between gap-2 text-[11px] font-semibold tracking-wide">
-            <div className="flex min-w-0 items-center gap-2">
-              <span
-                className={`inline-flex items-center gap-1 rounded-[4px] border px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
-                  isDemoMode
-                    ? 'border-pt-hairline-strong bg-pt-stone text-pt-brass-bright'
-                    : connState === 'connected'
-                      ? 'border-pt-jade/55 bg-pt-stone text-pt-jade'
-                      : 'border-pt-cinnabar/60 bg-pt-stone text-pt-cinnabar-bright'
-                }`}
-              >
-                <Radio className="h-3 w-3" />
-                {isDemoMode ? 'DEMO' : connState === 'connected' ? 'LIVE' : 'WAIT'}
-              </span>
-              <span className="truncate font-bold text-pt-ivory-bright">
-                {room ? `@${room}` : statusMessage}
-              </span>
-            </div>
-
-            <div className="flex shrink-0 items-center gap-2.5 text-pt-ash tabular-nums">
-              <span className="inline-flex items-center gap-1" title="Người xem">
-                <Users className="h-3 w-3 text-pt-brass" />
-                {formatCompactNumber(viewerCount)}
-              </span>
-              <span className="inline-flex items-center gap-1" title="Lượt thích">
-                <Heart className="h-3 w-3 text-pt-cinnabar-bright" />
-                {formatCompactNumber(totalLikes)}
-              </span>
-              {!obsFlags.cleanObs && (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => setShowConfigDrawer((v) => !v)}
-                    className="pt-tactile rounded-[4px] border border-pt-hairline bg-pt-stone p-1 text-pt-ash hover:border-pt-brass hover:text-pt-brass-bright cursor-pointer"
-                    title="Cài đặt Bridge / Demo"
-                    aria-label="Cài đặt Bridge"
-                  >
-                    <Settings className="h-3.5 w-3.5" />
-                  </button>
-                  {onExit && (
-                    <button
-                      type="button"
-                      onClick={onExit}
-                      className="pt-tactile rounded-[4px] border border-pt-hairline bg-pt-stone p-1 text-pt-ash hover:border-pt-cinnabar hover:text-pt-cinnabar-bright cursor-pointer"
-                      title="Thoát chế độ Live"
-                      aria-label="Thoát chế độ Live"
-                    >
-                      <X className="h-3.5 w-3.5" />
-                    </button>
-                  )}
-                </>
-              )}
-            </div>
-          </div>
-
-          {/* Row 2: Boss HP Bar + Resonance Gauge */}
-          <div className="space-y-1">
-            <div className="flex items-baseline justify-between gap-2">
-              <h1 className="truncate font-display text-[13px] font-bold tracking-wide text-pt-brass-bright">
-                {bossName}
-              </h1>
-              <span className="shrink-0 font-tech text-[11px] font-bold text-pt-ivory tabular-nums">
-                {formatCompactNumber(bossHp)} / {formatCompactNumber(bossMaxHp)} ({hpPct.toFixed(2)}%)
-              </span>
-            </div>
-
-            {/* Boss HP Track */}
-            <div className="relative h-2.5 w-full overflow-hidden rounded-[3px] border border-pt-hairline-strong bg-pt-stone-deep">
-              <div
-                className="h-full transition-[width] duration-200"
-                style={{
-                  width: `${hpPct}%`,
-                  background: isInterruptOn
-                    ? 'linear-gradient(90deg, #b84231 0%, #e0c184 100%)'
-                    : 'linear-gradient(90deg, #8a2c20 0%, #b84231 65%, #c8a25a 100%)',
-                }}
-              />
-            </div>
-
-            {/* Resonance + Pattern Interrupt Mini Strip */}
-            <div className="flex items-center justify-between gap-2 text-[10px] text-pt-ash">
-              <div className="flex flex-1 items-center gap-1.5">
-                <Flame className="h-3 w-3 shrink-0 text-pt-cinnabar-bright" />
-                <span className="shrink-0 uppercase tracking-wider text-pt-ivory/85">Cộng Hưởng</span>
-                <div className="h-1.5 flex-1 overflow-hidden rounded-[2px] bg-pt-stone-hover">
-                  <div
-                    className="h-full bg-pt-brass transition-[width] duration-150"
-                    style={{ width: `${resonancePct}%` }}
-                  />
-                </div>
-              </div>
-              <span
-                className={`shrink-0 font-tech font-bold tabular-nums ${
-                  isInterruptOn ? 'text-pt-brass-bright' : 'text-pt-ash'
-                }`}
-              >
-                {isInterruptOn
-                  ? `PHÁ GIÁP x3 · ${interruptActiveSec}s`
-                  : `Thiên Kiếp · ${formatCountdown(nextInterruptSec)}`}
-              </span>
-            </div>
-          </div>
-
-          {/* Row 3: Pinned Vietnamese 3-Second Viewer Guide */}
-          <div className="rounded-[4px] border border-pt-hairline-strong bg-pt-stone px-2 py-1 text-center text-[10px] font-semibold tracking-[0.06em] text-pt-brass-bright">
-            1–4 CHỌN PHÁI · THẢ TIM GÓP LỰC · QUÀ PHÁ GIÁP
-          </div>
-        </header>
-
-        {/* ====================================================================
-            CENTER 47% SAFE ZONE — Live 2.5D Stage + Gift Thunder + 3-Min Event
-            ==================================================================== */}
-        <main className="relative z-10 min-h-0 flex-1 overflow-hidden bg-pt-ink">
+        <div className="absolute inset-0 z-0 h-full w-full">
           {use2DFallback ? (
             <CommunityPanoramicForgeCanvas
               ref={stageRef}
@@ -1110,152 +1103,316 @@ export const LiveOverlayStage916: React.FC<LiveOverlayStage916Props> = ({
               className="h-full w-full"
             />
           )}
+        </div>
 
-          {/* Subtle top & bottom framing scrims inside center 47% */}
-          <div className="pointer-events-none absolute inset-x-0 top-0 h-8 bg-gradient-to-b from-pt-ink/80 to-transparent" />
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-pt-ink/90 to-transparent" />
+        {/* Subtle non-blocking bottom fade scrim for TikTok native transparent chat */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-[26%] bg-gradient-to-t from-black/65 via-black/25 to-transparent"
+        />
 
-          <div aria-label="Sát thương theo phái" className="pointer-events-none absolute inset-x-2 top-1 z-20 rounded-[4px] border border-pt-hairline bg-pt-basalt/92 px-2 py-1 text-[10px] tabular-nums">
-            <div className="flex justify-between gap-1">
-              {SECTS.map((key, i) => (
-                <span
-                  key={key}
-                  className={
-                    activeSect === key
-                      ? 'rounded-[3px] bg-pt-stone-hover px-1 font-extrabold ring-1 ring-pt-brass/70'
-                      : 'px-0.5 opacity-80'
-                  }
-                  style={{ color: SECT_META[key].color }}
-                >
-                  {i + 1} {SECT_META[key].label} {percentages[key]}%
-                </span>
-              ))}
-            </div>
-            <div className="mt-1 flex h-1 bg-pt-stone-hover rounded-[1px] overflow-hidden">
-              {SECTS.map(key => <div key={key} style={{ width: percentages[key] + '%', backgroundColor: SECT_META[key].color }} />)}
-            </div>
-          </div>
-          {/* 3-Minute Pattern Interrupt Compact Countdown Strip */}
-          {isInterruptOn && (
-            <div className="pointer-events-none absolute inset-x-2 top-9 z-20 flex items-center justify-between rounded-[4px] border border-pt-brass bg-pt-stone/92 px-2.5 py-1">
-              <div className="flex min-w-0 items-center gap-1.5">
-                <Zap className="h-3.5 w-3.5 shrink-0 text-pt-brass-bright" />
-                <span className="truncate text-[10px] font-black uppercase tracking-wider text-pt-brass-bright">
-                  THIÊN KIẾP PHÁ GIÁP ×3 · THẢ TIM &amp; GÕ 1–4
-                </span>
-              </div>
-              <span className="shrink-0 font-tech text-xs font-black text-pt-brass-bright tabular-nums">
-                {interruptActiveSec}s
-              </span>
-            </div>
-          )}
-
-          {/* Gift Thunder Highlight Banner (docked low so Taotie Boss stays unobstructed) */}
-          {giftBanner && (
-            <div
-              key={giftBanner.id}
-              className="pointer-events-none absolute inset-x-2 bottom-8 z-20 flex items-center gap-2 rounded-[5px] border border-pt-brass bg-pt-basalt/95 px-2.5 py-1.5"
+        {/* Compact floating Settings + Exit icon buttons ONLY when !obsFlags.cleanObs */}
+        {!obsFlags.cleanObs && (
+          <div className="absolute top-2 right-2 z-30 flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setShowConfigDrawer((v) => !v)}
+              className="pt-tactile rounded-md border border-white/20 bg-black/55 p-1.5 text-white/85 backdrop-blur-[3px] hover:border-amber-400 hover:text-amber-300 cursor-pointer"
+              title="Cài đặt Bridge / Demo"
+              aria-label="Cài đặt Bridge"
             >
-              {giftBanner.avatarUrl ? (
-                <img
-                  src={giftBanner.avatarUrl}
-                  alt={giftBanner.nickname}
-                  className="h-9 w-9 shrink-0 rounded-[4px] border border-pt-brass object-cover"
-                />
-              ) : (
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[4px] border border-pt-brass bg-pt-stone text-sm font-black text-pt-brass-bright">
-                  {giftBanner.nickname.slice(0, 1).toUpperCase()}
-                </div>
-              )}
-
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-1.5">
-                  <span className="truncate text-xs font-extrabold text-pt-ivory-bright">
-                    {giftBanner.nickname}
-                  </span>
-                  <span className="shrink-0 rounded-[3px] border border-pt-hairline-strong bg-pt-stone px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-pt-brass-bright">
-                    THIÊN LÔI
-                  </span>
-                </div>
-                <div className="truncate text-[11px] text-pt-ivory/90">
-                  Tặng <strong className="text-pt-ivory-bright">{giftBanner.giftName}</strong> ×
-                  {giftBanner.totalRepeatCount} · -{formatCompactNumber(giftBanner.damageDealt)} HP
-                </div>
-              </div>
-
-              {giftBanner.giftPictureUrl && (
-                <img
-                  src={giftBanner.giftPictureUrl}
-                  alt={giftBanner.giftName}
-                  className="h-8 w-8 shrink-0 object-contain"
-                />
-              )}
-            </div>
-          )}
-
-          <div className="pointer-events-none absolute inset-x-2 bottom-1 flex justify-between gap-2 rounded-[4px] border-t border-t-pt-hairline bg-pt-ink/90 px-2 py-1 text-[10px]">
-            <span className="truncate text-pt-ivory">{tickerItems[0] ? tickerItems[0].actor + ' · ' + tickerItems[0].detail : 'Chờ nhát búa đầu tiên'}</span>
-            <span className="shrink-0 text-pt-brass-bright">{activePeerCount} thợ · {formatCompactNumber(sessionTotalDamage)} DMG</span>
+              <Settings className="h-3.5 w-3.5" />
+            </button>
+            {onExit && (
+              <button
+                type="button"
+                onClick={onExit}
+                className="pt-tactile rounded-md border border-white/20 bg-black/55 p-1.5 text-white/85 backdrop-blur-[3px] hover:border-rose-400 hover:text-rose-300 cursor-pointer"
+                title="Thoát chế độ Live"
+                aria-label="Thoát chế độ Live"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
           </div>
-        </main>
+        )}
 
         {/* ====================================================================
-            ROOM CO-OP PROGRESSION + TOP 3 MVP STRIP (Sits cleanly above TikTok chat)
+            TOP GOLDEN SAFE ZONE (top-[12%], left-2.5 right-11)
+            Clears TikTok top 12% pills & right 12% floating hearts
+            ==================================================================== */}
+        <section
+          aria-label="Mảnh Phong Ấn và Chiến Trường Tứ Phái"
+          className="pointer-events-none absolute top-[12%] left-2.5 right-11 z-20 flex flex-col gap-1"
+        >
+          {/* Hot Seal Shard HP Card */}
+          <div
+            className={`rounded-lg border bg-black/55 px-2.5 py-1.5 backdrop-blur-[3px] shadow-[0_6px_22px_rgba(0,0,0,0.45)] transition-colors ${
+              isInterruptOn
+                ? 'border-amber-300/90 shadow-[0_0_22px_rgba(251,191,36,0.42)]'
+                : 'border-amber-400/45'
+            }`}
+          >
+            {/* Title + Crisp Large HP Counter */}
+            <div className="flex items-baseline justify-between gap-2">
+              <div className="flex min-w-0 items-center gap-1">
+                <Flame className="h-3.5 w-3.5 shrink-0 text-amber-400 drop-shadow-[0_0_6px_rgba(251,191,36,0.8)]" />
+                <h1 className="truncate font-display text-[12px] font-black uppercase tracking-wide text-amber-300 drop-shadow-[0_1px_4px_rgba(0,0,0,0.95)]">
+                  MẢNH PHONG ẤN #{roomSnap.shardIndex}
+                </h1>
+              </div>
+              <span className="shrink-0 font-tech text-[12px] font-black text-white tabular-nums drop-shadow-[0_1px_4px_rgba(0,0,0,0.95)]">
+                {formatCompactNumber(roomSnap.shardHp)} / {formatCompactNumber(roomSnap.shardMaxHp)}
+              </span>
+            </div>
+
+            {/* Thick Glowing Crimson-to-Gold HP Bar */}
+            <div className="relative mt-1 h-3.5 w-full overflow-hidden rounded-full border border-amber-300/45 bg-black/75 shadow-inner">
+              <div
+                className="h-full rounded-full transition-[width] duration-150"
+                style={{
+                  width: `${shardHpPct}%`,
+                  background: isInterruptOn
+                    ? 'linear-gradient(90deg, #ef4444 0%, #f97316 45%, #fde047 100%)'
+                    : 'linear-gradient(90deg, #dc2626 0%, #ea580c 55%, #fbbf24 100%)',
+                  boxShadow:
+                    '0 0 12px rgba(251, 191, 36, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.42)',
+                }}
+              />
+              <span className="absolute inset-y-0 right-1.5 flex items-center font-tech text-[9.5px] font-black text-white tabular-nums drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">
+                {shardHpPct.toFixed(0)}%
+              </span>
+            </div>
+
+            {/* Compact Sub-Row: Global Boss + Cộng Hưởng Mini-Bar + Thiên Kiếp */}
+            <div className="mt-1 flex items-center justify-between gap-1.5 text-[9.5px] leading-none">
+              <span className="shrink-0 font-bold text-amber-100/95 tabular-nums drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
+                {shortBossLabel} · {hpPct.toFixed(1)}%
+              </span>
+
+              <div className="flex min-w-0 flex-1 items-center gap-1">
+                <span className="shrink-0 font-semibold text-white/80">Cộng Hưởng</span>
+                <div className="h-1.5 min-w-[24px] flex-1 overflow-hidden rounded-full bg-white/15">
+                  <div
+                    className="h-full rounded-full transition-[width] duration-150"
+                    style={{
+                      width: `${resonancePct}%`,
+                      background: 'linear-gradient(90deg, #f97316 0%, #fde047 100%)',
+                    }}
+                  />
+                </div>
+              </div>
+
+              {isInterruptOn ? (
+                <span className="inline-flex shrink-0 items-center gap-0.5 rounded bg-amber-400/25 px-1.5 py-0.5 font-tech text-[9.5px] font-black text-amber-200 ring-1 ring-amber-300/80 tabular-nums shadow-[0_0_10px_rgba(251,191,36,0.55)]">
+                  <Zap className="h-2.5 w-2.5 shrink-0 text-amber-300" />
+                  PHÁ GIÁP ×3 · {interruptActiveSec}s
+                </span>
+              ) : (
+                <span className="shrink-0 font-tech font-bold text-amber-200/90 tabular-nums drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
+                  Thiên Kiếp {formatCountdown(nextInterruptSec)}
+                </span>
+              )}
+            </div>
+          </div>
+
+          {/* 4 Vibrant High-Contrast Sect Cards + Thick 4-Color Tug-of-War Bar */}
+          <div aria-label="Sát thương theo phái" className="flex flex-col gap-1">
+            <div className="grid grid-cols-4 gap-1 tabular-nums">
+              {SECTS.map((key, i) => {
+                const meta = SECT_META[key];
+                const isActive = activeSect === key;
+                return (
+                  <div
+                    key={key}
+                    className="flex items-center justify-between gap-0.5 rounded-md border px-1.5 py-1 backdrop-blur-[2px] transition-all"
+                    style={{
+                      borderColor: isActive ? meta.color : 'rgba(255, 255, 255, 0.2)',
+                      backgroundColor: isActive ? meta.tintBg : 'rgba(0, 0, 0, 0.58)',
+                      boxShadow: isActive ? `0 0 12px ${meta.glow}, inset 0 0 0 1px ${meta.color}` : undefined,
+                    }}
+                  >
+                    <span className="truncate text-[10px] font-black tracking-tight text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.95)]">
+                      <span style={{ color: meta.color }}>{i + 1}</span> {meta.short}
+                    </span>
+                    <span
+                      className="shrink-0 font-tech text-[9.5px] font-extrabold drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]"
+                      style={{ color: meta.color }}
+                    >
+                      {percentages[key]}%
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Thicker h-2 4-Color Tug-of-War Bar */}
+            <div className="flex h-2 w-full overflow-hidden rounded-full border border-white/20 bg-black/65 shadow-inner">
+              {SECTS.map((key) => {
+                const meta = SECT_META[key];
+                return (
+                  <div
+                    key={key}
+                    className="h-full transition-[width] duration-200"
+                    style={{
+                      width: `${hasSectScores ? percentages[key] : 25}%`,
+                      backgroundColor: meta.color,
+                      opacity: hasSectScores ? 1 : 0.45,
+                    }}
+                  />
+                );
+              })}
+            </div>
+          </div>
+
+          {/* 1-Second Gift & Command Callout Strip */}
+          <div className="rounded-md border border-amber-300/40 bg-black/60 px-1.5 py-0.5 text-center text-[8.5px] min-[420px]:px-2 min-[420px]:text-[9.5px] font-extrabold tracking-normal text-amber-100 backdrop-blur-[2px] drop-shadow-[0_1px_3px_rgba(0,0,0,0.95)] whitespace-nowrap">
+            GÕ 1–4 ĐÁNH PHÁI · TIM CỘNG HƯỞNG · 🌹 SÉT · 🍩 ×1.8 · 🌌 ×5
+          </div>
+        </section>
+
+        {/* ====================================================================
+            ANNOUNCEMENT RIBBON + GIFT SPOTLIGHT STACK (bottom-[38%] left-2.5 right-11)
+            Docked right above lower card — NEVER hidden behind Top HUD or covering Boss/Hero
+            ==================================================================== */}
+        {(eventToast || giftBanner) && (
+          <div className="pointer-events-none absolute bottom-[38%] left-2.5 right-11 z-20 flex flex-col gap-1.5">
+            {eventToast && (
+              <div
+                key={eventToast.id}
+                className="flex items-center justify-between gap-2 rounded-lg border bg-black/75 px-2.5 py-1 backdrop-blur-[4px]"
+                style={{
+                  borderColor: eventToast.borderColor,
+                  boxShadow: eventToast.isMajor
+                    ? `0 0 20px ${eventToast.borderColor}66`
+                    : '0 4px 16px rgba(0, 0, 0, 0.5)',
+                }}
+              >
+                <div className="min-w-0 flex-1">
+                  <div
+                    className="truncate font-display text-[11px] font-black uppercase tracking-wide drop-shadow-[0_1px_3px_rgba(0,0,0,0.95)]"
+                    style={{ color: eventToast.accentColor }}
+                  >
+                    {eventToast.title}
+                  </div>
+                  <div className="truncate text-[10px] font-semibold text-white/95 drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
+                    {eventToast.detail}
+                  </div>
+                </div>
+                {eventToast.isMajor && (
+                  <Zap
+                    className="h-4 w-4 shrink-0 drop-shadow"
+                    style={{ color: eventToast.accentColor }}
+                  />
+                )}
+              </div>
+            )}
+
+            {giftBanner && (
+              <div
+                key={giftBanner.id}
+                className="flex items-center gap-2 rounded-lg border border-amber-300/80 bg-black/75 px-2.5 py-1.5 backdrop-blur-[4px] shadow-[0_0_24px_rgba(251,191,36,0.38)]"
+              >
+                {giftBanner.avatarUrl ? (
+                  <img
+                    src={giftBanner.avatarUrl}
+                    alt={giftBanner.nickname}
+                    className="h-9 w-9 shrink-0 rounded-md border border-amber-300 object-cover"
+                  />
+                ) : (
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-amber-300 bg-amber-500/20 text-sm font-black text-amber-200">
+                    {giftBanner.nickname.slice(0, 1).toUpperCase()}
+                  </div>
+                )}
+
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5">
+                    <span className="truncate text-xs font-black text-white drop-shadow">
+                      {giftBanner.nickname}
+                    </span>
+                    <span className="shrink-0 rounded bg-amber-400/25 px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-amber-200 ring-1 ring-amber-300/60">
+                      THIÊN LÔI
+                    </span>
+                  </div>
+                  <div className="truncate text-[11px] font-semibold text-amber-100/95">
+                    Tặng <strong className="text-white">{giftBanner.giftName}</strong> ×
+                    {giftBanner.totalRepeatCount} · -{formatCompactNumber(giftBanner.damageDealt)} HP
+                  </div>
+                </div>
+
+                {giftBanner.giftPictureUrl && (
+                  <img
+                    src={giftBanner.giftPictureUrl}
+                    alt={giftBanner.giftName}
+                    className="h-8 w-8 shrink-0 object-contain"
+                  />
+                )}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ====================================================================
+            LOWER GOLDEN SAFE ZONE (bottom-[25%], left-2.5 right-11)
+            Sits right above TikTok bottom 24% chat — leaves center 28%–63% clear
             ==================================================================== */}
         <section
           aria-label="Cấp Lò Buổi Live và Top 3 Khán Giả"
-          className="relative z-20 shrink-0 border-t border-pt-hairline bg-pt-basalt/95 px-2.5 py-1.5 text-[10px] text-pt-ivory"
+          className="pointer-events-none absolute bottom-[25%] left-2.5 right-11 z-20 rounded-lg border border-amber-400/40 bg-black/55 px-2.5 py-1.5 text-[10px] text-white backdrop-blur-[3px] shadow-[0_6px_22px_rgba(0,0,0,0.45)]"
         >
-          {/* Row 1: Cấp Lò Buổi Live + Vũ Khí + Thanh XP */}
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex min-w-0 items-center gap-1.5">
-              <Hammer className="h-3 w-3 shrink-0 text-pt-brass-bright" />
-              <span className="shrink-0 font-tech font-bold text-pt-brass-bright">
-                LÒ PHÒNG LV.{roomSnap.level}
+          {/* Row 1: LÒ LV + Milestone + DMG Mult + Shards Broken + Golden XP Bar */}
+          <div className="flex items-center justify-between gap-1.5">
+            <div className="flex min-w-0 items-center gap-1">
+              <Hammer className="h-3 w-3 shrink-0 text-amber-300" />
+              <span className="shrink-0 font-tech font-black text-amber-300 drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
+                LÒ LV.{roomSnap.level}
               </span>
-              <span className="truncate text-pt-ash">· {roomSnap.milestoneTitle}</span>
+              <span className="truncate font-semibold text-white/90">
+                · {roomSnap.milestoneTitle}
+              </span>
             </div>
-            <span className="shrink-0 font-tech font-bold text-pt-ivory-bright tabular-nums">
-              DMG ×{roomSnap.damageMultiplier.toFixed(2)}
-            </span>
+            <div className="flex shrink-0 items-center gap-1.5 font-tech text-[9.5px] font-extrabold tabular-nums">
+              <span className="text-amber-200">DMG ×{roomSnap.damageMultiplier.toFixed(2)}</span>
+              <span className="rounded bg-amber-400/20 px-1 py-0.5 text-[9px] text-amber-100 ring-1 ring-amber-300/40">
+                Đã phá {roomSnap.shardsBroken} mảnh
+              </span>
+            </div>
           </div>
 
-          <div className="mt-1 flex items-center gap-2">
-            <div className="h-1.5 flex-1 overflow-hidden rounded-[2px] bg-pt-stone-hover">
-              <div
-                className="h-full transition-[width] duration-200"
-                style={{
-                  width: `${roomSnap.xpProgressPct}%`,
-                  background: 'linear-gradient(90deg, #9a7432 0%, #e0c184 100%)',
-                }}
-              />
-            </div>
-            <span className="shrink-0 font-tech text-[9.5px] text-pt-ash tabular-nums">
-              {formatCompactNumber(roomSnap.xpInLevel)} / {formatCompactNumber(roomSnap.xpForNextLevel)} XP
-            </span>
+          <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-white/15">
+            <div
+              className="h-full rounded-full transition-[width] duration-200"
+              style={{
+                width: `${roomSnap.xpProgressPct}%`,
+                background: 'linear-gradient(90deg, #d97706 0%, #fbbf24 65%, #fef08a 100%)',
+                boxShadow: '0 0 8px rgba(251, 191, 36, 0.65)',
+              }}
+            />
           </div>
 
-          {/* Row 2: Top 3 Công Trạng Khán Giả */}
+          {/* Row 2: 3-Column Top 3 MVP */}
           <div className="mt-1.5 grid grid-cols-3 gap-1">
             {[0, 1, 2].map((idx) => {
               const entry = roomSnap.topViewers[idx];
-              const rankColor =
+              const rankClass =
                 idx === 0
-                  ? 'border-pt-brass/70 text-pt-brass-bright'
+                  ? 'border-amber-400/80 bg-amber-500/15'
                   : idx === 1
-                    ? 'border-pt-hairline-strong text-pt-ivory'
-                    : 'border-pt-hairline text-pt-ash';
-              const sectDot = entry?.sect ? SECT_META[entry.sect].color : '#c8a25a';
+                    ? 'border-white/30 bg-black/45'
+                    : 'border-orange-300/35 bg-black/45';
+              const sectDot = entry?.sect ? SECT_META[entry.sect].color : '#fbbf24';
               return (
                 <div
                   key={idx}
-                  className={`flex min-w-0 items-center justify-between gap-1 rounded-[4px] border bg-pt-stone-deep/90 px-1.5 py-0.5 ${rankColor}`}
+                  className={`flex min-w-0 items-center justify-between gap-1 rounded-md border px-1.5 py-0.5 ${rankClass}`}
                 >
                   <div className="flex min-w-0 items-center gap-1">
                     {idx === 0 ? (
-                      <Crown className="h-2.5 w-2.5 shrink-0 text-pt-brass-bright" />
+                      <Crown className="h-2.5 w-2.5 shrink-0 text-amber-300" />
                     ) : (
-                      <span className="shrink-0 font-tech text-[9px] font-bold">#{idx + 1}</span>
+                      <span className="shrink-0 font-tech text-[9px] font-black text-white/85">
+                        #{idx + 1}
+                      </span>
                     )}
                     {entry && (
                       <span
@@ -1263,12 +1420,12 @@ export const LiveOverlayStage916: React.FC<LiveOverlayStage916Props> = ({
                         style={{ backgroundColor: sectDot }}
                       />
                     )}
-                    <span className="truncate font-semibold text-pt-ivory">
+                    <span className="truncate font-bold text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
                       {entry ? entry.nickname : 'Chờ công'}
                     </span>
                   </div>
                   {entry && (
-                    <span className="shrink-0 font-tech text-[9px] text-pt-brass-bright tabular-nums">
+                    <span className="shrink-0 font-tech text-[9px] font-extrabold text-amber-200 tabular-nums">
                       {formatCompactNumber(entry.damage)}
                     </span>
                   )}
@@ -1276,12 +1433,26 @@ export const LiveOverlayStage916: React.FC<LiveOverlayStage916Props> = ({
               );
             })}
           </div>
-        </section>
 
-        {/* ====================================================================
-            BOTTOM 24% SAFE ZONE — Clean & Minimal for Native TikTok Chat + Icons
-            ==================================================================== */}
-        <footer aria-hidden="true" className="h-[24%] shrink-0" />
+          {/* Row 3: 1-Line Live Activity Ticker */}
+          <div className="mt-1 flex items-center justify-between gap-2 border-t border-white/15 pt-1 text-[9.5px]">
+            <span className="truncate font-medium text-white/95">
+              {tickerItems[0] ? (
+                <>
+                  <strong style={{ color: tickerItems[0].accentColor }}>
+                    {tickerItems[0].actor}
+                  </strong>{' '}
+                  · {tickerItems[0].detail}
+                </>
+              ) : (
+                'Chờ nhát búa đầu tiên...'
+              )}
+            </span>
+            <span className="shrink-0 font-tech font-extrabold text-amber-200 tabular-nums">
+              {activePeerCount} thợ · {formatCompactNumber(sessionTotalDamage)} DMG
+            </span>
+          </div>
+        </section>
 
         {/* ====================================================================
             OPTIONAL STREAMER CONFIG DRAWER (Hidden in OBS clean mode)
@@ -1301,6 +1472,37 @@ export const LiveOverlayStage916: React.FC<LiveOverlayStage916Props> = ({
                 >
                   <X className="h-4 w-4" />
                 </button>
+              </div>
+
+              {/* Compact Bridge Status Summary inside Config Drawer */}
+              <div className="mb-3 flex items-center justify-between gap-2 rounded-[5px] border border-pt-hairline bg-pt-stone-deep px-2.5 py-1.5 text-[11px]">
+                <div className="flex min-w-0 items-center gap-1.5">
+                  <span
+                    className={`inline-flex items-center gap-1 rounded-[4px] border px-1.5 py-0.5 text-[10px] font-bold uppercase ${
+                      isDemoMode
+                        ? 'border-pt-hairline-strong bg-pt-stone text-pt-brass-bright'
+                        : connState === 'connected'
+                          ? 'border-pt-jade/55 bg-pt-stone text-pt-jade'
+                          : 'border-pt-cinnabar/60 bg-pt-stone text-pt-cinnabar-bright'
+                    }`}
+                  >
+                    <Radio className="h-3 w-3" />
+                    {isDemoMode ? 'DEMO' : connState === 'connected' ? 'LIVE' : 'WAIT'}
+                  </span>
+                  <span className="truncate font-semibold text-pt-ivory-bright">
+                    {room ? `@${room}` : statusMessage}
+                  </span>
+                </div>
+                <div className="flex shrink-0 items-center gap-2 text-pt-ash tabular-nums">
+                  <span className="inline-flex items-center gap-0.5" title="Người xem">
+                    <Users className="h-3 w-3 text-pt-brass" />
+                    {formatCompactNumber(viewerCount)}
+                  </span>
+                  <span className="inline-flex items-center gap-0.5" title="Lượt thích">
+                    <Heart className="h-3 w-3 text-pt-cinnabar-bright" />
+                    {formatCompactNumber(totalLikes)}
+                  </span>
+                </div>
               </div>
 
               <form onSubmit={handleApplyConfig} className="space-y-3">
