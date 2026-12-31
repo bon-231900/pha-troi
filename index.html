@@ -1,0 +1,1633 @@
+<!DOCTYPE html>
+<html lang="vi" data-lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Phá Trời · 1812Be Technical Art Lab — Công cụ 2D/2.5D Miễn Phí &amp; Tech Portfolio</title>
+  <meta
+    name="description"
+    content="1812Be Technical Art Lab tại phatroi.com — Bộ công cụ web miễn phí chạy 100% cục bộ cho lập trình viên và họa sĩ 2D/2.5D (Sprite Sheet Auditor, 2D->2.5D Normal Map Relighter, Web Audio SFX Synth) kèm bài viết kỹ thuật và thư viện mỹ thuật đồng cổ sơn mài."
+  />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://phatroi.com/" />
+  <link rel="icon" type="image/x-icon" href="./favicon.ico" />
+  <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32x32.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://phatroi.com/" />
+  <meta property="og:title" content="Phá Trời · 1812Be Technical Art Lab &amp; Free 2D/2.5D Web Tools" />
+  <meta
+    property="og:description"
+    content="Free 100% client-side Sprite Sheet &amp; Halo Auditor, Sobel Normal Map 2.5D WebGL Relighter, Procedural Web Audio SFX Synth, Engineering Notes, and Vietnamese bronze-lacquer art portfolio by 1812Be."
+  />
+  <meta property="og:image" content="https://phatroi.com/og_banner.jpg" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&family=Cormorant+Garamond:wght@600;700&family=JetBrains+Mono:wght@400;600&display=swap"
+    rel="stylesheet"
+  />
+
+  <style>
+    :root {
+      --ink: #070707;
+      --ink-deep: #040404;
+      --basalt: #11100f;
+      --stone: #191715;
+      --hairline: rgba(243, 234, 216, 0.12);
+      --hairline-strong: rgba(200, 162, 90, 0.42);
+      --crimson: #e51e18;
+      --crimson-soft: rgba(229, 30, 24, 0.16);
+      --brass: #c8a25a;
+      --brass-bright: #ebd096;
+      --ivory: #f3ead8;
+      --ash: #9f9688;
+      --jade: #5cc4aa;
+      --radius: 8px;
+      --display: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+      --sans: "Be Vietnam Pro", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --mono: "JetBrains Mono", Consolas, monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    img { max-width: 100%; height: auto; }
+
+    html {
+      scroll-behavior: smooth;
+      background: var(--ink);
+      color: var(--ivory);
+      font-family: var(--sans);
+      line-height: 1.65;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(880px 460px at 14% -60px, rgba(229, 30, 24, 0.09), transparent 68%),
+        radial-gradient(760px 420px at 86% 6%, rgba(200, 162, 90, 0.08), transparent 70%),
+        var(--ink);
+      color: var(--ivory);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    html[data-lang="vi"] .lang-en { display: none !important; }
+    html[data-lang="en"] .lang-vi { display: none !important; }
+
+    a { color: var(--brass-bright); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    .container {
+      width: min(1140px, calc(100% - 32px));
+      margin: 0 auto;
+    }
+
+    /* Sticky Header */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      background: rgba(7, 7, 7, 0.88);
+      border-bottom: 1px solid var(--hairline);
+    }
+    .header-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      min-height: 66px;
+      padding: 10px 0;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 11px;
+      color: var(--ivory);
+      text-decoration: none;
+    }
+    .brand:hover { text-decoration: none; }
+    .brand-mark {
+      width: 36px;
+      height: 36px;
+      border-radius: 6px;
+      border: 1px solid rgba(229, 30, 24, 0.38);
+      background: #060606;
+      object-fit: contain;
+      padding: 3px;
+      flex-shrink: 0;
+    }
+    .brand-text strong {
+      display: block;
+      font-size: 16.5px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      line-height: 1.05;
+      color: var(--ivory);
+    }
+    .brand-text span {
+      display: block;
+      font-size: 10.5px;
+      letter-spacing: 0.11em;
+      text-transform: uppercase;
+      color: var(--ash);
+    }
+
+    .nav-group { display: flex; align-items: center; gap: 20px; }
+    .nav-links { display: flex; align-items: center; gap: 18px; font-size: 13.5px; }
+    .nav-links a { color: var(--ash); font-weight: 500; transition: color 0.15s ease; }
+    .nav-links a:hover { color: var(--ivory); text-decoration: none; }
+
+    .lang-toggle {
+      display: inline-flex;
+      border: 1px solid var(--hairline);
+      border-radius: 6px;
+      overflow: hidden;
+      background: var(--basalt);
+    }
+    .lang-toggle button {
+      border: 0;
+      background: transparent;
+      color: var(--ash);
+      font-family: var(--sans);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      cursor: pointer;
+    }
+    .lang-toggle button[aria-pressed="true"] {
+      background: var(--crimson);
+      color: #fff8f5;
+    }
+
+    /* Cinematic Hero */
+    .hero {
+      position: relative;
+      overflow: hidden;
+      padding: 0;
+      min-height: clamp(470px, 66vh, 650px);
+      display: flex;
+      align-items: center;
+      border-bottom: 1px solid var(--hairline);
+      background: #060606;
+    }
+    .hero-bg { position: absolute; inset: 0; z-index: 0; }
+    .hero-bg img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: 62% 40%;
+    }
+    .hero-bg::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(90deg, rgba(7,7,7,0.95) 0%, rgba(7,7,7,0.82) 38%, rgba(7,7,7,0.38) 68%, rgba(7,7,7,0.18) 100%),
+        linear-gradient(180deg, rgba(7,7,7,0.45) 0%, rgba(7,7,7,0) 24%, rgba(7,7,7,0) 70%, rgba(7,7,7,0.97) 100%);
+    }
+    .hero-content {
+      position: relative;
+      z-index: 1;
+      padding: 72px 0 68px;
+      max-width: 620px;
+    }
+    .hero-credit {
+      position: absolute;
+      right: 24px;
+      bottom: 16px;
+      z-index: 1;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: rgba(243, 234, 216, 0.65);
+      background: rgba(7, 7, 7, 0.62);
+      border: 1px solid rgba(243, 234, 216, 0.14);
+      backdrop-filter: blur(6px);
+      padding: 4px 10px;
+      border-radius: 4px;
+    }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--ivory);
+      padding: 5px 12px;
+      border: 1px solid rgba(229, 30, 24, 0.5);
+      border-radius: 999px;
+      background: rgba(229, 30, 24, 0.18);
+      margin-bottom: 18px;
+    }
+    .eyebrow-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--crimson); }
+
+    h1 {
+      margin: 0 0 8px;
+      font-family: var(--display);
+      font-size: clamp(44px, 6vw, 70px);
+      line-height: 1.0;
+      color: var(--ivory);
+      text-shadow: 0 6px 28px rgba(0, 0, 0, 0.65);
+    }
+    .hero-subtitle {
+      margin: 0 0 18px;
+      font-family: var(--display);
+      font-size: clamp(19px, 2.3vw, 26px);
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--brass-bright);
+    }
+    .hero-lead {
+      margin: 0 0 26px;
+      font-size: 15px;
+      color: #e4dbcd;
+      max-width: 54ch;
+    }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 18px;
+      border-radius: 6px;
+      font-family: var(--sans);
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+    }
+    .btn:hover { text-decoration: none; transform: translateY(-1px); }
+    .btn-primary {
+      background: var(--crimson);
+      color: #fffaf5;
+      border: 1px solid #ff4b45;
+      box-shadow: 0 8px 24px rgba(229, 30, 24, 0.28);
+    }
+    .btn-primary:hover { background: #f02822; }
+    .btn-ghost {
+      background: rgba(17, 16, 15, 0.82);
+      color: var(--ivory);
+      border: 1px solid var(--hairline-strong);
+    }
+    .btn-ghost:hover { border-color: var(--brass-bright); color: var(--brass-bright); }
+    .btn-sm { padding: 7px 12px; font-size: 12px; }
+
+    /* Sections */
+    section { padding: 56px 0; border-bottom: 1px solid var(--hairline); scroll-margin-top: 74px; }
+    .section-head { margin-bottom: 26px; }
+    .section-kicker {
+      font-size: 11px;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--crimson);
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    h2 {
+      margin: 0;
+      font-family: var(--display);
+      font-size: clamp(28px, 3.6vw, 40px);
+      line-height: 1.1;
+      color: var(--ivory);
+    }
+    .section-sub { margin: 8px 0 0; color: var(--ash); font-size: 14px; max-width: 68ch; }
+
+    /* ========================================================================
+       INTERACTIVE TECHNICAL ART LAB (3 CLIENT-SIDE TOOLS)
+       ======================================================================== */
+    .lab-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .lab-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-radius: 8px;
+      border: 1px solid var(--hairline);
+      background: var(--basalt);
+      color: var(--ash);
+      font-family: var(--sans);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+    }
+    .lab-tab:hover { color: var(--ivory); border-color: var(--hairline-strong); }
+    .lab-tab.is-active {
+      background: linear-gradient(180deg, rgba(229, 30, 24, 0.2), rgba(25, 23, 21, 0.95));
+      border-color: var(--brass);
+      color: var(--brass-bright);
+    }
+    .lab-tab-num {
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: rgba(243, 234, 216, 0.08);
+      color: var(--ivory);
+    }
+
+    .lab-panel {
+      background: var(--basalt);
+      border: 1px solid var(--hairline-strong);
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
+    }
+    .lab-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(290px, 0.95fr);
+      gap: 20px;
+      align-items: start;
+    }
+
+    .stage-box {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .canvas-frame {
+      position: relative;
+      border: 1px solid var(--hairline);
+      border-radius: 8px;
+      overflow: hidden;
+      background: #080706;
+    }
+    .canvas-frame canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      touch-action: none;
+    }
+    .canvas-hint {
+      display: block;
+      font-size: 11px;
+      color: var(--ash);
+      background: var(--ink-deep);
+      border-top: 1px solid var(--hairline);
+      padding: 6px 10px;
+    }
+
+    .audit-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .audit-cell {
+      background: var(--ink-deep);
+      border: 1px solid var(--hairline);
+      border-radius: 6px;
+      padding: 8px 10px;
+    }
+    .audit-cell span {
+      display: block;
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--ash);
+    }
+    .audit-cell strong {
+      font-family: var(--mono);
+      font-size: 13px;
+      color: var(--ivory);
+    }
+    .audit-badge {
+      display: inline-block;
+      margin-top: 2px;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 1px 6px;
+      border-radius: 4px;
+    }
+    .audit-badge.is-pass { background: rgba(92, 196, 170, 0.18); color: var(--jade); border: 1px solid rgba(92, 196, 170, 0.45); }
+    .audit-badge.is-warn { background: rgba(229, 30, 24, 0.22); color: #ff8c7a; border: 1px solid rgba(229, 30, 24, 0.55); }
+
+    .controls-col {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .drop-zone {
+      position: relative;
+      border: 1px dashed var(--hairline-strong);
+      border-radius: 8px;
+      padding: 12px 14px;
+      text-align: center;
+      background: rgba(200, 162, 90, 0.05);
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .drop-zone:hover, .drop-zone.is-drag {
+      background: rgba(200, 162, 90, 0.12);
+      border-color: var(--brass-bright);
+    }
+    .drop-zone input[type="file"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+    .drop-zone strong { display: block; font-size: 12.5px; color: var(--brass-bright); }
+    .drop-zone span { display: block; font-size: 11px; color: var(--ash); margin-top: 2px; }
+
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .pill-btn {
+      border: 1px solid var(--hairline);
+      background: var(--stone);
+      color: var(--ivory);
+      font-family: var(--sans);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: border-color 0.14s ease, color 0.14s ease;
+    }
+    .pill-btn:hover { border-color: var(--brass); color: var(--brass-bright); }
+
+    .ctrl-card {
+      background: var(--ink-deep);
+      border: 1px solid var(--hairline);
+      border-radius: 8px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .ctrl-row-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .field label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      color: var(--ash);
+      margin-bottom: 4px;
+    }
+    .field label output, .field label em {
+      font-style: normal;
+      font-family: var(--mono);
+      color: var(--brass-bright);
+      font-size: 11px;
+    }
+    .field input[type="number"], .field select {
+      width: 100%;
+      padding: 6px 8px;
+      border-radius: 5px;
+      border: 1px solid var(--hairline);
+      background: var(--stone);
+      color: var(--ivory);
+      font-family: var(--mono);
+      font-size: 12px;
+    }
+    .field input[type="range"] {
+      width: 100%;
+      accent-color: var(--brass);
+      cursor: pointer;
+    }
+    .field input[type="color"] {
+      width: 100%;
+      height: 30px;
+      border: 1px solid var(--hairline);
+      border-radius: 5px;
+      background: var(--stone);
+      padding: 2px;
+      cursor: pointer;
+    }
+
+    .check-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .check-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--ivory);
+      cursor: pointer;
+    }
+    .check-item input { accent-color: var(--crimson); }
+
+    .transport-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .transport-bar input[type="range"] { flex: 1; accent-color: var(--crimson); }
+
+    .privacy-note {
+      margin-top: 12px;
+      font-size: 12px;
+      color: var(--ash);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .privacy-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--jade); flex-shrink: 0; }
+
+    /* ========================================================================
+       ENGINEERING TECH NOTES (BILINGUAL READ-ONLY ARTICLES)
+       ======================================================================== */
+    .notes-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .note-card {
+      background: var(--basalt);
+      border: 1px solid var(--hairline);
+      border-top: 2px solid rgba(200, 162, 90, 0.6);
+      border-radius: var(--radius);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      transition: border-color 0.16s ease, transform 0.16s ease;
+    }
+    .note-card:hover { border-color: var(--hairline-strong); transform: translateY(-2px); }
+    .note-tag {
+      display: inline-block;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--brass-bright);
+      background: rgba(200, 162, 90, 0.12);
+      border: 1px solid rgba(200, 162, 90, 0.28);
+      padding: 2px 8px;
+      border-radius: 4px;
+      margin-bottom: 10px;
+    }
+    .note-card h3 {
+      margin: 0 0 8px;
+      font-family: var(--display);
+      font-size: 22px;
+      line-height: 1.2;
+      color: var(--ivory);
+    }
+    .note-card p { margin: 0; font-size: 13.5px; color: #c5bcad; }
+
+    /* Gallery & Dossier */
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .art-card {
+      margin: 0;
+      background: var(--basalt);
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius);
+      overflow: hidden;
+      transition: border-color 0.16s ease, transform 0.16s ease;
+    }
+    .art-card:hover { border-color: var(--hairline-strong); transform: translateY(-2px); }
+    .art-card button {
+      display: block;
+      width: 100%;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      cursor: zoom-in;
+      text-align: left;
+    }
+    .art-card img {
+      display: block;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      object-fit: cover;
+      background: #080706;
+    }
+    .art-card.art-contain img {
+      object-fit: contain;
+      padding: 12px;
+      background: radial-gradient(circle at 50% 45%, rgba(200, 162, 90, 0.14), #090807 72%);
+    }
+    .art-card figcaption {
+      padding: 12px 14px;
+      border-top: 1px solid var(--hairline);
+      font-size: 12.5px;
+      color: var(--ash);
+    }
+    .art-card figcaption strong { display: block; color: var(--ivory); font-size: 13.5px; margin-bottom: 2px; }
+
+    .dossier {
+      display: grid;
+      grid-template-columns: 260px minmax(0, 1fr);
+      gap: 28px;
+      align-items: center;
+      background: var(--ink-deep);
+      border: 1px solid var(--hairline);
+      border-radius: 12px;
+      padding: 26px;
+    }
+    .dossier-logo {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #060606;
+      border: 1px solid rgba(243, 234, 216, 0.08);
+      border-radius: 10px;
+      padding: 18px;
+    }
+    .dossier-logo img { width: 100%; max-width: 200px; aspect-ratio: 1 / 1; object-fit: contain; }
+    .dossier-body h3 { margin: 0 0 10px; font-family: var(--display); font-size: 30px; line-height: 1.1; color: var(--ivory); }
+    .dossier-body p { margin: 0 0 16px; font-size: 14px; color: #c8bfb0; max-width: 62ch; }
+    .meta-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px 20px;
+      margin: 0 0 20px;
+      padding: 14px 0;
+      border-top: 1px solid var(--hairline);
+      border-bottom: 1px solid var(--hairline);
+    }
+    .meta-item dt { font-size: 10.5px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ash); margin-bottom: 2px; }
+    .meta-item dd { margin: 0; font-size: 13px; font-weight: 500; color: var(--ivory); }
+
+    footer { padding: 26px 0 36px; font-size: 12.5px; color: var(--ash); }
+    .footer-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+
+    /* Modals (Lightbox & Tech Note Reader) */
+    .lightbox, .note-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      display: none;
+      place-items: center;
+      background: rgba(4, 4, 4, 0.9);
+      backdrop-filter: blur(6px);
+      padding: 20px;
+    }
+    .lightbox.open, .note-modal.open { display: grid; }
+    .lightbox-box {
+      max-width: min(980px, 100%);
+      max-height: 90vh;
+      background: var(--basalt);
+      border: 1px solid var(--hairline-strong);
+      border-radius: 10px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .lightbox-box img { max-width: 100%; max-height: 76vh; object-fit: contain; background: #060606; }
+    .lightbox-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+      border-top: 1px solid var(--hairline);
+      font-size: 13px;
+    }
+    .note-modal-box {
+      width: min(760px, 100%);
+      max-height: 88vh;
+      background: var(--basalt);
+      border: 1px solid var(--hairline-strong);
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .note-modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 18px;
+      border-bottom: 1px solid var(--hairline);
+      background: var(--ink-deep);
+    }
+    .note-modal-content {
+      padding: 22px 24px 26px;
+      overflow-y: auto;
+      font-size: 14.5px;
+      color: #d6cebf;
+    }
+    .note-modal-content h3 {
+      margin: 0 0 10px;
+      font-family: var(--display);
+      font-size: 28px;
+      color: var(--ivory);
+      line-height: 1.15;
+    }
+    .note-modal-content h4 {
+      margin: 18px 0 6px;
+      font-size: 15px;
+      color: var(--brass-bright);
+    }
+    .note-modal-content pre {
+      margin: 12px 0;
+      padding: 14px;
+      border-radius: 8px;
+      background: #060606;
+      border: 1px solid var(--hairline);
+      overflow-x: auto;
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.55;
+      color: #ebd096;
+    }
+    .note-modal-content code {
+      font-family: var(--mono);
+      font-size: 0.9em;
+      color: var(--brass-bright);
+    }
+    .lightbox-close {
+      border: 1px solid var(--hairline-strong);
+      background: var(--stone);
+      color: var(--ivory);
+      padding: 6px 12px;
+      border-radius: 5px;
+      font-family: var(--sans);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .lightbox-close:hover { border-color: var(--crimson); }
+
+    @media (max-width: 960px) {
+      .lab-grid, .notes-grid, .dossier { grid-template-columns: 1fr; }
+      .gallery-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .nav-links { display: none; }
+      .hero { min-height: 460px; }
+      .hero-bg::after {
+        background: linear-gradient(180deg, rgba(7,7,7,0.52) 0%, rgba(7,7,7,0.74) 48%, rgba(7,7,7,0.97) 100%);
+      }
+      .hero-content { padding: 54px 0 56px; }
+    }
+    @media (max-width: 560px) {
+      .gallery-grid, .meta-list { grid-template-columns: 1fr; }
+      .audit-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .lab-panel { padding: 14px; }
+      section { padding: 40px 0; }
+      .dossier { padding: 18px; }
+      .hero-credit { right: 14px; bottom: 10px; font-size: 10px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Sticky Header -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="#top" class="brand" aria-label="1812Be — Phá Trời Technical Art Lab">
+        <img src="./showcase/mark_1812be.webp" alt="1812Be" class="brand-mark" width="36" height="36" />
+        <div class="brand-text">
+          <strong>1812Be</strong>
+          <span>Phá Trời · Tech Art Lab</span>
+        </div>
+      </a>
+
+      <div class="nav-group">
+        <nav class="nav-links" aria-label="Mục lục">
+          <a href="#tools">
+            <span class="lang-vi">Công cụ 2D/2.5D</span>
+            <span class="lang-en">Free Tools</span>
+          </a>
+          <a href="#notes">
+            <span class="lang-vi">Bài kỹ thuật</span>
+            <span class="lang-en">Tech Notes</span>
+          </a>
+          <a href="#gallery">
+            <span class="lang-vi">Mỹ thuật</span>
+            <span class="lang-en">Art Archive</span>
+          </a>
+          <a href="#dossier">
+            <span class="lang-vi">Hồ sơ 1812Be</span>
+            <span class="lang-en">Studio</span>
+          </a>
+        </nav>
+
+        <div class="lang-toggle" role="group" aria-label="Ngôn ngữ / Language">
+          <button type="button" id="btn-lang-vi" aria-pressed="true">VI</button>
+          <button type="button" id="btn-lang-en" aria-pressed="false">EN</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Full-Bleed Hero -->
+    <section class="hero">
+      <div class="hero-bg" aria-hidden="true">
+        <img src="./showcase/celestial_splash_bg.webp" alt="" />
+      </div>
+
+      <div class="container">
+        <div class="hero-content">
+          <div class="eyebrow">
+            <span class="eyebrow-dot" aria-hidden="true"></span>
+            <span class="lang-vi">1812Be · Phòng Lab Kỹ Thuật Đồ Họa &amp; Portfolio</span>
+            <span class="lang-en">1812Be · Technical Art Lab &amp; Portfolio</span>
+          </div>
+
+          <h1>Phá Trời</h1>
+          <div class="hero-subtitle">Technical Art Lab · 1812Be</div>
+
+          <p class="hero-lead lang-vi">
+            Bộ công cụ web miễn phí chạy 100% cục bộ trên trình duyệt cho họa sĩ &amp; lập trình viên 2D/2.5D (kiểm định Sprite Sheet, tạo Normal Map chiếu đèn WebGL, tổng hợp SFX Web Audio) — đi kèm bài phân tích kỹ thuật và thư viện mỹ thuật đồng cổ sơn mài của <strong>1812Be</strong>.
+          </p>
+          <p class="hero-lead lang-en">
+            Free 100% client-side browser utilities for 2D/2.5D artists and graphics engineers (Sprite Sheet &amp; Halo Auditor, Sobel Normal Map WebGL Relighter, Procedural Web Audio SFX Synth) paired with deep technical notes and original Dong Son bronze-lacquer art studies by <strong>1812Be</strong>.
+          </p>
+
+          <div class="hero-actions">
+            <a href="#tools" class="btn btn-primary">
+              <span class="lang-vi">Mở Bộ Công Cụ Miễn Phí</span>
+              <span class="lang-en">Open Free Tools Lab</span>
+            </a>
+            <a href="#notes" class="btn btn-ghost">
+              <span class="lang-vi">Đọc Bài Kỹ Thuật</span>
+              <span class="lang-en">Read Tech Notes</span>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <span class="hero-credit">1812Be · Client-Side WebGL &amp; Audio Utilities</span>
+    </section>
+
+    <!-- =====================================================================
+         SECTION 01: INTERACTIVE FREE TECHNICAL ART TOOLS (100% CLIENT-SIDE)
+         ===================================================================== -->
+    <section id="tools">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-kicker">01 · Free Browser-Local Utilities</div>
+          <h2>
+            <span class="lang-vi">Phòng Lab Công Cụ 2D / 2.5D &amp; Âm Thanh</span>
+            <span class="lang-en">2D / 2.5D &amp; Audio Technical Art Lab</span>
+          </h2>
+          <p class="section-sub lang-vi">
+            Kéo thả trực tiếp ảnh PNG/WebP của bạn hoặc dùng ngay tài nguyên mẫu của 1812Be. Mọi phép tính chạy hoàn toàn trong trình duyệt — không gửi tệp lên máy chủ, không cần đăng nhập.
+          </p>
+          <p class="section-sub lang-en">
+            Drag and drop your own PNG/WebP files or inspect built-in 1812Be reference samples. Every calculation executes strictly locally in your browser—zero server uploads, zero sign-in.
+          </p>
+        </div>
+
+        <div class="lab-tabs" role="tablist" aria-label="Công cụ kỹ thuật">
+          <button type="button" role="tab" aria-selected="true" data-tool-tab="sprite" class="lab-tab is-active">
+            <span class="lab-tab-num">01</span>
+            <span class="lang-vi">Kiểm Định Sprite &amp; Alpha Halo</span>
+            <span class="lang-en">Sprite Sheet &amp; Halo Auditor</span>
+          </button>
+          <button type="button" role="tab" aria-selected="false" data-tool-tab="relight" class="lab-tab">
+            <span class="lab-tab-num">02</span>
+            <span class="lang-vi">Tạo Normal Map &amp; Chiếu Đèn 2.5D</span>
+            <span class="lang-en">Normal Map &amp; 2.5D Relighter</span>
+          </button>
+          <button type="button" role="tab" aria-selected="false" data-tool-tab="sfx" class="lab-tab">
+            <span class="lab-tab-num">03</span>
+            <span class="lang-vi">Tổng Hợp SFX &amp; Xuất WAV</span>
+            <span class="lang-en">Procedural SFX &amp; WAV Synth</span>
+          </button>
+        </div>
+
+        <!-- TOOL 1: SPRITE SHEET & HALO AUDITOR -->
+        <div class="lab-panel" data-tool-panel="sprite" data-testid="panel-sprite-auditor">
+          <div class="lab-grid">
+            <div class="stage-box">
+              <div class="canvas-frame">
+                <canvas id="sprite-canvas" width="560" height="440"></canvas>
+                <span class="canvas-hint">
+                  <span class="lang-vi">Đường nét đỏ: Chân trục (Baseline) · Màu tím: Viền Halo</span>
+                  <span class="lang-en">Crimson line: Foot Baseline · Magenta: Alpha Halo Fringe</span>
+                </span>
+              </div>
+
+              <div class="transport-bar">
+                <button type="button" id="sp-prev" class="pill-btn" aria-label="Previous Frame">◀</button>
+                <button type="button" id="sp-play" class="pill-btn">⏸ Pause</button>
+                <button type="button" id="sp-next" class="pill-btn" aria-label="Next Frame">▶</button>
+                <input type="range" id="sp-scrub" min="0" max="7" value="0" aria-label="Frame Scrubber" />
+              </div>
+
+              <div class="audit-strip">
+                <div class="audit-cell">
+                  <span>Frame</span>
+                  <strong id="sp-stat-frame">1 / 8</strong>
+                </div>
+                <div class="audit-cell">
+                  <span>Cell Size</span>
+                  <strong id="sp-stat-cell">512×512 px</strong>
+                </div>
+                <div class="audit-cell">
+                  <span>Foot Baseline</span>
+                  <strong id="sp-stat-foot">92.0%</strong>
+                </div>
+                <div class="audit-cell">
+                  <span>Alpha Halo</span>
+                  <strong id="sp-stat-halo">0.0000</strong>
+                  <div id="sp-stat-verdict" class="audit-badge is-pass">PASS (&lt; 0.08)</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="controls-col">
+              <label class="drop-zone" id="sp-drop">
+                <input type="file" id="sp-file" accept="image/png,image/webp,image/jpeg" />
+                <strong class="lang-vi">+ Kéo thả hoặc chọn Sprite Sheet / Flipbook (.PNG, .WebP)</strong>
+                <strong class="lang-en">+ Drop or browse Sprite Sheet / Flipbook (.PNG, .WebP)</strong>
+                <span class="lang-vi">Xử lý 100% trong RAM máy bạn, không upload lên mạng</span>
+                <span class="lang-en">Processed 100% in local browser memory — never uploaded</span>
+              </label>
+
+              <div class="preset-row">
+                <button type="button" id="sp-preset-hero" class="pill-btn">
+                  <span class="lang-vi">Mẫu: 8 Tư Thế (8×1)</span>
+                  <span class="lang-en">Sample: 8-Pose Strip (8×1)</span>
+                </button>
+                <button type="button" id="sp-preset-vfx" class="pill-btn">
+                  <span class="lang-vi">Mẫu: VFX Flipbook (4×4)</span>
+                  <span class="lang-en">Sample: 4×4 VFX Burst</span>
+                </button>
+              </div>
+
+              <div class="ctrl-card">
+                <div class="ctrl-row-2">
+                  <div class="field">
+                    <label for="sp-cols">Columns (X)</label>
+                    <input type="number" id="sp-cols" min="1" max="16" value="8" />
+                  </div>
+                  <div class="field">
+                    <label for="sp-rows">Rows (Y)</label>
+                    <input type="number" id="sp-rows" min="1" max="16" value="1" />
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label for="sp-fps">
+                    <span class="lang-vi">Tốc độ phát</span>
+                    <span class="lang-en">Playback Speed</span>
+                    <output id="sp-fps-val">8 FPS</output>
+                  </label>
+                  <input type="range" id="sp-fps" min="1" max="30" value="8" />
+                </div>
+
+                <div class="field">
+                  <label for="sp-baseline">
+                    <span class="lang-vi">Đường căn chân (Baseline)</span>
+                    <span class="lang-en">Foot Baseline Guide</span>
+                    <output id="sp-baseline-val">92%</output>
+                  </label>
+                  <input type="range" id="sp-baseline" min="10" max="100" value="92" />
+                </div>
+
+                <div class="field">
+                  <label for="sp-bg">
+                    <span class="lang-vi">Nền kiểm tra viền</span>
+                    <span class="lang-en">Inspection Backdrop</span>
+                  </label>
+                  <select id="sp-bg">
+                    <option value="dark">Dark Obsidian (#080706)</option>
+                    <option value="checker">Alpha Checkerboard</option>
+                    <option value="light">Light Paper (#E7E2D8)</option>
+                  </select>
+                </div>
+
+                <div class="check-grid">
+                  <label class="check-item"><input type="checkbox" id="sp-show-baseline" checked /> Baseline Guide</label>
+                  <label class="check-item"><input type="checkbox" id="sp-onion" /> Onion Skin</label>
+                  <label class="check-item"><input type="checkbox" id="sp-halo" /> Halo Heatmap</label>
+                  <label class="check-item"><input type="checkbox" id="sp-additive" /> Additive Blend</label>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TOOL 2: 2D -> 2.5D NORMAL MAP GENERATOR & WEBGL RELIGHTER -->
+        <div class="lab-panel" data-tool-panel="relight" data-testid="panel-relighter" hidden>
+          <div class="lab-grid">
+            <div class="stage-box">
+              <div class="canvas-frame">
+                <canvas id="relight-canvas" width="560" height="440"></canvas>
+                <span class="canvas-hint">
+                  <span class="lang-vi">Rê chuột / chạm lên ảnh để xoay hướng đèn 2.5D trực tiếp</span>
+                  <span class="lang-en">Move cursor / drag on canvas to orbit dynamic 2.5D light</span>
+                </span>
+              </div>
+
+              <div class="preset-row" style="justify-content: space-between; align-items: center;">
+                <span style="font-family: var(--mono); font-size: 11.5px; color: var(--ash);">
+                  Map: <strong id="rl-res" style="color: var(--ivory);">—</strong>
+                </span>
+                <button type="button" id="rl-export" class="btn btn-primary btn-sm">
+                  <span class="lang-vi">⬇ Tải Normal Map (.PNG)</span>
+                  <span class="lang-en">⬇ Download Normal Map (.PNG)</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="controls-col">
+              <label class="drop-zone" id="rl-drop">
+                <input type="file" id="rl-file" accept="image/png,image/webp,image/jpeg" />
+                <strong class="lang-vi">+ Kéo thả ảnh 2D để tự sinh Normal Map (.PNG, .WebP)</strong>
+                <strong class="lang-en">+ Drop any 2D artwork to synthesize Normal Map (.PNG, .WebP)</strong>
+                <span class="lang-vi">Dùng lọc Sobel Tangent-Space ngay trên trình duyệt</span>
+                <span class="lang-en">Instant client-side Sobel Tangent-Space synthesis</span>
+              </label>
+
+              <div class="preset-row">
+                <button type="button" id="rl-preset-mask" class="pill-btn">Sample: Taotie Mask</button>
+                <button type="button" id="rl-preset-emperor" class="pill-btn">Sample: Thunder Mask</button>
+                <button type="button" id="rl-preset-monk" class="pill-btn">Sample: Character Pose</button>
+              </div>
+
+              <div class="ctrl-card">
+                <div class="ctrl-row-2">
+                  <div class="field">
+                    <label for="rl-mode">
+                      <span class="lang-vi">Chế độ xem</span>
+                      <span class="lang-en">View Mode</span>
+                    </label>
+                    <select id="rl-mode">
+                      <option value="relit">2.5D WebGL Relit</option>
+                      <option value="split">Split 50/50 (2D | 2.5D)</option>
+                      <option value="normal">Raw Normal Map (RGB)</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="rl-color">
+                      <span class="lang-vi">Màu nguồn đèn</span>
+                      <span class="lang-en">Key Light Color</span>
+                    </label>
+                    <input type="color" id="rl-color" value="#ffbe6e" />
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label for="rl-strength">
+                    <span class="lang-vi">Độ nổi khối (Relief Strength)</span>
+                    <span class="lang-en">Sobel Relief Strength</span>
+                    <output id="rl-strength-val">2.6</output>
+                  </label>
+                  <input type="range" id="rl-strength" min="0.4" max="6.0" step="0.1" value="2.6" />
+                </div>
+
+                <div class="field">
+                  <label for="rl-smooth">
+                    <span class="lang-vi">Làm mịn nhiễu (Blur Passes)</span>
+                    <span class="lang-en">Height Smooth Passes</span>
+                    <output id="rl-smooth-val">1</output>
+                  </label>
+                  <input type="range" id="rl-smooth" min="0" max="3" step="1" value="1" />
+                </div>
+
+                <div class="ctrl-row-2">
+                  <div class="field">
+                    <label for="rl-spec">Specular</label>
+                    <input type="range" id="rl-spec" min="0" max="1" step="0.05" value="0.45" />
+                  </div>
+                  <div class="field">
+                    <label for="rl-rim">Rim Glow</label>
+                    <input type="range" id="rl-rim" min="0" max="1" step="0.05" value="0.38" />
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label for="rl-amb">Ambient Fill</label>
+                  <input type="range" id="rl-amb" min="0.15" max="0.95" step="0.05" value="0.56" />
+                </div>
+
+                <div class="check-grid">
+                  <label class="check-item"><input type="checkbox" id="rl-orbit" checked /> Auto-Orbit Light</label>
+                  <label class="check-item"><input type="checkbox" id="rl-invert-y" /> Invert Y (DirectX)</label>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TOOL 3: WEB AUDIO PROCEDURAL SFX & PERCUSSION SYNTH -->
+        <div class="lab-panel" data-tool-panel="sfx" data-testid="panel-sfx-synth" hidden>
+          <div class="lab-grid">
+            <div class="stage-box">
+              <div class="canvas-frame">
+                <canvas id="sfx-canvas" width="560" height="250"></canvas>
+                <span class="canvas-hint" id="sfx-meta">44.1 kHz · 16-bit Mono PCM</span>
+              </div>
+
+              <div class="preset-row">
+                <button type="button" id="sfx-play" class="btn btn-primary btn-sm">▶ Play Synth SFX</button>
+                <button type="button" id="sfx-export" class="btn btn-ghost btn-sm">⬇ Export .WAV (Royalty-Free)</button>
+              </div>
+
+              <div class="ctrl-card">
+                <div style="font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ash);">
+                  <span class="lang-vi">Bộ tiếng tổng hợp mẫu (bấm để nghe &amp; tùy biến)</span>
+                  <span class="lang-en">Procedural Presets (click to audition &amp; tweak)</span>
+                </div>
+                <div class="preset-row">
+                  <button type="button" data-sfx-preset="anvil" class="pill-btn">Bronze Anvil</button>
+                  <button type="button" data-sfx-preset="drum" class="pill-btn">War Drum</button>
+                  <button type="button" data-sfx-preset="bell" class="pill-btn">Temple Bell</button>
+                  <button type="button" data-sfx-preset="whoosh" class="pill-btn">Blade Whoosh</button>
+                  <button type="button" data-sfx-preset="shatter" class="pill-btn">Crystal Shatter</button>
+                  <button type="button" data-sfx-preset="click" class="pill-btn">UI Bronze Click</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="controls-col">
+              <div class="ctrl-card">
+                <div class="field">
+                  <label for="sfx-pitch">Base Frequency <output id="sfx-pitch-val">440 Hz</output></label>
+                  <input type="range" id="sfx-pitch" min="65" max="1400" value="440" />
+                </div>
+                <div class="field">
+                  <label for="sfx-decay">Decay Envelope <output id="sfx-decay-val">680 ms</output></label>
+                  <input type="range" id="sfx-decay" min="40" max="1600" value="680" />
+                </div>
+                <div class="field">
+                  <label for="sfx-metal">Metallic Inharmonic Partials <output id="sfx-metal-val">85%</output></label>
+                  <input type="range" id="sfx-metal" min="0" max="100" value="85" />
+                </div>
+                <div class="field">
+                  <label for="sfx-sub">Sub Punch Body <output id="sfx-sub-val">55%</output></label>
+                  <input type="range" id="sfx-sub" min="0" max="100" value="55" />
+                </div>
+                <div class="field">
+                  <label for="sfx-grit">Filtered Noise Grit <output id="sfx-grit-val">42%</output></label>
+                  <input type="range" id="sfx-grit" min="0" max="100" value="42" />
+                </div>
+                <div class="field">
+                  <label for="sfx-drop">Pitch Drop Sweep <output id="sfx-drop-val">25%</output></label>
+                  <input type="range" id="sfx-drop" min="0" max="100" value="25" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="privacy-note">
+          <span class="privacy-dot" aria-hidden="true"></span>
+          <span class="lang-vi">100% cục bộ trên trình duyệt (Canvas 2D · WebGL · OfflineAudioContext) — miễn phí bản quyền cho mọi file PNG &amp; WAV bạn xuất ra.</span>
+          <span class="lang-en">100% browser-local execution (Canvas 2D · WebGL · OfflineAudioContext) — all exported PNG normal maps &amp; WAV audio are royalty-free.</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         SECTION 02: TECHNICAL ENGINEERING NOTES (READ-ONLY BILINGUAL BLOG)
+         ===================================================================== -->
+    <section id="notes">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-kicker">02 · Engineering Notes &amp; Breakdowns</div>
+          <h2>
+            <span class="lang-vi">Bài Viết Kỹ Thuật Đồ Họa &amp; WebGL</span>
+            <span class="lang-en">Graphics Engineering &amp; Pipeline Notes</span>
+          </h2>
+          <p class="section-sub lang-vi">
+            Ghi chép thực chiến 100% tự viết bởi 1812Be về chiếu sáng 2.5D, kiểm định tài nguyên sprite nhiều tư thế và thiết kế bố cục Canvas/WebGL đa màn hình.
+          </p>
+          <p class="section-sub lang-en">
+            Original technical breakdowns authored by 1812Be covering 2.5D sprite relighting, multi-pose sprite sheet quality assurance, and zero-occlusion responsive WebGL UI architecture.
+          </p>
+        </div>
+
+        <div class="notes-grid">
+          <article class="note-card">
+            <div>
+              <span class="note-tag">GLSL · WebGL · 2.5D</span>
+              <h3>
+                <span class="lang-vi">Chiếu sáng 2.5D cho ảnh 2D bằng Sobel Normal Map &amp; GLSL</span>
+                <span class="lang-en">Real-Time 2.5D Sprite Relighting with Sobel Normal Maps</span>
+              </h3>
+              <p class="lang-vi">
+                Cách biến ảnh vẽ tay phẳng thành vật thể bắt sáng động theo đèn lò, tránh bẫy sai không gian màu <code>NoColorSpace</code> và <code>#include &lt;colorspace_fragment&gt;</code> trong Three.js.
+              </p>
+              <p class="lang-en">
+                Turning flat hand-painted 2D sprites into light-reactive 2.5D surfaces—and avoiding the classic linear vs. sRGB color-space bugs in Three.js custom shaders.
+              </p>
+            </div>
+            <button type="button" data-open-note="1" class="btn btn-ghost btn-sm">
+              <span class="lang-vi">Đọc chi tiết →</span>
+              <span class="lang-en">Read Article →</span>
+            </button>
+          </article>
+
+          <article class="note-card">
+            <div>
+              <span class="note-tag">Pipeline · Alpha QA</span>
+              <h3>
+                <span class="lang-vi">Kiểm định Alpha Halo (&lt; 0.08) &amp; Khóa Đường Chân 92% cho Sprite 8-Pose</span>
+                <span class="lang-en">Auditing Alpha Halos (&lt; 0.08) &amp; 92% Baseline Locking for 8-Pose Sheets</span>
+              </h3>
+              <p class="lang-vi">
+                Vì sao nhân vật 2D thường bị "trượt chân" hoặc lộ viền trắng xấu trên nền tối, cùng công thức kiểm định tự động từng pixel trước khi đóng gói atlas.
+              </p>
+              <p class="lang-en">
+                Why 2D sprites suffer from foot-sliding and bright fringe halos on dark backgrounds, and the automated pixel audit workflow that eliminates both.
+              </p>
+            </div>
+            <button type="button" data-open-note="2" class="btn btn-ghost btn-sm">
+              <span class="lang-vi">Đọc chi tiết →</span>
+              <span class="lang-en">Read Article →</span>
+            </button>
+          </article>
+
+          <article class="note-card">
+            <div>
+              <span class="note-tag">UI/UX · Architecture</span>
+              <h3>
+                <span class="lang-vi">Bố cục Zero-Occlusion &amp; Công thức Cân bằng 3 Nhóm Cộng Dồn</span>
+                <span class="lang-en">Zero-Occlusion Peripheral UI &amp; Additive-Bucket Scaling</span>
+              </h3>
+              <p class="lang-vi">
+                Giải phóng 60% trung tâm khung hình trên cả màn hình Ultrawide 21:9 lẫn điện thoại 9:16, kết hợp quy hoạch công thức toán học chống bùng nổ hệ số nhân.
+              </p>
+              <p class="lang-en">
+                Keeping the central 60% canvas completely unobstructed across 21:9 ultrawide and 9:16 portrait screens, plus taming multiplicative stacking bugs with additive buckets.
+              </p>
+            </div>
+            <button type="button" data-open-note="3" class="btn btn-ghost btn-sm">
+              <span class="lang-vi">Đọc chi tiết →</span>
+              <span class="lang-en">Read Article →</span>
+            </button>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         SECTION 03: VISUAL ART ARCHIVE (DONG SON BRONZE & LACQUER)
+         ===================================================================== -->
+    <section id="gallery">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-kicker">03 · Visual Direction &amp; Art Archive</div>
+          <h2>
+            <span class="lang-vi">Thư Viện Mỹ Thuật Đồng Cổ &amp; Sơn Mài</span>
+            <span class="lang-en">Dong Son Bronze &amp; Dark Lacquer Art Archive</span>
+          </h2>
+          <p class="section-sub lang-vi">
+            Tuyển chọn tranh nghiên cứu bối cảnh, họa tiết đồng hun và tạo hình mặt nạ cổ của 1812Be. Bấm vào từng khung hình để xem độ phân giải đầy đủ.
+          </p>
+          <p class="section-sub lang-en">
+            Selected environment concepts, weathered bronze material studies, and ornamental mask artwork crafted by 1812Be. Click any frame to inspect full size.
+          </p>
+        </div>
+
+        <div class="gallery-grid">
+          <figure class="art-card">
+            <button type="button" data-full="./showcase/drop01_boss_raid.webp" data-caption="Đài Rèn Thiên Cấm — Nghiên cứu ánh sáng sân khấu 2.5D">
+              <img src="./showcase/drop01_boss_raid.webp" alt="Đài Rèn Thiên Cấm" loading="lazy" />
+            </button>
+            <figcaption>
+              <strong>Đài Rèn Thiên Cấm</strong>
+              <span class="lang-vi">Nghiên cứu sân khấu 2.5D &amp; nguồn sáng lò đồng</span>
+              <span class="lang-en">2.5D stage environment &amp; furnace lighting study</span>
+            </figcaption>
+          </figure>
+
+          <figure class="art-card">
+            <button type="button" data-full="./showcase/dragon.webp" data-caption="Giao Long Nuốt Nhật — Minh họa sơn mài">
+              <img src="./showcase/dragon.webp" alt="Giao Long Nuốt Nhật" loading="lazy" />
+            </button>
+            <figcaption>
+              <strong>Giao Long Nuốt Nhật</strong>
+              <span class="lang-vi">Tranh minh họa — Sông Chảy Ngược Trời</span>
+              <span class="lang-en">Key visual — River Flowing Skyward</span>
+            </figcaption>
+          </figure>
+
+          <figure class="art-card">
+            <button type="button" data-full="./showcase/bell.webp" data-caption="Cổ Chung Vọng Thiên — Đồng cổ &amp; sóng âm">
+              <img src="./showcase/bell.webp" alt="Cổ Chung Vọng Thiên" loading="lazy" />
+            </button>
+            <figcaption>
+              <strong>Cổ Chung Vọng Thiên</strong>
+              <span class="lang-vi">Nghiên cứu chất liệu đồng hun &amp; sóng cộng hưởng</span>
+              <span class="lang-en">Antique bronze &amp; harmonic resonance study</span>
+            </figcaption>
+          </figure>
+
+          <figure class="art-card">
+            <button type="button" data-full="./showcase/dawn.webp" data-caption="Bình Minh Phá Vòm — Tương phản ánh sáng">
+              <img src="./showcase/dawn.webp" alt="Bình Minh Phá Vòm" loading="lazy" />
+            </button>
+            <figcaption>
+              <strong>Bình Minh Phá Vòm</strong>
+              <span class="lang-vi">Tương phản ánh bình minh trên nền sơn mài tối</span>
+              <span class="lang-en">Dawn contrast over obsidian lacquer</span>
+            </figcaption>
+          </figure>
+
+          <figure class="art-card">
+            <button type="button" data-full="./showcase/river.webp" data-caption="Nghịch Lưu Thiên Hà — Cảnh quan sơn thủy">
+              <img src="./showcase/river.webp" alt="Nghịch Lưu Thiên Hà" loading="lazy" />
+            </button>
+            <figcaption>
+              <strong>Nghịch Lưu Thiên Hà</strong>
+              <span class="lang-vi">Minh họa cảnh quan thác nước chảy ngược</span>
+              <span class="lang-en">Inverted river landscape concept</span>
+            </figcaption>
+          </figure>
+
+          <figure class="art-card art-contain">
+            <button type="button" data-full="./showcase/boss_vault1_taotie.webp" data-caption="Mặt Nạ Thao Thiết Đồng Cổ — Nghiên cứu điêu khắc">
+              <img src="./showcase/boss_vault1_taotie.webp" alt="Mặt Nạ Thao Thiết" loading="lazy" />
+            </button>
+            <figcaption>
+              <strong>Thao Thiết Cổ Đồng</strong>
+              <span class="lang-vi">Mặt nạ đồng cổ khắc họa tiết truyền thống</span>
+              <span class="lang-en">Antique bronze Taotie sculpted mask</span>
+            </figcaption>
+          </figure>
+
+          <figure class="art-card art-contain">
+            <button type="button" data-full="./showcase/boss_vault3_thunder_emperor.webp" data-caption="Lôi Đế Kim Khí — Nghiên cứu phản chiếu kim loại">
+              <img src="./showcase/boss_vault3_thunder_emperor.webp" alt="Lôi Đế Kim Khí" loading="lazy" />
+            </button>
+            <figcaption>
+              <strong>Huyền Kim Lôi Đế</strong>
+              <span class="lang-vi">Tạo hình kim khí đa tầng kết hợp đồng &amp; ngọc</span>
+              <span class="lang-en">Layered metallic &amp; celadon relief study</span>
+            </figcaption>
+          </figure>
+
+          <figure class="art-card art-contain">
+            <button type="button" data-full="./showcase/boss_vault9_nine_heavens.webp" data-caption="Cửu Trọng Cổ Ấn — Thiết kế biểu tượng thiên cầu">
+              <img src="./showcase/boss_vault9_nine_heavens.webp" alt="Cửu Trọng Cổ Ấn" loading="lazy" />
+            </button>
+            <figcaption>
+              <strong>Cửu Trọng Cổ Ấn</strong>
+              <span class="lang-vi">Nghiên cứu vòng cổ ấn đồng tâm &amp; hào quang</span>
+              <span class="lang-en">Concentric celestial seal emblem study</span>
+            </figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         SECTION 04: 1812BE STUDIO PROFILE & CAPABILITIES
+         ===================================================================== -->
+    <section id="dossier">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-kicker">04 · Studio Profile</div>
+          <h2>
+            <span class="lang-vi">Hồ Sơ Năng Lực · 1812Be</span>
+            <span class="lang-en">Technical Portfolio · 1812Be</span>
+          </h2>
+        </div>
+
+        <div class="dossier">
+          <div class="dossier-logo">
+            <img src="./showcase/logo_1812be.webp" alt="Logo 1812Be" width="200" height="200" loading="lazy" />
+          </div>
+
+          <div class="dossier-body">
+            <h3>1812Be — Interactive Graphics &amp; Technical Art</h3>
+            <p class="lang-vi">
+              <strong>phatroi.com</strong> là phòng lab công cụ tiện ích 2D/2.5D miễn phí và hồ sơ kỹ thuật cá nhân của <strong>1812Be</strong>, tập trung vào lập trình WebGL / Three.js, GLSL Shader, tổng hợp âm thanh Web Audio và pipeline tự động hóa mỹ thuật. Sẵn sàng trao đổi kỹ thuật và hợp tác phát triển phần mềm/đồ họa cùng các studio &amp; đối tác.
+            </p>
+            <p class="lang-en">
+              <strong>phatroi.com</strong> serves as the free browser-local 2D/2.5D technical art lab and engineering portfolio of <strong>1812Be</strong>, specializing in WebGL / Three.js rendering, custom GLSL shaders, procedural Web Audio synthesis, and automated technical-art pipelines. Open to technical inquiries and studio collaborations.
+            </p>
+
+            <dl class="meta-list">
+              <div class="meta-item">
+                <dt>Studio</dt>
+                <dd>1812Be</dd>
+              </div>
+              <div class="meta-item">
+                <dt class="lang-vi">Chuyên môn lõi</dt>
+                <dt class="lang-en">Core Focus</dt>
+                <dd>WebGL · GLSL · Technical Art · Web Audio</dd>
+              </div>
+              <div class="meta-item">
+                <dt class="lang-vi">Công cụ &amp; Nền tảng</dt>
+                <dt class="lang-en">Stack</dt>
+                <dd>TypeScript · Three.js · Canvas 2D · Python</dd>
+              </div>
+              <div class="meta-item">
+                <dt class="lang-vi">Ngôn ngữ mỹ thuật</dt>
+                <dt class="lang-en">Visual Identity</dt>
+                <dd>Vietnamese Bronze &amp; Dark Lacquer</dd>
+              </div>
+            </dl>
+
+            <div class="hero-actions">
+              <a href="https://github.com/bon-231900" target="_blank" rel="noopener noreferrer" class="btn btn-primary">
+                GitHub · 1812Be
+              </a>
+              <a href="#tools" class="btn btn-ghost">
+                <span class="lang-vi">Quay lại Phòng Lab Công Cụ</span>
+                <span class="lang-en">Back to Tools Lab</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <span><strong style="color: var(--ivory);">1812Be</strong> · Phá Trời Technical Art Lab</span>
+      <span>© 2026 1812Be · Free Client-Side Utilities &amp; Technical Portfolio</span>
+    </div>
+  </footer>
+
+  <!-- Lightbox Modal -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Xem ảnh lớn">
+    <div class="lightbox-box">
+      <img id="lightbox-img" src="" alt="" />
+      <div class="lightbox-bar">
+        <span id="lightbox-caption"></span>
+        <button type="button" class="lightbox-close" id="lightbox-close">Đóng / Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Technical Note Reader Modal -->
+  <div class="note-modal" id="note-modal" role="dialog" aria-modal="true" aria-label="Bài viết kỹ thuật">
+    <div class="note-modal-box">
+      <div class="note-modal-head">
+        <span style="font-family: var(--mono); font-size: 11.5px; color: var(--brass-bright);">1812Be · Technical Note</span>
+        <button type="button" class="lightbox-close" id="note-modal-close">Đóng / Close</button>
+      </div>
+      <div class="note-modal-content" id="note-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- =======================================================================
+       BILINGUAL TECHNICAL NOTE TEMPLATES (100% ORIGINAL AUTHORED CONTENT)
+       ======================================================================= -->
+  <template id="tpl-note-1">
+    <div class="lang-vi">
+      <h3>Chiếu sáng 2.5D cho ảnh 2D bằng Sobel Normal Map &amp; GLSL</h3>
+      <p>Khi đặt một sprite vẽ tay 2D vào sân khấu Three.js có nhiều nguồn đèn điểm, vật thể thường bị "phẳng" và lạc tông so với không gian. Thay vì dựng lại toàn bộ mô hình 3D tốn kém, kỹ thuật <strong>Tangent-Space Normal Map</strong> cho phép tính góc pháp tuyến <code>(nx, ny, nz)</code> trên từng pixel ngay từ độ sáng ảnh 2D gốc bằng bộ lọc đạo hàm Sobel 3×3.</p>
+      <h4>2 lỗi kinh điển khi viết Shader 2.5D trong Three.js</h4>
+      <ul>
+        <li><strong>Quên đặt <code>normalTex.colorSpace = THREE.NoColorSpace</code></strong>: Nếu để mặc định <code>SRGBColorSpace</code>, GPU sẽ giải mã gamma 2.2 khiến vector phẳng <code>(0.5, 0.5, 1.0)</code> bị méo thành <code>(0.21, 0.21, 1.0)</code>, làm toàn bộ nhân vật nghiêng bóng tối về một phía.</li>
+        <li><strong>Thiếu <code>#include &lt;colorspace_fragment&gt;</code> cuối Fragment Shader</strong>: Trong Three.js r152+, texture sRGB được giải mã sang tuyến tính khi sample — nếu <code>ShaderMaterial</code> không gọi đoạn mã này ở cuối, ảnh xuất ra sẽ bị tối đậm gấp đôi so với bản vẽ gốc.</li>
+      </ul>
+      <pre>vec3 n = normalize(texture2D(uNormalMap, atlasUv).rgb * 2.0 - 1.0);
+float forgeDiff = max(dot(n, normalize(uLightDir)), 0.0);
+vec3 halfV = normalize(normalize(uLightDir) + vec3(0.0, 0.0, 1.0));
+float spec = pow(max(dot(n, halfV), 0.0), 18.0);
+vec3 col = base.rgb * (0.78 + forgeDiff * 0.40 * uLightColor) + uLightColor * spec * 0.28;
+gl_FragColor = vec4(col, base.a);
+#include &lt;colorspace_fragment&gt;</pre>
+      <button type="button" data-jump-tool="relight" class="btn btn-primary btn-sm">Thử ngay trên Tool 02: 2.5D Relighter →</button>
+    </div>
+    <div class="lang-en">
+      <h3>Real-Time 2.5D Sprite Relighting with Sobel Normal Maps &amp; GLSL</h3>
+      <p>Placing a flat 2D hand-painted cutout inside a multi-light Three.js scene often breaks depth immersion. Instead of modeling full 3D meshes, a <strong>Tangent-Space Normal Map</strong> synthesized via a 3×3 Sobel gradient filter lets every pixel respond dynamically to moving point lights, specular bronze highlights, and rim glows.</p>
+      <h4>Two Classic Three.js Shader Pitfalls</h4>
+      <ul>
+        <li><strong>Leaving normal textures in sRGB</strong>: Always set <code>normalTex.colorSpace = THREE.NoColorSpace</code>. Decoding a normal map with sRGB gamma warps neutral <code>(0.5, 0.5, 1.0)</code> into <code>(0.21, 0.21, 1.0)</code>, skewing every normal sideways.</li>
+        <li><strong>Omitting <code>#include &lt;colorspace_fragment&gt;</code></strong>: Since Three.js r152+ decodes sRGB albedo maps to linear space on sample, custom <code>ShaderMaterial</code> fragments must encode back to output color space at the end—otherwise sprites render noticeably too dark.</li>
+      </ul>
+      <pre>vec3 n = normalize(texture2D(uNormalMap, atlasUv).rgb * 2.0 - 1.0);
+float forgeDiff = max(dot(n, normalize(uLightDir)), 0.0);
+vec3 halfV = normalize(normalize(uLightDir) + vec3(0.0, 0.0, 1.0));
+float spec = pow(max(dot(n, halfV), 0.0), 18.0);
+vec3 col = base.rgb * (0.78 + forgeDiff * 0.40 * uLightColor) + uLightColor * spec * 0.28;
+gl_FragColor = vec4(col, base.a);
+#include &lt;colorspace_fragment&gt;</pre>
+      <button type="button" data-jump-tool="relight" class="btn btn-primary btn-sm">Try Tool 02: 2.5D Relighter →</button>
+    </div>
+  </template>
+
+  <template id="tpl-note-2">
+    <div class="lang-vi">
+      <h3>Kiểm định Alpha Halo (&lt; 0.08) &amp; Khóa Đường Chân 92% cho Sprite 8-Pose</h3>
+      <p>Khi tách nền tự động hoặc ghép nhiều tư thế nhân vật vào một dải ngang (ví dụ <code>4096×512</code> gồm 8 ô <code>512×512</code>), hai lỗi phổ biến nhất làm hỏng chất lượng hình ảnh là <strong>viền trắng bán trong suốt (Alpha Halo)</strong> và <strong>lệch cao độ bàn chân (Foot Sliding)</strong>.</p>
+      <h4>1. Công thức đo Alpha Halo tự động</h4>
+      <p>Quét toàn bộ pixel ở vùng rìa bán trong suốt (<code>8 ≤ alpha ≤ 220</code>) và đếm tỷ lệ pixel có độ sáng cao bất thường (<code>luminance &gt; 0.72</code>). Ngưỡng đạt chuẩn của 1812Be là <code>haloRatio ≤ 0.08</code> — thực tế sau khi xử lý màu rìa (color-decontamination) có thể ép xuống dưới <code>0.0035</code>.</p>
+      <h4>2. Đồng bộ trục chân (Baseline Locking)</h4>
+      <p>Thay vì căn giữa theo hộp chữ nhật từng tư thế, mọi frame đều được neo đáy bàn chân tại đúng <strong>92% chiều cao ô</strong> (<code>471 / 512 px</code>) và khớp với trục dịch chuyển geometry <code>translate(0, (0.92 - 0.5) * H, 0)</code> trong WebGL. Nhờ vậy khi đổi pose tốc độ cao, đôi chân luôn bám chắc xuống mặt nền.</p>
+      <pre>const edgePixels = pixels.filter(p =&gt; p.a &gt;= 8 &amp;&amp; p.a &lt;= 220);
+const brightHalo = edgePixels.filter(p =&gt; (0.299*p.r + 0.587*p.g + 0.114*p.b) / 255 &gt; 0.72);
+const haloScore = edgePixels.length ? brightHalo.length / edgePixels.length : 0;
+// PASS threshold: haloScore &lt;= 0.08</pre>
+      <button type="button" data-jump-tool="sprite" class="btn btn-primary btn-sm">Kiểm tra ảnh ngay trên Tool 01: Sprite Auditor →</button>
+    </div>
+    <div class="lang-en">
+      <h3>Auditing Alpha Halos (&lt; 0.08) &amp; 92% Baseline Locking for 8-Pose Sheets</h3>
+      <p>When packing multi-pose character animations into horizontal strips (e.g. <code>4096×512</code> across eight <code>512×512</code> square cells), two artifacts immediately expose unpolished art pipelines: <strong>bright alpha fringe halos</strong> on dark backdrops and <strong>vertical foot jitter</strong> between poses.</p>
+      <h4>1. Quantitative Alpha Halo Metric</h4>
+      <p>Inspect every semi-transparent edge pixel (<code>8 ≤ alpha ≤ 220</code>) and measure the fraction whose luminance exceeds <code>0.72</code>. Enforcing a hard gate of <code>haloScore ≤ 0.08</code>—and decontaminating edge RGB toward interior pigments—pushes production sheets below <code>0.0035</code>.</p>
+      <h4>2. Shared 92% Foot Pivot Alignment</h4>
+      <p>Rather than centering each pose's bounding box, anchor every standing foot baseline strictly at <strong>92% cell height</strong> (<code>471 / 512 px</code>) and match it to the mesh's vertical pivot offset. Rapid transitions stay grounded with zero floating.</p>
+      <pre>const edgePixels = pixels.filter(p =&gt; p.a &gt;= 8 &amp;&amp; p.a &lt;= 220);
+const brightHalo = edgePixels.filter(p =&gt; (0.299*p.r + 0.587*p.g + 0.114*p.b) / 255 &gt; 0.72);
+const haloScore = edgePixels.length ? brightHalo.length / edgePixels.length : 0;
+// PASS threshold: haloScore &lt;= 0.08</pre>
+      <button type="button" data-jump-tool="sprite" class="btn btn-primary btn-sm">Inspect a sheet in Tool 01: Sprite Auditor →</button>
+    </div>
+  </template>
+
+  <template id="tpl-note-3">
+    <div class="lang-vi">
+      <h3>Bố cục Zero-Occlusion &amp; Công thức Cân bằng 3 Nhóm Cộng Dồn</h3>
+      <p>Trên màn hình Desktop rộng (`16:9` / `21:9`), đặt hộp điều khiển dày 260px ở đáy giữa sẽ cắt thẳng qua chủ thể trung tâm của sân khấu WebGL. Giải pháp hiệu quả nhất là áp dụng quy tắc <strong>Vùng Cấm UI 60% Trung Tâm</strong>:</p>
+      <ul>
+        <li><strong>Desktop (≥ 768px)</strong>: Tách bảng tham chiếu sang <strong>Cánh Trái</strong> và cụm trạng thái sang <strong>Cánh Phải</strong> dạng kính mờ bán trong suốt; dùng lưới Header <code>grid-template-columns: 1fr minmax(0, 540px) 1fr</code> để thanh tiêu đề trung tâm luôn nằm đúng trục giữa dù trên màn hình siêu rộng 21:9.</li>
+        <li><strong>Chống hở viền Ultrawide</strong>: Tự động nhân tỷ lệ chiều ngang các lớp nền xa theo <code>wideScale = Math.max(1, aspect / 1.66)</code> để không bao giờ lộ mép đen dọc khi cửa sổ rộng hơn 16:9.</li>
+        <li><strong>Tách 3 Nhóm Hệ Số (Additive Buckets)</strong>: Khi thiết kế công thức tính toán thời gian thực có trên 5 biến tăng cường, gom các bonus chiến thuật vào tổng cộng dồn <code>1 + sum(bonuses)</code> thay vì nhân lũy thừa liên tiếp giúp hệ thống ổn định, dễ kiểm thử tự động và không bao giờ tràn số.</li>
+      </ul>
+      <pre>const wideScale = Math.max(1, viewportAspect / 1.66);
+backdropPlane.scale.set(wideScale * 1.12, baseScaleY, 1);
+
+// Additive Bucket prevents exponential blowup:
+const tacticalMult = 1 + styleBonus + traitBonus + situationalBonus;
+const output = Math.min(singleStepCap, basePower * formWeight * tacticalMult);</pre>
+      <button type="button" data-jump-tool="sfx" class="btn btn-primary btn-sm">Khám phá Tool 03: Procedural Web Audio Synth →</button>
+    </div>
+    <div class="lang-en">
+      <h3>Zero-Occlusion Peripheral UI &amp; Additive-Bucket Scaling</h3>
+      <p>Placing a 260px opaque bottom-center console over a fixed-camera WebGL stage immediately obscures the focal subject on widescreen desktops. Locking the <strong>central 60% viewport as a No-UI Zone</strong> fixes both readability and aesthetics:</p>
+      <ul>
+        <li><strong>Desktop Peripheral Wings (≥ 768px)</strong>: Anchor reference lists on the far left and live telemetry on the far right with translucent backdrop blur, paired with <code>grid-template-columns: 1fr minmax(0, 540px) 1fr</code> so centered top bars stay locked to the viewport axis even on 21:9 ultrawides.</li>
+        <li><strong>Ultrawide Backdrop Compensation</strong>: Scale distant panoramic planes horizontally by <code>wideScale = Math.max(1, aspect / 1.66)</code> to eliminate vertical black edge clipping beyond 16:9.</li>
+        <li><strong>Additive Bonus Buckets</strong>: Pooling situational modifiers as <code>1 + sum(bonuses)</code> instead of multiplying 7+ independent multipliers prevents runaway exponential scaling and guarantees predictable automated simulation curves.</li>
+      </ul>
+      <pre>const wideScale = Math.max(1, viewportAspect / 1.66);
+backdropPlane.scale.set(wideScale * 1.12, baseScaleY, 1);
+
+// Additive Bucket prevents exponential blowup:
+const tacticalMult = 1 + styleBonus + traitBonus + situationalBonus;
+const output = Math.min(singleStepCap, basePower * formWeight * tacticalMult);</pre>
+      <button type="button" data-jump-tool="sfx" class="btn btn-primary btn-sm">Explore Tool 03: Procedural Web Audio Synth →</button>
+    </div>
+  </template>
+
+  <script>
+    (function () {
+      var html = document.documentElement;
+      var btnVi = document.getElementById('btn-lang-vi');
+      var btnEn = document.getElementById('btn-lang-en');
+
+      function setLang(lang) {
+        html.setAttribute('data-lang', lang);
+        html.setAttribute('lang', lang);
+        btnVi.setAttribute('aria-pressed', String(lang === 'vi'));
+        btnEn.setAttribute('aria-pressed', String(lang === 'en'));
+      }
+
+      btnVi.addEventListener('click', function () { setLang('vi'); });
+      btnEn.addEventListener('click', function () { setLang('en'); });
+
+      if (window.location.search && window.history && window.history.replaceState) {
+        window.history.replaceState(null, '', window.location.pathname + window.location.hash);
+      }
+
+      var lb = document.getElementById('lightbox');
+      var lbImg = document.getElementById('lightbox-img');
+      var lbCap = document.getElementById('lightbox-caption');
+      var lbClose = document.getElementById('lightbox-close');
+
+      document.querySelectorAll('[data-full]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          lbImg.src = btn.getAttribute('data-full') || '';
+          lbImg.alt = btn.getAttribute('data-caption') || '';
+          lbCap.textContent = btn.getAttribute('data-caption') || '';
+          lb.classList.add('open');
+        });
+      });
+
+      function closeLb() {
+        lb.classList.remove('open');
+        lbImg.src = '';
+      }
+
+      lbClose.addEventListener('click', closeLb);
+      lb.addEventListener('click', function (e) { if (e.target === lb) closeLb(); });
+      window.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && lb.classList.contains('open')) closeLb();
+      });
+    })();
+  </script>
+  <script src="./tools-lab.js" defer></script>
+</body>
+</html>
